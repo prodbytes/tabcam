@@ -13,6 +13,7 @@ import '../dictionary/dictionary_sidebar.dart' show DictionaryState, TabWriter;
 import '../library/library.dart';
 import '../recognition/tab_doubts.dart';
 import '../recognition/tab_layout.dart';
+import 'split_handle.dart';
 import 'tab_editing.dart';
 import '../l10n/language.dart';
 import 'mono_font.dart';
@@ -161,6 +162,13 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
   /// Columns is on: the text shows split in half, side by side, to
   /// read; turned off to edit.
   bool _columns = false;
+
+  /// The left column's share of the width, as the line between the
+  /// columns was dragged ([SplitHandle]); half at first. Not kept.
+  double _columnsShare = 0.5;
+
+  /// The least each column keeps of the width as the line is dragged.
+  static const _columnLeast = 80.0;
 
   /// How large the text shows: its usual size times this ([textZooms]).
   /// Not kept: the view opens at the usual size.
@@ -1223,52 +1231,85 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
       );
     }
 
-    return SelectionArea(
-      child: SingleChildScrollView(
-        controller: _columnsDown,
-        physics: const TextZoomScrollPhysics(),
-        child: split == null
-            ? Align(
-                alignment: Alignment.topLeft,
-                child: column(
-                  0,
-                  text.length,
-                  const Key('text-column-left'),
-                  _leftAcross,
-                ),
-              )
-            : Stack(
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: column(
-                          0,
-                          split.leftEnd,
-                          const Key('text-column-left'),
-                          _leftAcross,
-                        ),
+    if (split == null) {
+      return SelectionArea(
+        child: SingleChildScrollView(
+          controller: _columnsDown,
+          physics: const TextZoomScrollPhysics(),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: column(
+              0,
+              text.length,
+              const Key('text-column-left'),
+              _leftAcross,
+            ),
+          ),
+        ),
+      );
+    }
+    // The line between the columns, dragged sideways, shares the width
+    // differently (each column keeps [_columnLeast]); a double tap puts it
+    // back in the middle. It stays over the view as the columns scroll
+    // down, out of the text's selection.
+    return LayoutBuilder(
+      builder: (context, box) {
+        const handle = SplitHandle.thickness;
+        final room = box.maxWidth - handle;
+        final least = room <= 2 * _columnLeast ? 0.5 : _columnLeast / room;
+        final left = room * _columnsShare.clamp(least, 1 - least);
+        return Stack(
+          children: [
+            SelectionArea(
+              child: SingleChildScrollView(
+                controller: _columnsDown,
+                physics: const TextZoomScrollPhysics(),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: left,
+                      child: column(
+                        0,
+                        split.leftEnd,
+                        const Key('text-column-left'),
+                        _leftAcross,
                       ),
-                      Expanded(
-                        child: column(
-                          split.rightStart,
-                          text.length,
-                          const Key('text-column-right'),
-                          _rightAcross,
-                        ),
-                      ),
-                    ],
-                  ),
-                  // A line down the middle, as tall as the longer column.
-                  Positioned.fill(
-                    child: Center(
-                      child: Container(width: 1, color: scheme.outlineVariant),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: handle),
+                    Expanded(
+                      child: column(
+                        split.rightStart,
+                        text.length,
+                        const Key('text-column-right'),
+                        _rightAcross,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-      ),
+            ),
+            Positioned(
+              left: left,
+              top: 0,
+              bottom: 0,
+              width: handle,
+              child: SplitHandle(
+                key: const Key('text-columns-divider'),
+                axis: Axis.horizontal,
+                background: Colors.transparent,
+                onDrag: (dx) => setState(
+                  () => _columnsShare = ((left + dx) / room).clamp(
+                    least,
+                    1 - least,
+                  ),
+                ),
+                onReset: () => setState(() => _columnsShare = 0.5),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 

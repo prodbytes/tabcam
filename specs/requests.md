@@ -5352,3 +5352,19 @@ spec.
    `keys_help_test.dart` (the overlay's section). See
    [keyboard shortcuts](keyboard-shortcuts.md#game-controller) and
    [platforms](platforms.md).
+
+## 2026-11-30
+
+1. **"In the text view: when showing the two columns, let the user drag
+   the divider. Also, if there is a line starting with #, use that as
+   the dividing point."** In Columns, the line between the two columns
+   is now a handle (`SplitHandle`, as the sidebars' edges): dragged
+   sideways it shares the width differently, each column keeping 80 px
+   at least; a double tap puts it back in the middle; it isn't kept. A
+   line starting with `#` now starts the second column (of several, the
+   one nearest the middle), before the blank-line and phrase rules. In
+   `tab_editing.dart` (`splitInHalf`) and `tab_text_view.dart`
+   (`_twoColumns`, `_columnsShare`); tested in `two_columns_test.dart`
+   (the # break, several and on the first line; the drag, its least
+   and the double tap). See
+   [tab recognition](tab-recognition.md#text-view).
