@@ -17,7 +17,8 @@ the first file to play), and **Play along** (♫) in the app bar (in its
 More menu on a phone), as in
 [Cam](cam.md#playing-along-with-a-file), its PDFs listed to
 [follow](cam.md#following-a-pdf) beside the text, with a quick sheet of tab
-notation at its bottom ([tab recognition](tab-recognition.md#text-view));
+notation folded at its bottom, opened by a tap on its heading
+([tab recognition](tab-recognition.md#text-view));
 the Files view has neither, and going to it, or to Cam, pauses what
 plays along.
 

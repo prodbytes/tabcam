@@ -354,6 +354,8 @@
   "textViewNoPhrase": "No hay ninguna frase que seleccionar",
   "textViewNoMorePhrases": "No hay más frases debajo",
   "textViewNotation": "Notación de tablatura",
+  "textViewNotationShow": "Mostrar la notación de tablatura",
+  "textViewNotationHide": "Ocultar la notación de tablatura",
   "textViewNotationHammerOn": "hammer-on",
   "textViewNotationPullOff": "pull-off",
   "textViewNotationSlide": "slide",

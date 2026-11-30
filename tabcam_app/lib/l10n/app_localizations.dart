@@ -2230,6 +2230,18 @@ abstract class AppLocalizations {
   /// **'Tab notation'**
   String get textViewNotation;
 
+  /// Text view sidebar: tooltip of the folded notation sheet's heading, which opens it
+  ///
+  /// In en, this message translates to:
+  /// **'Show the tab notation'**
+  String get textViewNotationShow;
+
+  /// Text view sidebar: tooltip of the open notation sheet's heading, which folds it
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the tab notation'**
+  String get textViewNotationHide;
+
   /// Notation sheet: 5h7
   ///
   /// In en, this message translates to:

@@ -637,15 +637,19 @@ files or not; the capture's photos aren't listed.
 **Notation sheet**: when the capture has recordings, videos, links or
 PDFs, the play-along sidebar beside the text
 ends, under the mini player and the list of files, in a quick sheet of
-how techniques are written in tab, each symbol in the tab's font beside
-the technique's name only, with no explanation: `5h7` hammer-on, `7p5`
+how techniques are written in tab. It starts folded: only its heading,
+"Tab notation" with a small up arrow (tooltip "Show the tab notation"),
+along the sidebar's bottom edge; a tap anywhere on it opens the sheet
+under it, the arrow turned down ("Hide the tab notation"), and a tap
+again folds it. Not kept: each Text view opens it folded. Open, it
+shows each symbol in the tab's font beside the technique's name only, with no explanation: `5h7` hammer-on, `7p5`
 pull-off, `5_7` slur, `5/7 7\5` slide, `7b9 r7` bend, release, `7(9)`
 bend (in tab, parentheses are for bends: no ghost notes in them), `7~`
 vibrato and `x` ghost note / palm mute. Spanish and Portuguese keep the
 English names guitarists use (hammer-on, pull-off, slide, bend, release),
 with "ligado" for the slur and "nota fantasma" for the ghost note
 (`NotationSheet`, [lib/screens/tab_notation.dart](../tabcam_app/lib/screens/tab_notation.dart)).
-It takes at most 30% of the sidebar's height: taller, as in a phone's
+Open, it takes at most 30% of the sidebar's height: taller, as in a phone's
 narrow sidebar where its lines wrap, it scrolls, so the player above
 keeps room for its buttons.
 It's the Text view's only: Cam's and a PDF's sidebars have none.

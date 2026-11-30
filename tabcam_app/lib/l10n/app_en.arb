@@ -1784,6 +1784,14 @@
   "@textViewNotation": {
     "description": "Text view sidebar: the notation sheet's heading"
   },
+  "textViewNotationShow": "Show the tab notation",
+  "@textViewNotationShow": {
+    "description": "Text view sidebar: tooltip of the folded notation sheet's heading, which opens it"
+  },
+  "textViewNotationHide": "Hide the tab notation",
+  "@textViewNotationHide": {
+    "description": "Text view sidebar: tooltip of the open notation sheet's heading, which folds it"
+  },
   "textViewNotationHammerOn": "hammer-on",
   "@textViewNotationHammerOn": {
     "description": "Notation sheet: 5h7"

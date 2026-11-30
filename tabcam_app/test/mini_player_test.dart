@@ -337,9 +337,13 @@ void main() {
     expect(last.right, lessThanOrEqualTo(sidebar.left));
     expect(last.top, greaterThan(plus.top));
 
-    // The notation sheet, its lines wrapped in the narrow sidebar, takes
-    // at most 30% of it and scrolls; the player keeps its buttons, whole
-    // (no overflow: it would fail the test).
+    // The notation sheet, folded at first, its heading at the bottom;
+    // opened, its lines wrapped in the narrow sidebar, it takes at most
+    // 30% of it and scrolls; the player keeps its buttons, whole (no
+    // overflow: it would fail the test).
+    expect(find.byKey(const Key('text-notation')), findsNothing);
+    await tester.tap(find.byKey(const Key('text-notation-toggle')));
+    await tester.pumpAndSettle();
     final footer = tester.getRect(find.byKey(const Key('cam-along-footer')));
     expect(footer.height, lessThanOrEqualTo(sidebar.height * 0.3 + 0.5));
     expect(footer.bottom, closeTo(sidebar.bottom, 0.5));
@@ -379,9 +383,41 @@ void main() {
     expect(find.byKey(const Key('cam-along-sidebar')), findsOneWidget);
     expect(find.byKey(const Key('cam-along-frame')), findsOneWidget);
     expect(platform.playing, isEmpty);
-    // The notation sheet, at the bottom of the sidebar.
+    // The notation sheet, folded at the bottom of the sidebar: its
+    // heading alone, an up arrow on it; tapped, the sheet opens under it,
+    // a down arrow folding it again.
+    final heading = find.byKey(const Key('text-notation-toggle'));
     final sheet = find.byKey(const Key('text-notation'));
+    final sidebar = tester.getRect(find.byKey(const Key('cam-along-sidebar')));
+    expect(heading, findsOneWidget);
+    expect(sheet, findsNothing);
+    expect(tester.getRect(heading).bottom, closeTo(sidebar.bottom, 0.5));
+    expect(tester.getRect(heading).height, lessThan(40));
+    expect(find.text('Tab notation'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: heading,
+        matching: find.byIcon(Icons.keyboard_arrow_up),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Show the tab notation'), findsOneWidget);
+    await tester.tap(heading);
+    await tester.pumpAndSettle();
     expect(sheet, findsOneWidget);
+    expect(
+      find.descendant(
+        of: heading,
+        matching: find.byIcon(Icons.keyboard_arrow_down),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Hide the tab notation'), findsOneWidget);
+    // (Taller than its share, it scrolls in the footer, at the bottom.)
+    expect(
+      tester.getRect(find.byKey(const Key('cam-along-footer'))).bottom,
+      closeTo(sidebar.bottom, 0.5),
+    );
     expect(
       find.descendant(of: sheet, matching: find.text('5h7')),
       findsOneWidget,
@@ -407,6 +443,9 @@ void main() {
         tester.getBottomLeft(find.byKey(const Key('cam-along-frame'))).dy,
       ),
     );
+    await tester.tap(heading);
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
 
     await tester.tap(find.byKey(const Key('cam-along-toggle')));
     await _frames(tester);
@@ -438,7 +477,7 @@ void main() {
     expect(sidebar, findsOneWidget);
     expect(find.byKey(const Key('cam-along-frame')), findsNothing);
     expect(find.text('Follow a PDF'), findsOneWidget);
-    expect(find.byKey(const Key('text-notation')), findsOneWidget);
+    expect(find.byKey(const Key('text-notation-toggle')), findsOneWidget);
     expect(find.byKey(const Key('text-review')), findsNothing);
     final pane = find.byKey(const Key('cam-pdf-pane'));
     expect(pane, findsNothing);

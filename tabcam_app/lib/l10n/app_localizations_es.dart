@@ -1369,6 +1369,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get textViewNotation => 'Notación de tablatura';
 
   @override
+  String get textViewNotationShow => 'Mostrar la notación de tablatura';
+
+  @override
+  String get textViewNotationHide => 'Ocultar la notación de tablatura';
+
+  @override
   String get textViewNotationHammerOn => 'hammer-on';
 
   @override

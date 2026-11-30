@@ -1335,6 +1335,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textViewNotation => 'Tab notation';
 
   @override
+  String get textViewNotationShow => 'Show the tab notation';
+
+  @override
+  String get textViewNotationHide => 'Hide the tab notation';
+
+  @override
   String get textViewNotationHammerOn => 'hammer-on';
 
   @override

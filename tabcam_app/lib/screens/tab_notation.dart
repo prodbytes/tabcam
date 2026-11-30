@@ -8,9 +8,19 @@ import 'mono_font.dart';
 /// and its release (b and r, or the pitch in parentheses: parentheses are
 /// bends), vibrato and an x (a ghost note or palm mute) are written, each
 /// as it looks in the tab (in the tab's font) beside the technique's name.
-/// For the sidebar's dark background.
-class NotationSheet extends StatelessWidget {
+/// Folded at first: only its heading, "Tab notation" with an up arrow, at
+/// the sidebar's bottom; tapped, the sheet opens under it (a down arrow
+/// folds it again). Not kept: each Text view opens it folded. For the
+/// sidebar's dark background.
+class NotationSheet extends StatefulWidget {
   const NotationSheet({super.key});
+
+  @override
+  State<NotationSheet> createState() => _NotationSheetState();
+}
+
+class _NotationSheetState extends State<NotationSheet> {
+  bool _open = false;
 
   @override
   Widget build(BuildContext context) {
@@ -25,49 +35,86 @@ class NotationSheet extends StatelessWidget {
       ('7~', l10n.textViewNotationVibrato),
       ('x', l10n.textViewNotationMuted),
     ];
-    return Padding(
-      key: const Key('text-notation'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.textViewNotation,
-            style: const TextStyle(color: Colors.white54, fontSize: 12),
-          ),
-          const SizedBox(height: 4),
-          for (final (symbol, meaning) in rows)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  SizedBox(
-                    width: 64,
-                    child: Text(
-                      symbol,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontFamily: monoFont,
-                        fontSize: 12,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The heading, the whole width: tapped, the sheet opens (or folds).
+        Tooltip(
+          message: _open
+              ? l10n.textViewNotationHide
+              : l10n.textViewNotationShow,
+          child: Semantics(
+            expanded: _open,
+            child: InkWell(
+              key: const Key('text-notation-toggle'),
+              onTap: () => setState(() => _open = !_open),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.textViewNotation,
+                        style: const TextStyle(
+                          color: Colors.white54,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      meaning,
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 11,
-                      ),
+                    Icon(
+                      _open
+                          ? Icons.keyboard_arrow_down
+                          : Icons.keyboard_arrow_up,
+                      size: 18,
+                      color: Colors.white54,
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-        ],
-      ),
+          ),
+        ),
+        if (_open) _sheet(rows),
+      ],
     );
   }
+
+  /// The techniques, each [rows]' symbol beside its name.
+  Widget _sheet(List<(String, String)> rows) => Padding(
+    key: const Key('text-notation'),
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (symbol, meaning) in rows)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                SizedBox(
+                  width: 64,
+                  child: Text(
+                    symbol,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontFamily: monoFont,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    meaning,
+                    style: const TextStyle(color: Colors.white70, fontSize: 11),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
 }
