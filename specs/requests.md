@@ -5368,3 +5368,15 @@ spec.
    (the # break, several and on the first line; the drag, its least
    and the double tap). See
    [tab recognition](tab-recognition.md#text-view).
+
+2. **"In the text view, collapse the tab notation to the bottom of the
+   sidebar with a little up icon to present it."** The play-along
+   sidebar's notation sheet now starts folded: only its heading, "Tab
+   notation" with a small up arrow, along the sidebar's bottom; tapped,
+   the sheet opens under it (the arrow down), and tapped again it folds.
+   Not kept between Text views. Tooltips "Show the tab notation" / "Hide
+   the tab notation", in Spanish and Portuguese too. In
+   `tab_notation.dart` (`NotationSheet`, now stateful); tested in
+   `mini_player_test.dart` (folded at the bottom, opened and folded, a
+   phone's narrow sidebar opened). See
+   [tab recognition](tab-recognition.md#text-view).
