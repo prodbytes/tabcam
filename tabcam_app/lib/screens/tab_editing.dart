@@ -729,11 +729,12 @@ int nameAbove(
 /// Where to break [text] in two for the Text view's two columns: the
 /// first column is `text.substring(0, leftEnd)`, the second
 /// `text.substring(rightStart)` (the blank lines between them dropped).
-/// The break is the line boundary nearest the middle (by lines) that
-/// doesn't cut a phrase: after a blank line if there's one, else between
-/// two lines that aren't both string lines; only failing both, the middle
-/// line. Null when there's nothing to break: fewer than two non-blank
-/// lines.
+/// The break is before a line starting with `#` (the user's mark: the
+/// second column starts there; of several, the one nearest the middle);
+/// else the line boundary nearest the middle (by lines) that doesn't cut
+/// a phrase: after a blank line if there's one, else between two lines
+/// that aren't both string lines; only failing both, the middle line.
+/// Null when there's nothing to break: fewer than two non-blank lines.
 ({int leftEnd, int rightStart})? splitInHalf(String text) {
   final lines = text.split('\n');
   if (lines.where((l) => l.trim().isNotEmpty).length < 2) return null;
@@ -760,6 +761,7 @@ int nameAbove(
   }
 
   var cut =
+      nearest((b) => lines[b].trimLeft().startsWith('#')) ??
       nearest((b) => blank(b - 1) && !blank(b)) ??
       nearest((b) => !(isTabLine(lines[b - 1]) && isTabLine(lines[b]))) ??
       middle.floor();

@@ -389,12 +389,21 @@ go in a menu too ([event screen](event-screen.md)). In this order:
   in half" and "Columns: back to one column, to edit") showing the tab split in half, the first half on the left
   and the second on the right, side by side with a thin line between
   them, to read a long tab without scrolling down as far
-  ([`splitInHalf`](../tabcam_app/lib/screens/tab_editing.dart)). The
-  break is at the line nearest the middle that doesn't cut a phrase:
-  after a blank line where there is one, else between two lines that
-  aren't both string lines, and only failing both at the middle line;
-  the blank lines at the break are dropped. The columns scroll down
-  together; each one's long lines scroll sideways on its own. The red
+  ([`splitInHalf`](../tabcam_app/lib/screens/tab_editing.dart)). A
+  line starting with `#` (spaces before it allowed) is the user's
+  break: the second column starts at it (of several, the one nearest
+  the middle; one on the first line with text isn't a break). Without
+  one, the break is at the line nearest the middle that doesn't cut a
+  phrase: after a blank line where there is one, else between two
+  lines that aren't both string lines, and only failing both at the
+  middle line; the blank lines at the break are dropped. The line
+  between the columns is a handle (a grip on it, the resize cursor
+  over it; `SplitHandle`): dragged sideways it gives one column more
+  of the width and the other less, each keeping 80 px at least, and a
+  double tap puts it back in the middle. It stays over the view as the
+  columns scroll; not kept, so Columns opens split in the middle again.
+  The columns scroll down together; each one's long lines scroll
+  sideways on its own. The red
   notes stay red. It's for reading: while it's on the editing tools
   hide, the text can be selected but not edited, and the dictionary's
   **+** says the text can't be changed now; the edits pending are saved

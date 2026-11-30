@@ -36,6 +36,20 @@ void main() {
       expect(right, 'G|--3--|\nD|--4--|');
     });
 
+    test('a line starting with # starts the second column', () {
+      const text = '$_phrase\n\n$_phrase\n\n$_phrase\n# Solo\n$_phrase';
+      final (left, right) = _halves(text);
+      expect(left, '$_phrase\n\n$_phrase\n\n$_phrase');
+      expect(right, '# Solo\n$_phrase');
+      // Of several, the one nearest the middle; one on the first line
+      // isn't a break (nothing before it).
+      const marked =
+          '# Intro\n$_phrase\n# Verse\n$_phrase\n'
+          '$_phrase\n# Outro\n$_phrase\n$_phrase\n$_phrase\n$_phrase';
+      expect(_halves(marked).$2, startsWith('# Outro'));
+      expect(_halves('# Intro\n$_phrase\n\n$_phrase').$2, _phrase);
+    });
+
     test('nothing to break: fewer than two lines with text', () {
       expect(splitInHalf(''), isNull);
       expect(splitInHalf('e|--3--|\n\n'), isNull);
@@ -110,6 +124,30 @@ void main() {
       greaterThan(tester.getTopLeft(left).dx),
     );
     expect(tester.getTopLeft(right).dy, tester.getTopLeft(left).dy);
+
+    // The line between them, dragged right, widens the left column and
+    // narrows the right; a double tap puts it back in the middle. Never
+    // past the least each keeps.
+    final divider = find.byKey(const Key('text-columns-divider'));
+    expect(divider, findsOneWidget);
+    final width = tester.getSize(left).width;
+    await tester.drag(divider, const Offset(200, 0));
+    await tester.pumpAndSettle();
+    // (Less the 20 px the test's drag first moves to get past the touch
+    // slop, which the handle doesn't follow.)
+    expect(tester.getSize(left).width, closeTo(width + 200 - 20, 1));
+    expect(
+      tester.getTopLeft(right).dx,
+      closeTo(tester.getTopRight(left).dx + 12, 1),
+    );
+    await tester.drag(divider, const Offset(-3000, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(left).width, closeTo(80, 1));
+    await tester.tap(divider);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(divider);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(left).width, closeTo(width, 1));
 
     // Off again: back to the editor, the text unchanged.
     await tester.tap(toggle);
