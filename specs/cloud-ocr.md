@@ -648,11 +648,73 @@ pages:
 
 ### Verified captures
 
-<a id="verified-captures"></a>Measured 2026-11-13 on the two captures
-whose text the user marked **Verified** (scanned handwritten pages in
-marker, one page each, 87 and 95 frets; kept in `test_data/verified`, out
-of git: published songs), each fret scored by its string and its order
-against the verified text. No code changed.
+<a id="verified-captures"></a>The captures whose text the user marked
+**Verified** are the ground truth for reading handwriting ("Retrain", in
+`CLAUDE.md`): their pages and texts are kept in `test_data/verified`, out
+of git (published songs), and every reader is scored on them, each fret
+by its string and its order against the verified text
+(`scripts/vscore.py` there).
+
+#### Measured 2026-12-01: four pages
+
+Four captures are verified, one scanned handwritten page each: the two
+of 2026-11-13 (in marker, 87 and 95 frets), a page in pencil (149 frets,
+with 36 slurs, 8 slides and 2 bends) and another in marker (43 frets; its
+verified text also has four staves of chords typed in the app, which
+aren't on the page and aren't scored). 374 frets in all. No code changed.
+
+| Reader | Page 1 | Page 2 | Page 3 | Page 4 | All |
+|---|---|---|---|---|---|
+| The cloud OCR as it runs now: the engines alone | 71% | 62% | 40% | 63% | 55% |
+| Kimi K3.1 on Bedrock, the cloud's stored readings of 2026-11-13 | 99% | 89% | | | |
+| **Claude Opus 5.5**, the whole page, three readings of each | 99, 99, 99% | 100, 100, 100% | 99, 99, 97% | 98, 98, 98% | 98.8% |
+| Claude Opus 5.5, through the Claude API | | | 98% | | |
+| Claude Fable 5.2 | 99% | 100% | 99% | 98% | 99.2% |
+| Claude Sonnet 5.5 | 80% | 94% | 85% | 72% | 85% |
+| Claude Sonnet 5.5, through the Claude API | | | 89% | | |
+| Claude Haiku 5.5, through the Claude API | 8% | 59% | 26% | 77% | 36% |
+
+- **The best reader is Claude Opus 5.5**, reading the whole page once,
+  with the prompt the cloud sends: 97% to 100% of the frets on each of
+  its 13 readings, so one reading of a page is enough (Kimi's ranged
+  from 79% to 99%, hence its two). The 12 readings as a subagent have 13
+  wrong frets, none on a wrong string: the 7 on page 1 that the verified
+  text has and the page doesn't, each time; a fret on page 4 the page
+  shows as a 4 and the verified text has as a 3, each time; and on page
+  3 a 17 read as 14 (three times), a 9 as 5 (twice) and one 15 out of
+  place. The reading through the API has three: the same 17, and two
+  frets at the start of page 3's last staff a string up. It writes the
+  slides, slurs, bends and bar lines: all of page 3's but one to three
+  slurs.
+- **What's deployed reads handwriting with the engines alone**, 55% of
+  the frets: since 2026-11-17 at the latest, Amazon Bedrock answers every
+  request of the account, for any model in any region, "Error 002:
+  Access to Bedrock models is not allowed for this account", so the
+  [vision model](#handwriting-read-by-a-vision-model)'s readings fail
+  (ten of them, on five pages, in the worker's log up to 2026-11-24) and
+  the engines' reading stands. The two pages verified since then were
+  read that way (40% and 63%).
+- **Claude Fable 5.2** reads as well as Opus 5.5, at twice its price.
+  **Claude Sonnet 5.5** puts 6 to 11 frets a page on the wrong strings;
+  **Claude Haiku 5.5** misses most of the notes or moves them a string.
+- **How they were run**: through the Claude API while the key's credit
+  lasted, six readings (Haiku 5.5 on the four pages, Sonnet 5.5 and Opus
+  5.5 on page 3), the page as the cloud sends it (1600 px wide, a JPEG)
+  and its prompt; the rest as Claude Code subagents given the same image
+  and prompt, to look once and write the tab, as on 2026-11-13. Where
+  both ran, they agree: Opus 5.5 98% through the API and 97% to 99% as a
+  subagent, Sonnet 5.5 89% and 85%. Bedrock's models couldn't be run
+  again.
+- **Cost and time through the Claude API**, page 3: 5.3k tokens in; Opus
+  5.5 thought and answered in 8.1k tokens and 74 s, about $0.18 at $4 and
+  $20 a million tokens (Kimi's two readings: about $0.22); Sonnet 5.5 in
+  17.7k tokens and 142 s, about $0.19; Haiku 5.5 in 6k to 22k tokens,
+  under $0.02.
+
+#### Measured 2026-11-13: two pages
+
+On the first two verified captures (pages 1 and 2 above). No code
+changed.
 
 | Reader | Page 1 | Page 2 |
 |---|---|---|
@@ -702,6 +764,12 @@ against the verified text. No code changed.
 
 ## Known limitations
 
+- Handwritten pages get the engines' reading only (55% of the frets on
+  the [verified captures](#verified-captures)) while Amazon Bedrock
+  refuses the account's requests ("Access to Bedrock models is not
+  allowed for this account", since 2026-11-17 at the latest): every
+  reading by the [vision model](#handwriting-read-by-a-vision-model)
+  fails.
 - Handwritten numbers written into each other ("12" touching "10") are
   read as one; a section letter's circle touching a fret takes it.
 - No concurrency is reserved, and the account's limit is 10 (an increase
