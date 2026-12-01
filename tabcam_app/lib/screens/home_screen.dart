@@ -99,11 +99,20 @@ class _HomeScreenState extends State<HomeScreen> implements CaptureOpener {
   Library get library => widget.library;
 
   /// Opens a capture the dictionary's search found among them, over
-  /// whatever is open (another capture, a file, Cam).
+  /// whatever is open (another capture, a file, Cam). Closed, the place
+  /// under it is the one remembered again (a reload finds the user
+  /// there, not on Home).
   @override
   void openCapture(CaptureEvent event) {
     if (!mounted) return;
-    unawaited(openEvent(context, library, event, widget.sync, widget.ocr));
+    final memory = PlaceMemory.of(library);
+    final under = memory.place;
+    unawaited(
+      openEvent(context, library, event, widget.sync, widget.ocr).then((_) {
+        if (under.eventId == null) return;
+        memory.update((p) => p.eventId == null ? under : p);
+      }),
+    );
   }
 
   /// How long "Saved … (Open)" shows after a capture.

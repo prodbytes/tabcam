@@ -92,7 +92,8 @@ review notes ([app stores](app-stores.md)).
   the right: a chord shows
   its notes and voicings as chord diagrams, a scale its notes on the
   fretboard (both worked out on the device); anything else is searched
-  among tabs.cam's public captures, on YouTube and on Cifra Club. Its Rotate button makes it a panel under the screen, the
+  among the user's own captures (on the device, first), tabs.cam's
+  public captures, on YouTube and on Cifra Club. Its Rotate button makes it a panel under the screen, the
   necks lying down. A voicing's or a scale's pin pins it to the capture
   open (kept in its event.json, so synced and shared with it), and
   what's pinned shows at the dictionary's end. Every sidebar (the dictionary, the metronome, the

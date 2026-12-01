@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:image/image.dart' as img;
 import 'package:tabcam_app/cloud/share_api.dart';
 import 'package:tabcam_app/dictionary/cifraclub_search.dart';
 import 'package:tabcam_app/dictionary/dictionary_sidebar.dart';
@@ -14,7 +15,10 @@ import 'package:tabcam_app/library/capture_event.dart';
 import 'package:tabcam_app/library/event_store_memory.dart';
 import 'package:tabcam_app/library/library.dart';
 import 'package:tabcam_app/main.dart';
+import 'package:tabcam_app/l10n/app_localizations.dart';
 import 'package:tabcam_app/screens/event_screen.dart';
+import 'package:tabcam_app/screens/page_image.dart';
+import 'package:tabcam_app/screens/place.dart';
 import 'package:tabcam_app/screens/sidebar_widths.dart';
 
 /// A capture of a made-up riff, made on [day] of a made-up month.
@@ -33,6 +37,18 @@ CaptureEvent _capture(
   tabText: tabText,
   sharedBy: sharedBy,
 );
+
+/// Home, to the dictionary: its [library], and what it was asked to open.
+class _Opener implements CaptureOpener {
+  _Opener(this.library);
+
+  @override
+  final Library library;
+  final opened = <String>[];
+
+  @override
+  void openCapture(CaptureEvent event) => opened.add(event.id);
+}
 
 void main() {
   group('findCaptures', () {
@@ -351,6 +367,7 @@ void main() {
         tester.widget<EventScreen>(find.byType(EventScreen)).eventId,
         other,
       );
+      expect(PlaceMemory.of(library).place.eventId, other);
       expect(found(open), findsOneWidget);
       expect(found(other), findsNothing);
       await tester.pageBack();
@@ -359,8 +376,16 @@ void main() {
         tester.widget<EventScreen>(find.byType(EventScreen)).eventId,
         open,
       );
+      // And the place a reload returns to.
+      expect(PlaceMemory.of(library).place.eventId, open);
       expect(found(open), findsNothing);
       expect(found(other), findsOneWidget);
+      // Back to Home: no capture is open.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(EventScreen), findsNothing);
+      expect(PlaceMemory.of(library).place.eventId, isNull);
+      expect(found(open), findsOneWidget);
     });
 
     testWidgets('tabs.cam\'s public captures come under the user\'s, over '
@@ -402,6 +427,72 @@ void main() {
         find.descendant(of: publicFound, matching: find.text('Made-up riff')),
         findsNothing,
       );
+    });
+
+    testWidgets('a capture found shows its first image, unless its images '
+        'are hidden; without Home, none of the user\'s is found', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final library = Library(PlatformEventStore(), null, (_) async => null);
+      late String shown;
+      late String hidden;
+      await tester.runAsync(() async {
+        await library.load();
+        final picture = img.encodeJpg(img.Image(width: 8, height: 4));
+        final a = await library.create([picture], title: 'Made-up riff');
+        shown = a.id;
+        final b = await library.create([picture], title: 'Hidden riff');
+        await library.update(b.copyWith(hideImages: true));
+        hidden = b.id;
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            appBar: AppBar(actions: const [DictionaryButton()]),
+            body: const DictionaryBeside(child: SizedBox.expand()),
+          ),
+        ),
+      );
+      await tester.tap(button);
+      await tester.pump();
+      await tester.enterText(query, 'riff');
+      await tester.pump();
+      // No Home under it: nothing of the user's to find.
+      expect(mine, findsNothing);
+
+      final opener = _Opener(library);
+      dictionary.attachOpener(opener);
+      await tester.pump();
+      await tester.pump();
+      expect(found(shown), findsOneWidget);
+      expect(
+        find.descendant(of: found(shown), matching: find.byType(PageImage)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: found(hidden), matching: find.byType(PageImage)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: found(hidden),
+          matching: find.byIcon(Icons.description_outlined),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(found(hidden));
+      await tester.pump();
+      expect(opener.opened, [hidden]);
+
+      dictionary.detachOpener(opener);
+      await tester.pump();
+      await tester.pump();
+      expect(mine, findsNothing);
     });
 
     testWidgets('fits a phone, and the panel under the screen', (tester) async {
