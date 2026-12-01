@@ -27,6 +27,27 @@
   the start of a sentence; never "Tabs.cam". Earlier entries in
   [specs/requests.md](specs/requests.md) keep the spelling they had.
 
+## Retrain
+
+"Retrain" means: find the current best way to read handwritten tabs,
+measured against every tab the user marked **Verified**:
+
+1. **Gather the ground truth**: every capture whose text tab is marked
+   Verified (`tabTextCorrect: true` in its `event.json` in the user-data
+   bucket), the new ones copied into `test_data/verified` (out of git:
+   published songs) with their page and `tab.txt`
+   ([test_data/verified/README.md](test_data/verified/README.md)).
+2. **Use it to train and to check**: tune the recognition (prompts,
+   models, settings, the pipeline) on the verified tabs and score every
+   candidate against all of them with `test_data/verified/scripts/vscore.py`,
+   starting with what's deployed now.
+3. **Try every reader that might do better**, Anthropic's models
+   included, when they improve on the best result.
+4. **Report** the scores per reader and page, say which is now the best
+   way, and record the measurements in
+   [specs/cloud-ocr.md](specs/cloud-ocr.md#verified-captures). Ship the
+   best way when it beats what's deployed, as its own PR.
+
 ## Glossary
 
 Use these words with these meanings, in requests, code, docs and specs:

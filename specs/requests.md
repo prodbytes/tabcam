@@ -5393,3 +5393,14 @@ spec.
    `tab_editing.dart` (`splitInHalf`); tested in
    `two_columns_test.dart` (a heading and a first title, the second
    title the break). See [tab recognition](tab-recognition.md#text-view).
+
+2. **"Add this to your rules: when I ask you to 'retrain', take all the
+   tabs marked as verified as ground truth for training and checking
+   what is the current best way to transcribe handwritten tabs. You can
+   even use Anthropic if that would improve the best case."** A
+   "Retrain" section in `CLAUDE.md` defines the word: gather every
+   Verified capture into `test_data/verified`, tune and score every
+   candidate reader against all of them (`vscore.py`), Anthropic's
+   models included, report the best and record it in
+   [cloud OCR](cloud-ocr.md#verified-captures), shipping it when it beats
+   what's deployed. No code changed.
