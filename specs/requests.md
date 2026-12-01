@@ -5380,3 +5380,16 @@ spec.
    `mini_player_test.dart` (folded at the bottom, opened and folded, a
    phone's narrow sidebar opened). See
    [tab recognition](tab-recognition.md#text-view).
+
+## 2026-12-01
+
+1. **"In the divider, ignore the first 3 lines so that the first title
+   is in one column and the second on another."** In Columns, a line
+   starting with `#` among the first three lines with text (the tab's
+   heading) is no longer a break, so the first title stays in the first
+   column and the second title starts the second (before, only one on
+   the first line was skipped, and a first title just under the
+   heading could win as the one nearest the middle). In
+   `tab_editing.dart` (`splitInHalf`); tested in
+   `two_columns_test.dart` (a heading and a first title, the second
+   title the break). See [tab recognition](tab-recognition.md#text-view).
