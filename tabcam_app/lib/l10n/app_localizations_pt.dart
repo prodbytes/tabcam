@@ -3110,4 +3110,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get dictionaryPublicOpen => 'Abrir no tabs.cam';
+
+  @override
+  String get dictionaryMine => 'Minhas capturas';
+
+  @override
+  String get dictionaryMineOpen => 'Abrir a captura';
 }

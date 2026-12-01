@@ -589,6 +589,10 @@ class _EventScreenState extends State<EventScreen>
     });
   }
 
+  /// This capture: the dictionary's search doesn't offer to open it.
+  @override
+  String get captureId => widget.eventId;
+
   /// The dictionary's pins on this capture ([CaptureEvent.pins]).
   @override
   List<DictionaryPin> get pins =>

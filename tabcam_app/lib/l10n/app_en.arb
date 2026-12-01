@@ -4204,5 +4204,13 @@
   "dictionaryPublicOpen": "Open in tabs.cam",
   "@dictionaryPublicOpen": {
     "description": "Dictionary: tooltip of a public capture found, which opens it"
+  },
+  "dictionaryMine": "My captures",
+  "@dictionaryMine": {
+    "description": "Dictionary: the heading of the user's own captures (theirs and those shared with them) found for what was typed, first of the results, over the public ones and YouTube's"
+  },
+  "dictionaryMineOpen": "Open the capture",
+  "@dictionaryMineOpen": {
+    "description": "Dictionary: tooltip of one of the user's captures found, which opens it"
   }
 }

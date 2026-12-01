@@ -5175,6 +5175,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open in tabs.cam'**
   String get dictionaryPublicOpen;
+
+  /// Dictionary: the heading of the user's own captures (theirs and those shared with them) found for what was typed, first of the results, over the public ones and YouTube's
+  ///
+  /// In en, this message translates to:
+  /// **'My captures'**
+  String get dictionaryMine;
+
+  /// Dictionary: tooltip of one of the user's captures found, which opens it
+  ///
+  /// In en, this message translates to:
+  /// **'Open the capture'**
+  String get dictionaryMineOpen;
 }
 
 class _AppLocalizationsDelegate

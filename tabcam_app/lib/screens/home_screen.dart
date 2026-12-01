@@ -87,13 +87,24 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> implements CaptureOpener {
   HomeTab _tab = HomeTab.home;
 
   /// The event just captured, outlined for a moment.
   String? _fresh;
 
+  /// The user's captures: the dictionary's search looks in them first
+  /// ([CaptureOpener]).
+  @override
   Library get library => widget.library;
+
+  /// Opens a capture the dictionary's search found among them, over
+  /// whatever is open (another capture, a file, Cam).
+  @override
+  void openCapture(CaptureEvent event) {
+    if (!mounted) return;
+    unawaited(openEvent(context, library, event, widget.sync, widget.ocr));
+  }
 
   /// How long "Saved … (Open)" shows after a capture.
   static const Duration savedMessageFor = Duration(seconds: 6);
@@ -107,6 +118,9 @@ class _HomeScreenState extends State<HomeScreen> {
     IncomingLinks.instance.addListener(_incoming);
     _incoming();
     unawaited(_restorePlace());
+    // The dictionary's search finds the user's captures here, on every
+    // screen over Home.
+    DictionaryState.instance.attachOpener(this);
   }
 
   /// Where the user was before a reload or a restart: the tab, and the
@@ -215,6 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    DictionaryState.instance.detachOpener(this);
     IncomingLinks.instance.removeListener(_incoming);
     _stopLink();
     _stopReopen?.call();
