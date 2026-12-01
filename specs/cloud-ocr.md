@@ -676,12 +676,14 @@ aren't on the page and aren't scored). 374 frets in all. No code changed.
 
 - **The best reader is Claude Opus 5.5**, reading the whole page once,
   with the prompt the cloud sends: 97% to 100% of the frets on each of
-  its 12 readings, never one on the wrong string, so one reading of a
-  page is enough (Kimi's ranged from 79% to 99%, hence its two). Its 13
-  wrong frets: the 7 on page 1 that the verified text has and the page
-  doesn't, each time; a fret on page 4 the page shows as a 4 and the
-  verified text has as a 3, each time; and on page 3 a 17 read as 14
-  (three times), a 9 as 5 (twice) and one 15 out of place. It writes the
+  its 13 readings, so one reading of a page is enough (Kimi's ranged
+  from 79% to 99%, hence its two). The 12 readings as a subagent have 13
+  wrong frets, none on a wrong string: the 7 on page 1 that the verified
+  text has and the page doesn't, each time; a fret on page 4 the page
+  shows as a 4 and the verified text has as a 3, each time; and on page
+  3 a 17 read as 14 (three times), a 9 as 5 (twice) and one 15 out of
+  place. The reading through the API has three: the same 17, and two
+  frets at the start of page 3's last staff a string up. It writes the
   slides, slurs, bends and bar lines: all of page 3's but one to three
   slurs.
 - **What's deployed reads handwriting with the engines alone**, 55% of
