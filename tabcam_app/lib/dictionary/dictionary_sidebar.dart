@@ -3,11 +3,12 @@
 /// player opens (or, turned by its Rotate button, the panel under the
 /// screen), where the user types a chord, a scale or anything else.
 /// A chord shows its notes and voicings, a scale its notes on the neck;
-/// anything else is searched on YouTube and Cifra Club, and among
-/// tabs.cam's public captures (the one thing that leaves the device): once
-/// typing stops for a couple of seconds, their results show under the
-/// field ([PublicSearch], when it finds any, [YouTubeSearch], then
-/// [CifraClubSearch]).
+/// anything else is searched among the user's own captures first, on the
+/// device, as it's typed ([findCaptures]), then on YouTube and Cifra Club,
+/// and among tabs.cam's public captures (the one thing that goes to
+/// tabs.cam's servers): once typing stops for a couple of seconds, their
+/// results show under the field ([PublicSearch], when it finds any,
+/// [YouTubeSearch], then [CifraClubSearch]).
 library;
 
 import 'dart:async';
@@ -19,12 +20,17 @@ import 'package:flutter/scheduler.dart';
 import '../cloud/share_api.dart';
 import '../export/incoming_links.dart';
 import '../l10n/language.dart';
+import '../library/capture_event.dart';
 import '../library/dictionary_pin.dart';
+import '../library/library.dart';
+import '../screens/arriving.dart';
 import '../screens/link_page.dart';
+import '../screens/page_image.dart';
 import '../screens/sidebar_widths.dart';
 import '../screens/split_handle.dart';
 import 'cifraclub_search.dart';
 import 'diagrams.dart';
+import 'library_search.dart';
 import 'music_theory.dart';
 import 'public_search.dart';
 import 'voicings.dart';
@@ -53,6 +59,10 @@ abstract interface class LinkAdder {
 /// in the dictionary for it ([CaptureEvent.pins], in its event.json, so
 /// it syncs and is shared with it) ([DictionaryState.keeper]).
 abstract interface class PinKeeper {
+  /// The capture's ID: the search leaves it out of the captures it finds
+  /// (it's open already).
+  String get captureId;
+
   /// What's pinned, oldest first.
   List<DictionaryPin> get pins;
 
@@ -64,6 +74,17 @@ abstract interface class PinKeeper {
 
   /// Notifies when [pins] may have changed.
   Listenable get pinsChanged;
+}
+
+/// Where the dictionary's search finds the user's captures, on the device,
+/// and opens the one tapped: Home, with its library
+/// ([DictionaryState.opener]).
+abstract interface class CaptureOpener {
+  /// The user's captures: their own and those shared with them.
+  Library get library;
+
+  /// Opens [event]'s screen, over whatever is open.
+  void openCapture(CaptureEvent event);
 }
 
 /// Whether the dictionary's sidebar shows, and what's typed in it,
@@ -141,6 +162,27 @@ class DictionaryState extends ChangeNotifier {
     if (_keepers.length != before) _notifyLater();
   }
 
+  /// Home, whose library a search looks in first, and which opens the
+  /// capture tapped. Null without Home under the screen (none in the app:
+  /// the dictionary is signed-in users'), and the search finds none of the
+  /// user's.
+  CaptureOpener? get opener => _opener;
+  CaptureOpener? _opener;
+
+  /// [opener] is searched and opens what's found, until it
+  /// [detachOpener]s.
+  void attachOpener(CaptureOpener opener) {
+    if (identical(_opener, opener)) return;
+    _opener = opener;
+    _notifyLater();
+  }
+
+  void detachOpener(CaptureOpener opener) {
+    if (!identical(_opener, opener)) return;
+    _opener = null;
+    _notifyLater();
+  }
+
   /// After the frame: a view attaches and detaches as it's built and
   /// disposed, when the sidebar can't be rebuilt.
   void _notifyLater() {
@@ -174,6 +216,7 @@ class DictionaryState extends ChangeNotifier {
     _writer = null;
     _linkers.clear();
     _keepers.clear();
+    _opener = null;
     notifyListeners();
   }
 }
@@ -360,9 +403,10 @@ class DictionaryBeside extends StatelessWidget {
 
 /// The dictionary's sidebar: its title, its Rotate button (to the panel
 /// under the screen and back, [onRotate]) and close button, the search
-/// field, and under it the chord, the scale, or YouTube's results for
-/// what was typed ([DictionaryState.query]), searched once typing stops
-/// for [YouTubeSearch.wait]. [below] (the panel), the field and the
+/// field, and under it the chord, the scale, or what the searches find
+/// for what was typed ([DictionaryState.query]): the user's own captures
+/// as it's typed, the others' once typing stops for [YouTubeSearch.wait].
+/// [below] (the panel), the field and the
 /// buttons share one row, and a chord's or a scale's neck lies down
 /// beside its name.
 class DictionarySidebar extends StatefulWidget {
@@ -412,7 +456,7 @@ class _DictionarySidebarState extends State<DictionarySidebar> {
   bool _failedSongs = false;
 
   /// tabs.cam's public captures, likewise (shown only once some are
-  /// found).
+  /// found, and not those in the user's library: [_found]).
   List<PublicCapture>? _captures;
   bool _searchingCaptures = false;
 
@@ -706,30 +750,66 @@ class _DictionarySidebarState extends State<DictionarySidebar> {
         title: widget.title,
         onExample: _set,
       ),
-      // tabs.cam's public captures (when it finds some),
-      // YouTube's videos, and Cifra Club's tabs under them.
-      Other() => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (_captures case final captures? when captures.isNotEmpty) ...[
-            _PublicResult(captures: captures),
-            const SizedBox(height: 20),
-          ],
-          _YouTubeResult(
-            query: query,
-            videos: _videos,
-            searching: _searching,
-            failed: _failed,
-          ),
-          const SizedBox(height: 20),
-          _CifraClubResult(
-            songs: _songs,
-            searching: _searchingSongs,
-            failed: _failedSongs,
-          ),
-        ],
+      // The user's own captures and tabs.cam's public ones (when it
+      // finds some), YouTube's videos, and Cifra Club's tabs under them.
+      // Home's library and the capture open come and go, and the library
+      // changes, under the sidebar: found again then.
+      Other() => ListenableBuilder(
+        listenable: _state,
+        builder: (context, _) {
+          final opener = _state.opener;
+          if (opener == null) return _found(query, null);
+          return ListenableBuilder(
+            listenable: opener.library,
+            builder: (context, _) => _found(query, opener),
+          );
+        },
       ),
     };
+  }
+
+  /// What the searches found for [query], in order: the user's own
+  /// captures ([opener]'s library, on the device), tabs.cam's public ones,
+  /// YouTube's videos and Cifra Club's tabs. The capture open isn't among
+  /// them (it's there already), and a public one in the user's library
+  /// (theirs, or one they joined) shows among theirs alone.
+  Widget _found(String query, CaptureOpener? opener) {
+    final open = _state.keeper?.captureId;
+    final library = opener?.library;
+    final mine = library == null
+        ? const <CaptureEvent>[]
+        : findCaptures(library.events, query, except: open);
+    final public = [
+      for (final capture in _captures ?? const <PublicCapture>[])
+        if (capture.captureId != open &&
+            library?.byId(capture.captureId) == null)
+          capture,
+    ].take(PublicSearch.count).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (opener != null && mine.isNotEmpty) ...[
+          _MineResult(captures: mine, opener: opener),
+          const SizedBox(height: 20),
+        ],
+        if (public.isNotEmpty) ...[
+          _PublicResult(captures: public),
+          const SizedBox(height: 20),
+        ],
+        _YouTubeResult(
+          query: query,
+          videos: _videos,
+          searching: _searching,
+          failed: _failed,
+        ),
+        const SizedBox(height: 20),
+        _CifraClubResult(
+          songs: _songs,
+          searching: _searchingSongs,
+          failed: _failedSongs,
+        ),
+      ],
+    );
   }
 }
 
@@ -1467,9 +1547,116 @@ class _VideoTile extends StatelessWidget {
   }
 }
 
-/// Over YouTube's results, once it finds some: tabs.cam's public captures
-/// ([captures]), each opening in the app as its link does (signed in, it
-/// joins it: it's then in Home's Shared with me).
+/// First of what the searches find: the user's own [captures] that match
+/// (theirs and those shared with them, which say who shared them), each
+/// with its first image where it shows one; a tap opens the capture
+/// ([CaptureOpener.openCapture]).
+class _MineResult extends StatelessWidget {
+  const _MineResult({required this.captures, required this.opener});
+
+  final List<CaptureEvent> captures;
+  final CaptureOpener opener;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return Column(
+      key: const Key('dictionary-mine'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.dictionaryMine, style: theme.textTheme.titleSmall),
+        const SizedBox(height: 8),
+        for (final capture in captures)
+          Tooltip(
+            message: l10n.dictionaryMineOpen,
+            waitDuration: const Duration(milliseconds: 600),
+            child: InkWell(
+              key: Key('dictionary-mine-${capture.id}'),
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => opener.openCapture(capture),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: ColoredBox(
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          child: _cover(capture),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            capture.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          for (final line in [
+                            capture.artist,
+                            if (capture.sharedBy case final owner?)
+                              l10n.homeLibrarySharedBy(owner),
+                          ])
+                            if (line.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                line,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// [capture]'s first image, as Home's card shows it (not a hidden one),
+  /// or an icon: people for one shared with the user, else a document.
+  Widget _cover(CaptureEvent capture) {
+    final icon = Icon(
+      capture.isShared ? Icons.people_outline : Icons.description_outlined,
+    );
+    final image = capture.visiblePages.where((p) => p.isImage).firstOrNull;
+    if (image == null) return icon;
+    final library = opener.library;
+    return Arriving(
+      library: library,
+      event: capture,
+      page: image,
+      placeholder: const SizedBox.expand(),
+      child: (_) => PageImage(
+        library: library,
+        event: capture,
+        page: image,
+        fit: BoxFit.cover,
+        cacheWidth: 144,
+      ),
+    );
+  }
+}
+
+/// Under the user's own, over YouTube's results, once it finds some:
+/// tabs.cam's public captures ([captures]), each opening in the app as its
+/// link does (signed in, it joins it: it's then in Home's Shared with me).
 class _PublicResult extends StatelessWidget {
   const _PublicResult({required this.captures});
 

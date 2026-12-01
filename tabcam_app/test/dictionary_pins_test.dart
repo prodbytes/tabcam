@@ -23,6 +23,9 @@ class _Keeper extends ChangeNotifier implements PinKeeper {
   final bool canPin;
 
   @override
+  String get captureId => 'made-up';
+
+  @override
   List<DictionaryPin> get pins => List.unmodifiable(_pins);
 
   @override

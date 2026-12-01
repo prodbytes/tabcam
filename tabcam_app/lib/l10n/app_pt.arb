@@ -844,5 +844,7 @@
   "shareDone": "Pronto",
   "linkPrivate": "Esta captura é privada: só o dono pode abri-la.",
   "dictionaryPublic": "Públicas no tabs.cam",
-  "dictionaryPublicOpen": "Abrir no tabs.cam"
+  "dictionaryPublicOpen": "Abrir no tabs.cam",
+  "dictionaryMine": "Minhas capturas",
+  "dictionaryMineOpen": "Abrir a captura"
 }
