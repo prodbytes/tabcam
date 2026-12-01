@@ -1,5 +1,7 @@
-"""The vision model's reading (vision.py) with a fake Bedrock client, and
-when the pipeline asks for it. The riffs are made up."""
+"""The vision model's reading (vision.py) with fake Bedrock and Claude
+clients, and when the pipeline asks for it. The riffs are made up."""
+from types import SimpleNamespace as NS
+
 import numpy as np
 import pytest
 
@@ -171,6 +173,142 @@ def test_without_a_model_it_is_off(monkeypatch):
     monkeypatch.setattr(vision, "MODEL", "")
     with pytest.raises(vision.NotSetUp):
         vision.read_tab(page(), FakeBedrock(ANSWER))
+
+
+# Through the Claude API.
+
+class FakeClaudeStream:
+    def __init__(self, message):
+        self.message = message
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def __iter__(self):
+        return iter(["thinking", "text"])
+
+    def get_final_message(self):
+        return self.message
+
+
+class FakeClaude:
+    """Answers each request with the next of [answers]: a message, or an
+    error to raise."""
+
+    def __init__(self, *answers):
+        self.left, self.calls, self.options = list(answers), [], []
+        self.beta = NS(messages=NS(stream=self.stream))
+
+    def with_options(self, **kw):
+        self.options.append(kw)
+        return self
+
+    def stream(self, **kw):
+        self.calls.append(kw)
+        answer = self.left.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return FakeClaudeStream(answer)
+
+
+def said(text, stop="end_turn"):
+    return NS(stop_reason=stop, model="claude-opus-5-5",
+              content=[NS(type="thinking", thinking=""), NS(type="text", text=text)],
+              usage=NS(input_tokens=5343, output_tokens=8146))
+
+
+def turned_away(status):
+    import anthropic
+    kind = anthropic.RateLimitError if status == 429 else (
+        anthropic.BadRequestError if status == 400 else anthropic.InternalServerError)
+    return kind("no", response=NS(status_code=status, headers={}, request=None), body=None)
+
+
+@pytest.fixture
+def opus(monkeypatch):
+    monkeypatch.setattr(vision, "MODEL", "claude-opus-5-5")
+
+
+def test_a_claude_model_reads_the_page_through_the_claude_api(opus):
+    import base64
+    import cv2
+    fake = FakeClaude(said(ANSWER))
+    text, usage = vision.read_tab(page(), fake)
+    assert text.startswith("Riff\ne|--------|\nB|---8-8--|\nG|-5-7/9--|\n")
+    assert text.count("e|") == 2  # the staff without notes left out
+    assert usage["inputTokens"] == 5343 and usage["outputTokens"] == 8146
+    assert usage["model"] == "claude-opus-5-5"
+    assert fake.options == [{"max_retries": 0}]
+    call, = fake.calls
+    assert call["model"] == "claude-opus-5-5" and call["max_tokens"] == vision.CLAUDE_MAX_TOKENS
+    assert call["output_config"] == {"effort": "medium"} and call["fallbacks"] == "default"
+    image, prompt = call["messages"][0]["content"]
+    assert image["source"]["media_type"] == "image/jpeg" and "staircase" in prompt["text"]
+    sent = cv2.imdecode(np.frombuffer(base64.b64decode(image["source"]["data"]), np.uint8),
+                        cv2.IMREAD_GRAYSCALE)
+    assert sent.shape == (2259, 1600)  # 2400 x 1700, at most 1600 wide
+
+
+@pytest.mark.parametrize("answer,stop", [
+    (vision.NO_TAB, "end_turn"), (ANSWER, "max_tokens"), (ANSWER, "refusal")])
+def test_claude_s_no_tab_or_unfinished_answer_is_none(opus, answer, stop):
+    assert vision.read_tab(page(), FakeClaude(said(answer, stop)))[0] == ""
+
+
+def test_a_busy_claude_api_is_waited_out(opus):
+    slept = []
+    fake = FakeClaude(turned_away(429), turned_away(529), said(ANSWER))
+    assert vision.read_tab(page(), fake, sleep=slept.append)[0]
+    assert len(slept) == 2 and 20 <= slept[0] <= 30 and 40 <= slept[1] <= 50
+    assert len(fake.calls) == 3
+
+
+def test_a_lasting_refusal_by_the_claude_api_gives_up(opus):
+    import anthropic
+    slept = []
+    with pytest.raises(anthropic.RateLimitError):
+        vision.read_tab(page(), FakeClaude(*[turned_away(429)] * 9), sleep=slept.append)
+    assert len(slept) == len(vision.WAITS)
+    # A request it won't take (no credit, a bad one) isn't asked again.
+    fake = FakeClaude(turned_away(400), said(ANSWER))
+    with pytest.raises(anthropic.BadRequestError):
+        vision.read_tab(page(), fake, sleep=slept.append)
+    assert len(slept) == len(vision.WAITS) and len(fake.calls) == 1
+
+
+def test_without_the_claude_key_it_is_not_set_up(opus, monkeypatch):
+    from locr import claude
+
+    def no_secret():
+        raise claude.NotSetUp("no secret tabcam/anthropic-api-key")
+    monkeypatch.setattr(claude, "client", no_secret)
+    with pytest.raises(vision.NotSetUp):
+        vision.read_tab(page())
+
+
+def test_no_claude_reading_starts_too_late_for_the_worker(opus):
+    import time
+    fake = FakeClaude(said(ANSWER))
+    with pytest.raises(vision.TooLate):
+        vision.read_tab(page(), fake, deadline=time.monotonic() + vision.CLAUDE_SECONDS - 5)
+    assert fake.calls == []
+    assert vision.read_tab(page(), fake, deadline=time.monotonic() + 900)[0]
+
+
+def test_a_claude_reading_that_goes_on_too_long_is_dropped(opus, monkeypatch):
+    monkeypatch.setattr(vision, "CLAUDE_SECONDS", -1)
+    with pytest.raises(TimeoutError):
+        vision.read_tab(page(), FakeClaude(said(ANSWER)))
+
+
+def test_a_bedrock_model_is_not_read_through_the_claude_api(monkeypatch):
+    monkeypatch.setattr(vision, "MODEL", "us.moonshotai.kimi-k3.1")
+    assert not vision.on_claude()
+    monkeypatch.setattr(vision, "MODEL", "claude-opus-5-5")
+    assert vision.on_claude()
 
 
 # The pipeline: when it asks.
