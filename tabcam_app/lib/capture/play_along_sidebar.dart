@@ -1,3 +1,5 @@
+export '../library/takes.dart' show isTake;
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -9,6 +11,7 @@ import 'package:video_player/video_player.dart';
 import '../l10n/language.dart';
 import '../library/capture_event.dart';
 import '../library/library.dart';
+import '../library/takes.dart';
 import '../screens/file_delete.dart';
 import '../screens/file_screen.dart';
 import '../screens/page_image.dart';
@@ -20,6 +23,7 @@ import '../screens/split_handle.dart';
 import '../screens/mono_font.dart';
 import 'backing_track.dart';
 import 'link_frame.dart';
+import 'keep_takes.dart';
 
 /// Playing along with a capture's recordings, videos and links, in Cam,
 /// the Text view and a PDF: the [BackingTrack], and whether its sidebar
@@ -1514,6 +1518,60 @@ class PlayAlongSidebar extends StatelessWidget {
     ),
   );
 
+  /// The Takes heading, with at its right how many takes are kept as Cam
+  /// saves new ones ([KeepTakes]: "Last 10", "All"), a menu to pick it.
+  Widget _takesHeading(BuildContext context, AppLocalizations l10n) {
+    final keep = KeepTakes.of(library);
+    final last = keep.last;
+    const muted = TextStyle(color: Colors.white54, fontSize: 12);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
+      child: Row(
+        children: [
+          Expanded(child: Text(l10n.camAlongTakes, style: muted)),
+          PopupMenuButton<int>(
+            key: const Key('cam-along-keep-takes'),
+            tooltip: l10n.camAlongKeepMenu,
+            initialValue: last ?? 0,
+            onSelected: (n) => unawaited(keep.set(n == 0 ? null : n)),
+            itemBuilder: (context) => [
+              for (final n in KeepTakes.choices)
+                PopupMenuItem(
+                  key: ValueKey('cam-along-keep-takes-$n'),
+                  value: n,
+                  child: Text(l10n.camAlongKeepLast(n)),
+                ),
+              PopupMenuItem(
+                key: const ValueKey('cam-along-keep-takes-0'),
+                value: 0,
+                child: Text(l10n.camAlongKeepAll),
+              ),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    last == null
+                        ? l10n.camAlongKeepAllShort
+                        : l10n.camAlongKeepLastShort(last),
+                    style: muted,
+                  ),
+                  const Icon(
+                    Icons.arrow_drop_down,
+                    size: 16,
+                    color: Colors.white54,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// The heading of the takes of [day], under Takes: "Today",
   /// "Yesterday", else the date ("Sat, Nov 14"; with the year when it
   /// isn't this one).
@@ -1531,8 +1589,10 @@ class PlayAlongSidebar extends StatelessWidget {
   );
 
   /// The end of a file's row: its [mark] (playing, followed), if any, and
-  /// at the right, a take's Edit (scissors, as the file screen's), if it
-  /// shows ([onEdit]), then Delete, if it shows ([onDelete]).
+  /// at the right, a take's Keep (a bookmark, filled while it's kept:
+  /// never pruned, [Library.pruneTakes]) and Edit (scissors, as the file
+  /// screen's), if they show ([onEdit]), then Delete, if it shows
+  /// ([onDelete]).
   Widget? _trailing(
     BuildContext context,
     AppLocalizations l10n,
@@ -1548,6 +1608,8 @@ class PlayAlongSidebar extends StatelessWidget {
         mayDeleteFile(event, page);
     final edits =
         onEdit != null && !keepIds.contains(page.id) && mayEdit(event, page);
+    // Keep shows with Edit: on the capture's own takes, where they can go.
+    final keeps = edits && onDelete != null;
     if (!deletes && !edits) return mark == null ? null : Icon(mark, size: 18);
     Widget button(
       String name,
@@ -1569,6 +1631,22 @@ class PlayAlongSidebar extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (mark != null) Icon(mark, size: 18),
+        if (keeps)
+          IconButton(
+            key: ValueKey('cam-along-keep-${page.id}'),
+            tooltip: page.kept
+                ? l10n.camAlongKept(label)
+                : l10n.camAlongKeep(label),
+            isSelected: page.kept,
+            visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+            color: page.kept
+                ? Theme.of(context).colorScheme.primary
+                : Colors.white70,
+            iconSize: 18,
+            icon: Icon(page.kept ? Icons.bookmark : Icons.bookmark_border),
+            onPressed: () =>
+                unawaited(library.keepTake(event.id, page.id, !page.kept)),
+          ),
         if (edits)
           button('edit', l10n.camAlongEdit(label), Icons.content_cut, onEdit),
         if (deletes)
@@ -1586,8 +1664,9 @@ class PlayAlongSidebar extends StatelessWidget {
   /// then Cam's takes.
   Widget _list(BuildContext context, AppLocalizations l10n) =>
       ListenableBuilder(
-        listenable: Listenable.merge([library, track]),
+        listenable: Listenable.merge([library, track, KeepTakes.of(library)]),
         builder: (context, _) {
+          unawaited(KeepTakes.of(library).load());
           final event = library.byId(eventId);
           final playing = [
             if (event != null)
@@ -1694,7 +1773,10 @@ class PlayAlongSidebar extends StatelessWidget {
               ],
               // Cam's takes, last, under their days.
               if (takes.isNotEmpty) ...[
-                _heading(l10n.camAlongTakes),
+                if (onDelete != null && !event!.readOnly)
+                  _takesHeading(context, l10n)
+                else
+                  _heading(l10n.camAlongTakes),
                 for (final (day, group) in takesByDay(takes)) ...[
                   if (day != null) _dayHeading(context, l10n, day),
                   for (final page in group) fileRow(page),
@@ -1746,29 +1828,6 @@ String dayLabel(
     return MaterialLocalizations.of(context).formatMediumDate(day);
   }
 }
-
-/// Whether [page] is one of Cam's takes: marked so when Cam saved it
-/// ([EventPage.take]; renamed, it still is), or, saved before takes were
-/// marked, a video named as Cam names them, in any of the app's languages
-/// ("Take 2", "Toma 2").
-bool isTake(EventPage page) =>
-    page.take || (page.isVideo && _takeNames.hasMatch(page.title ?? ''));
-
-/// The names Cam gives its takes ([AppLocalizations.camTake]), in all the
-/// app's languages: by the time ("Take 14:32", "Take 14:32:07"), and as
-/// they were named before, by number ("Take 3").
-final _takeNames = () {
-  const n = '7654321';
-  final names = {
-    for (final locale in AppLocalizations.supportedLocales)
-      lookupAppLocalizations(locale)
-          .camTake(n)
-          .split(n)
-          .map(RegExp.escape)
-          .join(r'(?:\d+|\d{1,2}:\d{2}(?::\d{2})?)'),
-  };
-  return RegExp('^(?:${names.join('|')})\$');
-}();
 
 /// A recording's, video's, link's, PDF's or image's icon (a YouTube
 /// video's as a video).

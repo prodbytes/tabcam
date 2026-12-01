@@ -21,6 +21,7 @@ String camNoteText(AppLocalizations l10n, CamNote note, [String? detail]) {
     CamNote.micFailed => l10n.camMicFailed(d),
     CamNote.discarded => l10n.camTakeDiscarded,
     CamNote.saved => l10n.camSaved(d),
+    CamNote.savedPruned => l10n.camSavedPruned(d),
     CamNote.takeNoSound => l10n.camTakeNoSound(d),
     CamNote.soundWarning => l10n.camTakeSoundWarning(d),
     CamNote.notH264 => l10n.camTakeNotH264(d),

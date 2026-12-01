@@ -19,6 +19,7 @@ import 'auto_pass.dart';
 import 'backing_track.dart';
 import 'camera_list.dart';
 import 'head_gestures.dart';
+import 'keep_takes.dart';
 import 'media.dart';
 import 'mp4_length.dart';
 import 'play_along_sidebar.dart';
@@ -58,6 +59,10 @@ enum CamNote {
 
   /// The take was saved (the detail: its name).
   saved,
+
+  /// The take was saved (the detail: its name), and the takes older than
+  /// the last ones kept went to Deleted ([KeepTakes]).
+  savedPruned,
 
   /// Android: the take was kept without its sound (the detail: why).
   takeNoSound,
@@ -1478,7 +1483,14 @@ class CamSession extends ChangeNotifier {
       // take records (not between takes the / key runs on).
       if (log.linedSong.isNotEmpty) _unsynced.add((updated.id, page.id));
       if (!_nextTaking) _syncTakes();
-      if (!_disposed) _note(CamNote.saved, name);
+      // The takes older than the last ones kept go to Deleted (never one
+      // the user keeps).
+      final kept = KeepTakes.of(library);
+      await kept.load();
+      final pruned = await library.pruneTakes(updated.id, kept.last);
+      if (!_disposed) {
+        _note(pruned.isEmpty ? CamNote.saved : CamNote.savedPruned, name);
+      }
     } on Object catch (e, stack) {
       debugPrint('TabCam: cam: $e\n$stack');
       if (!_disposed) _note(CamNote.couldntRecord, '$e');
