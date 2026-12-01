@@ -13,7 +13,8 @@ open). In the [video editor](video-edit.md#the-edit-screen) it comes
 after Reset, Download and Download settings (on a phone, in its More
 menu). It's free for everyone, and takes almost nothing from tabs.cam's
 servers: the chords and scales are worked out on the device
-([`lib/dictionary/`](../tabcam_app/lib/dictionary/)); only a song's
+([`lib/dictionary/`](../tabcam_app/lib/dictionary/)), and the user's own
+captures are [searched there](#my-captures) too; only a song's other
 searches leave it, from the device straight to YouTube and Cifra Club,
 and to tabs.cam's share API for the [public captures](#public-captures)
 (no sign-in, nothing about the user: nobody else knows which captures
@@ -158,7 +159,10 @@ search field, focused, and under it, scrolling, what was typed is:
   "scale"/"mode"/"escala"/"modo". `C major scale`, `A minor scale`,
   `A natural minor` and `A aeolian` are scales (`C major` alone is the
   chord).
-- **Anything else** is a song (or whatever it is): the sidebar says
+- **Anything else** is a song (or whatever it is), searched in four
+  places, shown in this order: [the user's own captures](#my-captures),
+  [tabs.cam's public captures](#public-captures), YouTube and Cifra
+  Club. Under the captures found (if any), the sidebar says
   "Not a chord or a scale: “…” on YouTube and Cifra Club.". **Search
   YouTube** is a magnifying glass at the field's end, before its ✕
   (its tooltip "Search YouTube"; since 2026-11-19, when it stopped
@@ -191,23 +195,52 @@ search field, focused, and under it, scrolling, what was typed is:
   grants more (the YouTube API Services audit and quota form). No
   tabs.cam server is involved. A build without the key shows the button
   only, and Enter opens YouTube's search as the button does.
-  <a id="public-captures"></a>**Over YouTube's, tabs.cam's public
-  captures** ("Public on tabs.cam"), once it finds some (nothing shows
-  while it searches, when it finds none, or when it fails: there are
-  few public captures yet): five at most, newest first, each with a
-  globe, its title (two lines at most) and artist; a tap opens it in the
-  app as its link does ("Open in tabs.cam";
-  [opening a link](sharing.md#opening-a-link)): signed in, it joins it,
-  so it's then in Home's **Shared with me**, read only, with Add and
-  Cam going to the user's own copy; signed out, it opens by its link.
-  They're the captures their owners made [public](sharing.md#who-can-open-it)
-  whose title or artist has every word typed (each the start of one of
-  theirs; case and accents ignored), searched with YouTube's (the same
-  two seconds, and Enter at once), not for less than two letters or
-  digits; the device keeps the last 50 searches' results as it does
-  YouTube's. **How**: the device asks the share API (`GET /public?q=`,
-  no token; [shared captures](shared-captures.md)), which reads its
-  public index ([`public_search.dart`](../tabcam_app/lib/dictionary/public_search.dart)).
+  <a id="my-captures"></a>**First of all, the user's own captures**
+  ("My captures"; since 2026-12-01), when some match: five at most, each
+  with its first image (as Home's card shows it; never a hidden one) or
+  an icon (a document; two people for one shared with the user), its
+  title (two lines at most), its artist, and "shared by …" for one
+  shared with the user; a tap opens the capture ("Open the capture"),
+  over whatever is open (another capture, a file, Cam), the dictionary
+  still beside it, and Back returns (a reload there finds the capture
+  underneath again, [navigation](navigation.md)). They're the captures on Home, the
+  user's own and those shared with them, that match **as Home's search
+  matches** ([library](library.md): every word typed somewhere in the
+  title, the artist, the study, the text tab, the files' names, the
+  links or who shared it; case and accents aside), the likeliest first:
+  those with every word in their title or artist, then the others; of
+  each, the user's own before those shared with them, newest first. Not
+  the **capture open** (it's there already), and not for less than two
+  letters or digits. **How**: on the device alone
+  ([`findCaptures`](../tabcam_app/lib/dictionary/library_search.dart)),
+  in Home's library, so they show **as it's typed**, with no wait, and
+  again as the library changes (a rename, a sync); nothing is asked of
+  anyone, signed in or not. Home hands its library to the dictionary,
+  and opens the capture tapped
+  ([`CaptureOpener`](../tabcam_app/lib/dictionary/dictionary_sidebar.dart),
+  `DictionaryState.opener`); the capture's screen says which one is open
+  (`PinKeeper.captureId`).
+  <a id="public-captures"></a>**Under them, over YouTube's, tabs.cam's
+  public captures** ("Public on tabs.cam"), from all users, once it
+  finds some (nothing shows while it searches, when it finds none, or
+  when it fails: there are few public captures yet): five at most,
+  newest first, each with a globe, its title (two lines at most) and
+  artist; a tap opens it in the app as its link does ("Open in
+  tabs.cam"; [opening a link](sharing.md#opening-a-link)): signed in, it
+  joins it, so it's then in Home's **Shared with me**, read only, with
+  Add and Cam going to the user's own copy; signed out, it opens by its
+  link. They're the captures their owners made
+  [public](sharing.md#who-can-open-it) whose title or artist has every
+  word typed (each the start of one of theirs; case and accents
+  ignored), searched with YouTube's (the same two seconds, and Enter at
+  once), not for less than two letters or digits; the device keeps the
+  last 50 searches' results as it does YouTube's. One that's **in the
+  user's library** (their own made public, or one they joined) isn't
+  listed here: it's among "My captures", or the capture open; the five
+  are the first of the 20 the search answers that aren't. **How**: the
+  device asks the share API (`GET /public?q=`, no token;
+  [shared captures](shared-captures.md)), which reads its public index
+  ([`public_search.dart`](../tabcam_app/lib/dictionary/public_search.dart)).
   A build without the share API doesn't search it.
   **Under YouTube's, Cifra Club's results** ("Tabs on Cifra Club"):
   three songs it has a tab or chords of, each with the artist's picture

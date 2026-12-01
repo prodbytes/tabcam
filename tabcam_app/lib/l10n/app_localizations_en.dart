@@ -3068,4 +3068,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dictionaryPublicOpen => 'Open in tabs.cam';
+
+  @override
+  String get dictionaryMine => 'My captures';
+
+  @override
+  String get dictionaryMineOpen => 'Open the capture';
 }

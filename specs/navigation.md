@@ -105,8 +105,10 @@ move updates the place: switching tabs, opening or closing a capture
 (Clone's copy, opened in the original's place, too), switching Files
 and Text, opening or closing a file (and Rotate, which gives the file a
 new ID), opening or closing the video editor over it, opening or
-closing Cam. Signed in, the user stays signed in
-through it ([sessions](sessions.md)).
+closing Cam. A capture opened over another from the
+[dictionary's search](dictionary.md#my-captures) is the place while
+it's open; closed, the place is the one under it again. Signed in, the
+user stays signed in through it ([sessions](sessions.md)).
 
 **Cam after a reload**: the capture opens on its view, then Cam over it,
 as soon as the service says the user has Premium (until it answers, Cam

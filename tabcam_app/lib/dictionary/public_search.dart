@@ -1,7 +1,8 @@
 /// tabs.cam's own search: the public captures (those their owners made
 /// Public in Share) whose title or artist has every word typed, which the
-/// dictionary's sidebar shows over YouTube's videos for anything that's
-/// not a chord or a scale. Asked of the share API (`GET /public?q=`, no
+/// dictionary's sidebar shows under the user's own captures (found on the
+/// device, `library_search.dart`) and over YouTube's videos for anything
+/// that's not a chord or a scale. Asked of the share API (`GET /public?q=`, no
 /// sign-in), the one search of the dictionary's that goes to tabs.cam's
 /// servers: nobody else knows which captures are public.
 library;
@@ -38,7 +39,8 @@ class PublicSearch {
   /// Whether it searches at all (a build with the share API).
   bool get available => api != null;
 
-  /// How many captures a search shows.
+  /// How many captures a search shows: the first of those found (20 at
+  /// most) that aren't in the user's library already.
   static const count = 5;
 
   /// The most searches kept.
@@ -58,8 +60,8 @@ class PublicSearch {
   /// [query]'s results, if it was searched already.
   List<PublicCapture>? cached(String query) => _results[keyOf(query)];
 
-  /// The public captures tabs.cam finds for [query], [count] at most;
-  /// throws [PublicSearchFailed].
+  /// The public captures tabs.cam finds for [query], newest first (20 at
+  /// most, of which [count] show); throws [PublicSearchFailed].
   Future<List<PublicCapture>> search(String query) async {
     final key = keyOf(query);
     final kept = _results[key];
@@ -68,7 +70,7 @@ class PublicSearch {
     if (api == null) throw const PublicSearchFailed('no share API');
     final List<PublicCapture> found;
     try {
-      found = (await api.searchPublic(query)).take(count).toList();
+      found = await api.searchPublic(query);
     } on Object catch (e) {
       throw PublicSearchFailed('$e');
     }

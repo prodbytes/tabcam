@@ -5422,14 +5422,43 @@ spec.
    opened capture going first, the choice kept, the old file). See
    [library](library.md).
 
-4. **"Retrain."** The first run of the Retrain of `CLAUDE.md`. Four
+4. **"In the dictionary search, also search in the user tabs and public
+   tabs from all users. Before the current YouTube and Cifra Club."**
+   What's typed in the dictionary that isn't a chord or a scale is now
+   searched in the user's own captures first: "My captures", five at
+   most, over the rest, found on the device as it's typed (no wait,
+   nothing asked of anyone) by the rule Home's search uses (title,
+   artist, study, text tab, file names, links, who shared it), those
+   matching by title or artist first, the user's own before those
+   shared with them (which say "shared by …"); each shows its first
+   image or an icon, and a tap opens the capture over whatever is open.
+   The capture open isn't offered. tabs.cam's public captures from all
+   users (already searched since they exist, by title and artist) stay
+   next, under the user's and over YouTube's, now without those in the
+   user's library (listed once, among theirs), five of the 20 the search
+   answers; then YouTube and Cifra Club, as before. No server change. In
+   `library_search.dart` (`findCaptures`, new), `dictionary_sidebar.dart`
+   (`CaptureOpener`, `DictionaryState.opener`, `PinKeeper.captureId`,
+   `_MineResult`), `home_screen.dart` (Home hands its library and opens
+   the capture; closed, the place under it is remembered again) and
+   `public_search.dart` (keeps all 20); strings
+   `dictionaryMine` and `dictionaryMineOpen` in the three languages.
+   Tested in `dictionary_captures_test.dart` (the rule and its order;
+   from Home: shown at once over YouTube's and Cifra Club's, a tap
+   opens it, the open one left out, found again as the library changes,
+   public ones under them and not twice, the cover, a phone and the
+   panel). See [dictionary](dictionary.md#my-captures),
+   [library](library.md), [navigation](navigation.md) and
+   [privacy](privacy.md).
+
+5. **"Retrain."** The first run of the Retrain of `CLAUDE.md`. Four
    captures are marked Verified, two of them new (a page in pencil and
    one in marker): their pages and texts are in `test_data/verified`
    (out of git), 374 frets. Scored on them: the cloud OCR as it runs
    reads 55% of the frets, with the engines alone, because Amazon
    Bedrock has refused the account's requests since 2026-11-17 at the
    latest and the vision model's readings fail; **Claude Opus 5.5**
-   reading the whole page once reads 98.8% (97% to 100% on each of 12
+   reading the whole page once reads 98.8% (97% to 100% on each of 13
    readings), Claude Fable 5.2 as much at twice the price, Sonnet 5.5
    85%, Haiku 5.5 36%. Measured through the Claude API until the key's
    credit ran out (six readings), then as Claude Code subagents. The

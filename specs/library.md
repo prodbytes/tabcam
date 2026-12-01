@@ -47,7 +47,9 @@ the [welcome](navigation.md#signed-out-the-welcome) alone.
   each only with its matches (a section with none is left out). Nothing
   matching: a search icon, "No captures match "<search>"", and **Clear
   search**. A new capture clears the search, so it shows. Not shown on an
-  empty library.
+  empty library. The [dictionary's search](dictionary.md#my-captures)
+  finds the same captures by the same rule, from every screen, and
+  opens the one tapped.
 - **Sort by**: a button (the sort icon) at the search field's right, its
   tooltip "Sort by: <order>", opens a menu headed "Sort by" with the
   orders, the one in use ticked
