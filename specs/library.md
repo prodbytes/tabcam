@@ -6,7 +6,7 @@ Home, like the whole app, is for signed-in users: signed out, the app is
 the [welcome](navigation.md#signed-out-the-welcome) alone.
 
 - **Events** show as a grid of cards, in the order **Sort by** says
-  (below; the least recently opened first until another is chosen). Each card has a
+  (below; the last opened first until another is chosen). Each card has a
   **preview** (below), the title, and a line with the artist
   (if set), the page count ("images hidden" when they are), the video,
   recording, PDF and link counts (if any), "text"
@@ -52,14 +52,15 @@ the [welcome](navigation.md#signed-out-the-welcome) alone.
   tooltip "Sort by: <order>", opens a menu headed "Sort by" with the
   orders, the one in use ticked
   ([lib/library/library_order.dart](../tabcam_app/lib/library/library_order.dart)):
-  - **Least recently opened** (the default): the captures never opened
-    on this device first, newest first among them, then the opened ones
-    from the one opened longest ago, so what hasn't been played for a
-    while comes up; one just opened goes last.
-  - **Recently opened**: the last opened first; one never opened counts
-    as opened when it was made.
+  - **Recently opened** (the default): the last opened first, so what
+    the user is working on stays at the top; one never opened counts as
+    opened when it was made, and one just opened goes first.
+  - **Least recently opened**: the captures never opened on this device
+    first, newest first among them, then the opened ones from the one
+    opened longest ago, so what hasn't been played for a while comes up;
+    one just opened goes last.
   - **Newest first** and **Oldest first**: when each was made.
-  - **Title**: A to Z, case and accents aside.
+  - **Title**: alphabetically, A to Z, case and accents aside.
   - **Artist**: A to Z, the same artist's by title, those without an
     artist last.
 
@@ -71,6 +72,16 @@ the [welcome](navigation.md#signed-out-the-welcome) alone.
   `libraryorder` meta file in the apps, the browser's storage on the
   web), not synced: each device has its own. Opened times of captures
   gone for good are dropped when it's next saved.
+
+  The file is `{"v": 2, "sort": "title", "opened": {"<event id>": <ms>}}`.
+  It has `sort` only once the user has picked an order from the menu
+  (the default too, picked there, is then kept), so a device that never
+  picked one follows the default, whatever it is. Files from before
+  2026-12-01 (no `v`) always had `sort`, chosen or not, and the default
+  then was Least recently opened: that order in such a file counts as
+  never chosen, so those devices get Recently opened (someone who had
+  picked Least recently opened on purpose picks it again); any other
+  order in one was chosen, and stays.
 - **Studies**: once any of the user's captures is in a
   [study](studies.md), a row of study chips under the search; choosing
   one shows only its captures, choosing it again all of them. None
@@ -94,8 +105,8 @@ the [welcome](navigation.md#signed-out-the-welcome) alone.
 - **Whose tabs**: Home has no note on whose tabs go in tabs.cam; it's on
   [Capture](navigation.md#capture), where tabs are added.
 - New events come from the [Capture](navigation.md#capture) tab: each
-  lands where the order puts it (at the top for Least recently opened,
-  Recently opened and Newest first: it's new and never opened, and the
+  lands where the order puts it (at the top for Recently opened, Least
+  recently opened and Newest first: it's new and never opened, and the
   list scrolls up to it), outlined in the theme's primary color for 3
   seconds, and a message confirms it
   ("Saved "Tab 2026-10-10 14:05" (2 pages)") with **Open**, for 6
@@ -291,6 +302,7 @@ The library also keeps small JSON documents of the app's own, its
 | `place` | where the user was (the apps; the web keeps it in the page's address, [navigation](navigation.md)) |
 | `language` | the language picked ([localization](localization.md)) |
 | `metronome` | the metronome's tempo and time signature ([metronome](metronome.md)) |
+| `libraryorder` | Home's order, once chosen, and when each capture was last opened here (Sort by, above) |
 | `outdelays` | the song's delay kept per audio output, by its route and the fingerprint of its name (`{"v": 1, "ms": {"bluetooth\|3f9a1c07": 170}}`, −500 to 2500 ms, `OutDelays`): a take through headphones whose song wasn't found in its sound opens with it ([video edit](video-edit.md#the-songs-delay)) |
 
 Two more metas are cloud state, not settings: `cloudsync` (what has
