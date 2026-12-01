@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tabcam_app/l10n/app_localizations.dart';
@@ -95,7 +97,7 @@ void main() {
     });
   });
 
-  testWidgets('Home: least recently opened first by default; Sort by picks '
+  testWidgets('Home: the last opened first by default; Sort by picks '
       'another order, kept on the device', (tester) async {
     final store = PlatformEventStore();
     final library = Library(store, null, (_) async => null);
@@ -120,33 +122,39 @@ void main() {
     // None opened yet: the newest first.
     expect(_shown(tester, titles), ['Slow one', 'Blues in A', 'Morning riff']);
 
-    // Opened, it goes last.
-    final slow = library.events.firstWhere((e) => e.title == 'Slow one');
-    await tester.runAsync(() => LibraryOrder.of(library).markOpened(slow.id));
+    // Opened, it goes first.
+    final morning = library.events.firstWhere((e) => e.title == 'Morning riff');
+    await tester.runAsync(
+      () => LibraryOrder.of(library).markOpened(morning.id),
+    );
     await _frames(tester);
-    expect(_shown(tester, titles), ['Blues in A', 'Morning riff', 'Slow one']);
+    expect(_shown(tester, titles), ['Morning riff', 'Slow one', 'Blues in A']);
 
-    // Sort by: the orders, the one in use ticked.
-    expect(find.byTooltip('Sort by: Least recently opened'), findsOneWidget);
+    // Sort by: the orders (the default first), the one in use ticked.
+    expect(find.byTooltip('Sort by: Recently opened'), findsOneWidget);
     await tester.tap(find.byKey(const Key('home-sort')));
     await _frames(tester);
     expect(find.text('Sort by'), findsOneWidget);
     expect(
       tester
           .widget<CheckedPopupMenuItem<LibrarySort>>(
-            find.byKey(const Key('home-sort-leastopened')),
+            find.byKey(const Key('home-sort-recentlyopened')),
           )
           .checked,
       isTrue,
     );
-    await tester.tap(find.text('Title'));
+    expect(
+      tester.getTopLeft(find.text('Recently opened')).dy,
+      lessThan(tester.getTopLeft(find.text('Least recently opened')).dy),
+    );
+    await tester.tap(find.byKey(const Key('home-sort-title')));
     await _frames(tester);
     expect(_shown(tester, titles), ['Blues in A', 'Morning riff', 'Slow one']);
     expect(find.byTooltip('Sort by: Title'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('home-sort')));
     await _frames(tester);
-    await tester.tap(find.text('Newest first'));
+    await tester.tap(find.byKey(const Key('home-sort-newest')));
     await _frames(tester);
     expect(_shown(tester, titles), ['Slow one', 'Blues in A', 'Morning riff']);
 
@@ -157,7 +165,121 @@ void main() {
       final order = LibraryOrder.of(again);
       await order.load();
       expect(order.sort, LibrarySort.newest);
-      expect(order.opened.keys, [slow.id]);
+      expect(order.opened.keys, [morning.id]);
     });
+  });
+
+  group('the order kept on the device', () {
+    Library libraryOf(PlatformEventStore store) =>
+        Library(store, null, (_) async => null);
+
+    /// The order a new start reads from [store].
+    Future<LibraryOrder> read(PlatformEventStore store) async {
+      final library = libraryOf(store);
+      await library.load();
+      final order = LibraryOrder.of(library);
+      await order.load();
+      return order;
+    }
+
+    Future<Map<String, dynamic>> file(PlatformEventStore store) async =>
+        jsonDecode((await store.readMeta(LibraryOrder.metaName))!)
+            as Map<String, dynamic>;
+
+    test('the default is Recently opened, and is not kept as a choice: '
+        'opening a capture keeps its time only', () async {
+      final store = PlatformEventStore();
+      final library = libraryOf(store);
+      await library.load();
+      final event = await library.create(const []);
+      final order = LibraryOrder.of(library);
+      expect(order.sort, LibrarySort.recentlyOpened);
+      await order.markOpened(event.id, at: DateTime.utc(2026, 12, 1));
+      expect(await file(store), {
+        'v': 2,
+        'opened': {event.id: DateTime.utc(2026, 12, 1).millisecondsSinceEpoch},
+      });
+      expect((await read(store)).sort, LibrarySort.recentlyOpened);
+    });
+
+    test(
+      'an order chosen is kept, the default too once it is picked',
+      () async {
+        final store = PlatformEventStore();
+        final library = libraryOf(store);
+        await library.load();
+        final order = LibraryOrder.of(library);
+        await order.setSort(LibrarySort.leastOpened);
+        expect((await file(store))['sort'], 'leastopened');
+        expect((await read(store)).sort, LibrarySort.leastOpened);
+
+        await order.setSort(LibrarySort.recentlyOpened);
+        expect((await file(store))['sort'], 'recentlyopened');
+
+        // Picked while it's already shown as the default: kept from then on.
+        final other = PlatformEventStore();
+        final fresh = libraryOf(other);
+        await fresh.load();
+        await LibraryOrder.of(fresh).setSort(LibrarySort.recentlyOpened);
+        expect((await file(other))['sort'], 'recentlyopened');
+      },
+    );
+
+    test('a file from before the default changed: its Least recently opened '
+        'was the default, not a choice; any other order was chosen', () async {
+      final store = PlatformEventStore();
+      final library = libraryOf(store);
+      await library.load();
+      final event = await library.create(const []);
+      final at = DateTime.utc(2026, 11, 20).millisecondsSinceEpoch;
+      await store.writeMeta(
+        LibraryOrder.metaName,
+        jsonEncode({
+          'sort': 'leastopened',
+          'opened': {event.id: at},
+        }),
+      );
+      var order = await read(store);
+      expect(order.sort, LibrarySort.recentlyOpened);
+      expect(order.opened, {
+        event.id: DateTime.fromMillisecondsSinceEpoch(at, isUtc: true),
+      });
+      // Saved again, it still isn't a choice.
+      await order.markOpened(event.id, at: DateTime.utc(2026, 12, 1));
+      expect((await file(store)).containsKey('sort'), isFalse);
+
+      await store.writeMeta(
+        LibraryOrder.metaName,
+        jsonEncode({'sort': 'title', 'opened': <String, int>{}}),
+      );
+      order = await read(store);
+      expect(order.sort, LibrarySort.title);
+      await order.markOpened(event.id, at: DateTime.utc(2026, 12, 1));
+      expect((await file(store))['sort'], 'title');
+
+      // Chosen since (a version 2 file), Least recently opened stays.
+      await store.writeMeta(
+        LibraryOrder.metaName,
+        jsonEncode({'v': 2, 'sort': 'leastopened'}),
+      );
+      expect((await read(store)).sort, LibrarySort.leastOpened);
+    });
+
+    test(
+      'an order picked before the file is read wins over the file\'s',
+      () async {
+        final store = PlatformEventStore();
+        await store.writeMeta(
+          LibraryOrder.metaName,
+          jsonEncode({'v': 2, 'sort': 'title'}),
+        );
+        final library = libraryOf(store);
+        await library.load();
+        final order = LibraryOrder.of(library);
+        await order.setSort(LibrarySort.artist);
+        expect(order.sort, LibrarySort.artist);
+        expect((await file(store))['sort'], 'artist');
+      },
+    );
   });
 }

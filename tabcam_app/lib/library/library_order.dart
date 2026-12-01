@@ -10,14 +10,14 @@ import 'search.dart';
 
 /// How Home orders its captures (**Sort by**).
 enum LibrarySort {
+  /// The last opened first; one never opened counts as opened when it was
+  /// made. The default.
+  recentlyOpened('recentlyopened'),
+
   /// The ones not opened for longest first: never opened on this device
   /// before any opened (those newest first), then the opened ones from the
-  /// longest ago. The default.
+  /// longest ago.
   leastOpened('leastopened'),
-
-  /// The last opened first; one never opened counts as opened when it was
-  /// made.
-  recentlyOpened('recentlyopened'),
 
   /// The newest first (when made).
   newest('newest'),
@@ -57,6 +57,13 @@ List<CaptureEvent> sortEvents(
   int newest(CaptureEvent a, CaptureEvent b) => b.created.compareTo(a.created);
   int Function(CaptureEvent, CaptureEvent) by;
   switch (sort) {
+    case LibrarySort.recentlyOpened:
+      by = (a, b) {
+        final c = (opened[b.id] ?? b.created).compareTo(
+          opened[a.id] ?? a.created,
+        );
+        return c != 0 ? c : newest(a, b);
+      };
     case LibrarySort.leastOpened:
       by = (a, b) {
         final (x, y) = (opened[a.id], opened[b.id]);
@@ -65,13 +72,6 @@ List<CaptureEvent> sortEvents(
           return newest(a, b);
         }
         final c = x.compareTo(y);
-        return c != 0 ? c : newest(a, b);
-      };
-    case LibrarySort.recentlyOpened:
-      by = (a, b) {
-        final c = (opened[b.id] ?? b.created).compareTo(
-          opened[a.id] ?? a.created,
-        );
         return c != 0 ? c : newest(a, b);
       };
     case LibrarySort.newest:
@@ -96,11 +96,15 @@ List<CaptureEvent> sortEvents(
   return out;
 }
 
-/// Home's order: the [sort] chosen, and when each capture was last opened
-/// ([opened]), both kept on this device (the `libraryorder` meta file; the
-/// browser's storage on the web). Opening a capture ([markOpened]) is
-/// noted wherever it's opened from: a card, a link, a reload where the
-/// user was.
+/// Home's order: the [sort] chosen ([defaultSort] until one is), and when
+/// each capture was last opened ([opened]), both kept on this device (the
+/// `libraryorder` meta file; the browser's storage on the web). Opening a
+/// capture ([markOpened]) is noted wherever it's opened from: a card, a
+/// link, a reload where the user was.
+///
+/// The file is `{"v": 2, "sort": "title", "opened": {"<event id>": <ms>}}`,
+/// with `sort` only once the user has chosen an order, so a device that
+/// never chose follows [defaultSort], whatever it becomes.
 class LibraryOrder extends ChangeNotifier {
   LibraryOrder._(this.library);
 
@@ -114,10 +118,17 @@ class LibraryOrder extends ChangeNotifier {
   static const String metaName = MetaNames.libraryOrder;
 
   /// The order before the user picks one.
-  static const LibrarySort defaultSort = LibrarySort.leastOpened;
+  static const LibrarySort defaultSort = LibrarySort.recentlyOpened;
+
+  /// The file's version: from 2, `sort` is there only when chosen.
+  static const int _version = 2;
 
   final Library library;
   LibrarySort _sort = defaultSort;
+
+  /// Whether the user chose [sort] (here, or as the file says).
+  bool _chosen = false;
+
   final Map<String, DateTime> _opened = {};
   Future<void>? _loading;
 
@@ -137,8 +148,9 @@ class LibraryOrder extends ChangeNotifier {
       final map = jsonDecode(json);
       if (map is! Map) return;
       // What changed meanwhile (before it was read) wins.
-      if (LibrarySort.fromKey(map['sort']) case final s? when !_sortSet) {
+      if (_chosenIn(map) case final s? when !_chosen) {
         _sort = s;
+        _chosen = true;
       }
       if (map['opened'] case final Map opened) {
         for (final MapEntry(:key, :value) in opened.entries) {
@@ -156,14 +168,25 @@ class LibraryOrder extends ChangeNotifier {
     }
   }
 
-  bool _sortSet = false;
+  /// The order the user chose, as the file [map] says: none in a file
+  /// from before version 2 that says Least recently opened, which was the
+  /// default then and written whether chosen or not (any other order in
+  /// one was chosen).
+  static LibrarySort? _chosenIn(Map<dynamic, dynamic> map) {
+    final sort = LibrarySort.fromKey(map['sort']);
+    final v = map['v'];
+    final old = v is! int || v < _version;
+    return old && sort == LibrarySort.leastOpened ? null : sort;
+  }
 
   /// Orders Home by [sort] from now on.
   Future<void> setSort(LibrarySort sort) async {
-    _sortSet = true;
-    if (_sort == sort) return;
+    final same = _chosen && _sort == sort;
+    _chosen = true;
+    if (same) return;
+    final shown = _sort != sort;
     _sort = sort;
-    notifyListeners();
+    if (shown) notifyListeners();
     await load();
     await _save();
   }
@@ -184,7 +207,8 @@ class LibraryOrder extends ChangeNotifier {
       await library.writeMeta(
         metaName,
         jsonEncode({
-          'sort': _sort.key,
+          'v': _version,
+          if (_chosen) 'sort': _sort.key,
           'opened': {
             for (final MapEntry(:key, :value) in _opened.entries)
               if (known == null || known.contains(key))
