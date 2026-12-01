@@ -5465,3 +5465,13 @@ spec.
    measurements and the limitation are in
    [cloud OCR](cloud-ocr.md#verified-captures). No code changed; the
    reader ships as its own change.
+
+6. **"In the player sidebar add the current playhead time beside the
+   filename."** The play-along player's frame (Cam, the Text view, a
+   recording's file screen) shows where it plays now, as m:ss, at the
+   right of the file's name, following it as it plays, scrubs and
+   skips; anything playing in the app has it, a link (its page keeps
+   its own time) and a file that can't play don't. In
+   `play_along_sidebar.dart` (`playheadTime`, `_BackingFrame`); tested in
+   `backing_section_test.dart` (the format; shown and following a seek).
+   See [Cam](cam.md).

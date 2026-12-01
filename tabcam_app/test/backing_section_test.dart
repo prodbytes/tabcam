@@ -677,6 +677,63 @@ void main() {
     track.dispose();
   });
 
+  test('the playhead reads m:ss, minutes counting past the hour', () {
+    expect(playheadTime(Duration.zero), '0:00');
+    expect(
+      playheadTime(const Duration(seconds: 12, milliseconds: 900)),
+      '0:12',
+    );
+    expect(playheadTime(const Duration(minutes: 3, seconds: 5)), '3:05');
+    expect(
+      playheadTime(const Duration(hours: 1, minutes: 12, seconds: 5)),
+      '72:05',
+    );
+    expect(playheadTime(const Duration(seconds: -1)), '0:00');
+  });
+
+  testWidgets('beside the file\'s name, the sidebar shows where it plays '
+      'now, and follows it', (tester) async {
+    final (track, event, _) = await loaded(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Row(
+            children: [
+              const Expanded(child: SizedBox()),
+              PlayAlongSidebar(
+                library: track.library,
+                eventId: event.id,
+                track: track,
+                linkFrame: (_) => const SizedBox(),
+                onChoose: (_) {},
+                onToggle: () {},
+                onStop: () {},
+                onSkip: (_) {},
+                onRepeat: () {},
+                onSection: (_, _) {},
+                onSectionHere: ({required bool end}) {},
+                onSectionClear: () {},
+                onSpeed: (_) {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final playhead = find.byKey(const Key('cam-along-playhead'));
+    expect(tester.widget<Text>(playhead).data, '0:00');
+
+    await tester.runAsync(
+      () => track.media!.seekTo(const Duration(minutes: 1, seconds: 12)),
+    );
+    await tester.pump();
+    expect(tester.widget<Text>(playhead).data, '1:12');
+    track.dispose();
+  });
+
   testWidgets('the part played is the primary colour, red while a take '
       'records, and the section secondary', (tester) async {
     final recording = ValueNotifier(false);
