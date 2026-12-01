@@ -392,7 +392,9 @@ go in a menu too ([event screen](event-screen.md)). In this order:
   ([`splitInHalf`](../tabcam_app/lib/screens/tab_editing.dart)). A
   line starting with `#` (spaces before it allowed) is the user's
   break: the second column starts at it (of several, the one nearest
-  the middle; one on the first line with text isn't a break). Without
+  the middle; one among the first three lines with text, the tab's
+  heading, isn't a break, so the first title stays in the first column
+  and the second title starts the second). Without
   one, the break is at the line nearest the middle that doesn't cut a
   phrase: after a blank line where there is one, else between two
   lines that aren't both string lines, and only failing both at the

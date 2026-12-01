@@ -41,13 +41,21 @@ void main() {
       final (left, right) = _halves(text);
       expect(left, '$_phrase\n\n$_phrase\n\n$_phrase');
       expect(right, '# Solo\n$_phrase');
-      // Of several, the one nearest the middle; one on the first line
-      // isn't a break (nothing before it).
+      // Of several, the one nearest the middle; one among the first three
+      // lines isn't a break (the tab's heading).
       const marked =
           '# Intro\n$_phrase\n# Verse\n$_phrase\n'
           '$_phrase\n# Outro\n$_phrase\n$_phrase\n$_phrase\n$_phrase';
       expect(_halves(marked).$2, startsWith('# Outro'));
       expect(_halves('# Intro\n$_phrase\n\n$_phrase').$2, _phrase);
+      // The first title, under a heading, stays in the first column though
+      // nearest the middle; the second starts the second column.
+      const headed =
+          'A made-up riff\nby nobody\n# Intro\n$_phrase\n$_phrase\n'
+          '$_phrase\n$_phrase\n# Outro';
+      final (first, second) = _halves(headed);
+      expect(first, startsWith('A made-up riff\nby nobody\n# Intro\n'));
+      expect(second, '# Outro');
     });
 
     test('nothing to break: fewer than two lines with text', () {
