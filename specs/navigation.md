@@ -191,7 +191,7 @@ files'); a Link, its title; else (a Scan, or only made-up names)
 library), `IMG_1234`, `VID_20261030_101500`, `VID-…-WA0001`, `PXL_…`,
 `Screenshot … at …`, a date and time, digits, a UUID. A video from the
 photo library keeps its name on Android, iOS and the web, so a lesson's
-names its capture. It goes to **Home**, where it's first in the list, scrolled to
+names its capture. It goes to **Home**, where it's first in the list (unless **Sort by** puts it elsewhere), scrolled to
 and outlined for 3 seconds, with a message at the top, "Saved "<title>" (2 pages)"
 (or "1 video, 1 link", ...), and **Open**, which goes by itself after 6
 seconds ([messages](messages.md)). Cancelling does nothing;

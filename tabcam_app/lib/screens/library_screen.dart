@@ -19,8 +19,8 @@ import 'share_sheet.dart';
 import 'messages.dart';
 
 /// The Home tab: every event as a card, in the order chosen with **Sort
-/// by** beside the search ([LibraryOrder]; the least recently opened first
-/// until another is chosen); once something is shared with the user, in
+/// by** beside the search ([LibraryOrder]; the last opened first until
+/// another is chosen); once something is shared with the user, in
 /// two sections, My captures and Shared with me. A new event ([fresh]) is
 /// outlined for a moment, and scrolled up to when it's first. Tapping a
 /// card opens its [EventScreen]. A search field above the cards keeps only
@@ -72,8 +72,8 @@ class _LibraryViewState extends State<LibraryView> {
       // A new event shows, whatever was searched.
       _search.clear();
       _study = null;
-      // When the order puts it first (newest, or never opened), after this
-      // frame the list scrolls up to it.
+      // When the order puts it first (last opened, newest, or never
+      // opened), after this frame the list scrolls up to it.
       final fresh = widget.fresh;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_grid.hasClients && _firstShown == fresh) {
@@ -209,8 +209,8 @@ class _LibraryViewState extends State<LibraryView> {
 
   static String _sortName(AppLocalizations l10n, LibrarySort sort) =>
       switch (sort) {
-        LibrarySort.leastOpened => l10n.homeSortLeastOpened,
         LibrarySort.recentlyOpened => l10n.homeSortRecentlyOpened,
+        LibrarySort.leastOpened => l10n.homeSortLeastOpened,
         LibrarySort.newest => l10n.homeSortNewest,
         LibrarySort.oldest => l10n.homeSortOldest,
         LibrarySort.title => l10n.homeSortTitle,

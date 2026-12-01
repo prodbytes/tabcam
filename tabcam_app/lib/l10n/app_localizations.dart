@@ -1732,13 +1732,13 @@ abstract class AppLocalizations {
   /// **'Sort by'**
   String get homeSort;
 
-  /// Home's order: the captures not opened for longest first (the default)
+  /// Home's order: the captures not opened for longest first
   ///
   /// In en, this message translates to:
   /// **'Least recently opened'**
   String get homeSortLeastOpened;
 
-  /// Home's order: the last opened first
+  /// Home's order: the last opened first (the default)
   ///
   /// In en, this message translates to:
   /// **'Recently opened'**

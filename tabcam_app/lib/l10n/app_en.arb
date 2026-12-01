@@ -1409,11 +1409,11 @@
   },
   "homeSortLeastOpened": "Least recently opened",
   "@homeSortLeastOpened": {
-    "description": "Home's order: the captures not opened for longest first (the default)"
+    "description": "Home's order: the captures not opened for longest first"
   },
   "homeSortRecentlyOpened": "Recently opened",
   "@homeSortRecentlyOpened": {
-    "description": "Home's order: the last opened first"
+    "description": "Home's order: the last opened first (the default)"
   },
   "homeSortNewest": "Newest first",
   "@homeSortNewest": {

@@ -5405,7 +5405,24 @@ spec.
    [cloud OCR](cloud-ocr.md#verified-captures), shipping it when it beats
    what's deployed. No code changed.
 
-3. **"In the dictionary search, also search in the user tabs and public
+3. **"In the home page for the user list the capture in order of most
+   recently accessed first by default, let user sort alphabetically."**
+   Home's default order is now **Recently opened** (the last opened
+   first; one never opened counts as opened when it was made), instead
+   of 2026-11-19's Least recently opened, and it's first in **Sort by**'s
+   menu. Sorting alphabetically was there already and stays: Sort by →
+   **Title** (A to Z, case and accents aside; **Artist** too). So the
+   new default reaches the devices that never picked an order, the
+   `libraryorder` file now keeps `sort` only once the user picks one
+   (`"v": 2`); an older file's Least recently opened was written as the
+   default, chosen or not, so it counts as never chosen (any other order
+   in one was chosen and stays). In `library_order.dart`
+   (`LibraryOrder.defaultSort`, `_chosenIn`); tested in
+   `home_sort_test.dart` (the default and its place in the menu, an
+   opened capture going first, the choice kept, the old file). See
+   [library](library.md).
+
+4. **"In the dictionary search, also search in the user tabs and public
    tabs from all users. Before the current YouTube and Cifra Club."**
    What's typed in the dictionary that isn't a chord or a scale is now
    searched in the user's own captures first: "My captures", five at
