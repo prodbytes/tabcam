@@ -5450,3 +5450,18 @@ spec.
    panel). See [dictionary](dictionary.md#my-captures),
    [library](library.md), [navigation](navigation.md) and
    [privacy](privacy.md).
+
+5. **"Retrain."** The first run of the Retrain of `CLAUDE.md`. Four
+   captures are marked Verified, two of them new (a page in pencil and
+   one in marker): their pages and texts are in `test_data/verified`
+   (out of git), 374 frets. Scored on them: the cloud OCR as it runs
+   reads 55% of the frets, with the engines alone, because Amazon
+   Bedrock has refused the account's requests since 2026-11-17 at the
+   latest and the vision model's readings fail; **Claude Opus 5.5**
+   reading the whole page once reads 98.8% (97% to 100% on each of 13
+   readings), Claude Fable 5.2 as much at twice the price, Sonnet 5.5
+   85%, Haiku 5.5 36%. Measured through the Claude API until the key's
+   credit ran out (six readings), then as Claude Code subagents. The
+   measurements and the limitation are in
+   [cloud OCR](cloud-ocr.md#verified-captures). No code changed; the
+   reader ships as its own change.
