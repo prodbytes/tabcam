@@ -245,6 +245,7 @@ def test_a_claude_model_reads_the_page_through_the_claude_api(opus):
     call, = fake.calls
     assert call["model"] == "claude-opus-5-5" and call["max_tokens"] == vision.CLAUDE_MAX_TOKENS
     assert call["output_config"] == {"effort": "medium"} and call["fallbacks"] == "default"
+    assert call["inference_geo"] == "us"  # read in the United States
     image, prompt = call["messages"][0]["content"]
     assert image["source"]["media_type"] == "image/jpeg" and "staircase" in prompt["text"]
     sent = cv2.imdecode(np.frombuffer(base64.b64decode(image["source"]["data"]), np.uint8),

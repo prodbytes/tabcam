@@ -31,6 +31,10 @@ TIER = os.environ.get("VISION_TIER", "flex")
 # densest page measured), and how hard it thinks: medium, as measured.
 CLAUDE_MAX_TOKENS = int(os.environ.get("VISION_CLAUDE_MAX_TOKENS", "32000"))
 CLAUDE_EFFORT = os.environ.get("VISION_CLAUDE_EFFORT", "medium")
+# Claude: where the page is read. "us": in the United States only (1.1
+# times the price), as the pages are stored; empty: the workspace's own
+# default.
+CLAUDE_GEO = os.environ.get("VISION_CLAUDE_GEO", "us")
 # The page as the model was measured on it.
 MAX_WIDTH, MAX_HEIGHT = 1600, 2400
 NO_TAB = "NO TAB"
@@ -230,6 +234,7 @@ def _read_claude(img, client_, wait):
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",
         timeout=CLAUDE_SECONDS,
+        **({"inference_geo": CLAUDE_GEO} if CLAUDE_GEO else {}),
     )
     waits = (0,) + WAITS
     for i, seconds in enumerate(waits):
