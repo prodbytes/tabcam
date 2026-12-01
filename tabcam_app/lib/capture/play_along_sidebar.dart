@@ -977,10 +977,19 @@ class _FollowPane extends StatelessWidget {
   }
 }
 
+/// The play-along player's playhead, as m:ss (minutes past an hour go on
+/// counting: 72:05), beside the file's name.
+@visibleForTesting
+String playheadTime(Duration d) {
+  final s = d.isNegative ? 0 : d.inSeconds;
+  return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+}
+
 /// The backing track's frame, compact, at the top of the sidebar and as
 /// wide: the video or link playing (a recording shows its progress only),
-/// its name, « (10 seconds back), play / pause, stop, » (10 forward) and
-/// repeat (on by default); for a recording or video of the capture's own,
+/// its name and, for anything playing in the app, where it plays now
+/// ([playheadTime]), « (10 seconds back), play / pause, stop, »
+/// (10 forward) and repeat (on by default); for a recording or video of the capture's own,
 /// the section that repeats ([_SectionBar]; while repeat is on, and while
 /// its range is dragged, the section shows over the progress bar too,
 /// [_SectionMark]), and for
@@ -1202,6 +1211,23 @@ class _BackingFrameState extends State<_BackingFrame> {
                         ),
                       ),
                     ),
+                    // Where it plays now, beside its name, as it plays.
+                    if (media != null && track.error == null)
+                      ValueListenableBuilder<VideoPlayerValue>(
+                        valueListenable: media,
+                        builder: (context, value, _) => Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: Text(
+                            playheadTime(value.position),
+                            key: const Key('cam-along-playhead'),
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),

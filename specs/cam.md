@@ -900,7 +900,10 @@ view).
   its **red** while a take records; marked where its [phrase passes](#phrase-passes) are, with
   the button that clears them at the line's right end), the
   [count-in](#count-in) at the start of the progress bar's line; a recording only that line; under them its icon and
-  name in small type, then **|◀** (back to the start, as the **0** key,
+  name in small type, and at the name's right where it plays now
+  (m:ss, minutes going on past the hour: 72:05; following it as it
+  plays, scrubs or skips; not for a link, whose page keeps its own
+  time), then **|◀** (back to the start, as the **0** key,
   below: the file's or its section's, count-in included; "Back to the
   start (0)"), **«** (10 seconds back, not before the
   start; "Back 10 seconds (←)"), **Play** / **Pause** (Pause while it
