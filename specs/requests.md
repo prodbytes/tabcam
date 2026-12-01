@@ -5475,3 +5475,11 @@ spec.
    `play_along_sidebar.dart` (`playheadTime`, `_BackingFrame`); tested in
    `backing_section_test.dart` (the format; shown and following a seek).
    See [Cam](cam.md).
+
+7. **"Add # (title and heading 1) ## (heading 2) "tip" to tab
+   notation."** The Text view's notation sheet ends in a small **Tip**
+   with two rows written as the others: `#` title, heading 1 and `##`
+   heading 2, in English, Spanish and Portuguese. In
+   `tab_notation.dart` (`NotationSheet`); tested in
+   `mini_player_test.dart` (the sheet scrolled to its last row, `##`).
+   See [tab recognition](tab-recognition.md#text-view).

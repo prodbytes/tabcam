@@ -2290,6 +2290,24 @@ abstract class AppLocalizations {
   /// **'bend'**
   String get textViewNotationBendParens;
 
+  /// Notation sheet: the small heading over the heading rows
+  ///
+  /// In en, this message translates to:
+  /// **'Tip'**
+  String get textViewNotationTip;
+
+  /// Notation sheet: # Title
+  ///
+  /// In en, this message translates to:
+  /// **'title, heading 1'**
+  String get textViewNotationHeading1;
+
+  /// Notation sheet: ## Verse
+  ///
+  /// In en, this message translates to:
+  /// **'heading 2'**
+  String get textViewNotationHeading2;
+
   /// Title of the dialog asking which song the tab is
   ///
   /// In en, this message translates to:
