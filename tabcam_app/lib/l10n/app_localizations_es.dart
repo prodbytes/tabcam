@@ -1272,6 +1272,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get textViewDragOn => 'Dejar de mover la tablatura';
 
   @override
+  String get textViewNotesTip =>
+      'Notas: mostrar la nota de cada traste, según la afinación de la cuerda';
+
+  @override
+  String get textViewNotesOn => 'Notas: volver a los trastes';
+
+  @override
   String get textViewZoomReset => 'Volver al tamaño normal';
 
   @override

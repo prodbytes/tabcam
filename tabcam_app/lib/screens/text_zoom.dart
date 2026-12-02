@@ -54,7 +54,9 @@ class TextZoomScrollPhysics extends ScrollPhysics {
 }
 
 /// Over the Text view's bottom right, one over the other as a PDF's
-/// zoom buttons: **Drag to move** (a hand; a toggle, filled while on),
+/// zoom buttons: **Notes** (a note; a toggle, filled while on: the tab's
+/// notes named where their frets were), **Drag to move** (a hand; a
+/// toggle, filled while on),
 /// **Zoom in** (+), the zoom (a percentage, once it isn't the usual size;
 /// tapped, back to it) and **Zoom out** (−).
 class TextViewControls extends StatelessWidget {
@@ -64,7 +66,13 @@ class TextViewControls extends StatelessWidget {
     required this.onZoom,
     required this.dragging,
     required this.onDragging,
+    this.notes = false,
+    this.onNotes,
   });
+
+  /// Notes is on; [onNotes] turns it on or off (null: no Notes button).
+  final bool notes;
+  final ValueChanged<bool>? onNotes;
 
   final double zoom;
 
@@ -95,9 +103,31 @@ class TextViewControls extends StatelessWidget {
             onPressed: () => onDragging(true),
           );
     final usual = (zoom - 1).abs() < 0.001;
+    final onNotes = this.onNotes;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (onNotes != null) ...[
+          Semantics(
+            toggled: notes,
+            child: notes
+                ? IconButton.filled(
+                    key: const Key('text-notes'),
+                    tooltip: l10n.textViewNotesOn,
+                    visualDensity: compact,
+                    icon: const Icon(Icons.music_note),
+                    onPressed: () => onNotes(false),
+                  )
+                : IconButton.filledTonal(
+                    key: const Key('text-notes'),
+                    tooltip: l10n.textViewNotesTip,
+                    visualDensity: compact,
+                    icon: const Icon(Icons.music_note_outlined),
+                    onPressed: () => onNotes(true),
+                  ),
+          ),
+          const SizedBox(height: 4),
+        ],
         Semantics(toggled: dragging, child: drag),
         const SizedBox(height: 4),
         IconButton.filledTonal(
