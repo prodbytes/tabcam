@@ -351,10 +351,11 @@ void main() {
     final play = tester.getRect(find.byKey(const Key('cam-along-toggle')));
     expect(play.bottom, lessThanOrEqualTo(frame.bottom + 0.5));
     expect(frame.bottom, lessThan(footer.top));
-    // The sheet's last row is there, scrolled to.
+    // The sheet's last row, the tip's heading 2, is there, scrolled to,
+    // under the tip's heading 1.
     final lastRow = find.descendant(
       of: find.byKey(const Key('text-notation')),
-      matching: find.text('x'),
+      matching: find.text('##'),
     );
     await tester.dragUntilVisible(
       lastRow,
@@ -362,6 +363,12 @@ void main() {
       const Offset(0, -60),
     );
     expect(lastRow, findsOneWidget);
+    expect(find.text('heading 2'), findsOneWidget);
+    expect(find.text('Tip'), findsOneWidget);
+    expect(
+      tester.getRect(find.text('#')).top,
+      lessThan(tester.getRect(lastRow).top),
+    );
   });
 
   testWidgets('the Text view has the play-along sidebar, open, with the '

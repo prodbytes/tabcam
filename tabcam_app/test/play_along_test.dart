@@ -13,6 +13,7 @@ import 'package:image/image.dart' as img;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:tabcam_app/capture/head_gestures.dart';
+import 'package:tabcam_app/capture/keep_takes.dart';
 import 'package:tabcam_app/capture/level_meter.dart';
 import 'package:tabcam_app/capture/link_frame.dart';
 import 'package:tabcam_app/capture/media.dart';
@@ -4565,6 +4566,16 @@ B|--5--8--|
       expect(video('Lesson').toJson().containsKey('take'), isFalse);
       expect(EventPage.fromJson(video('Lesson').toJson()).take, isFalse);
     });
+
+    test('Keep\'s mark is kept: renamed, edited, and through JSON', () {
+      final kept = video('Take 1', take: true).copyWith(kept: true);
+      expect(kept.copyWith(title: () => 'Best one').kept, isTrue);
+      expect(kept.copyWith(edit: () => null).kept, isTrue);
+      final json = jsonDecode(jsonEncode(kept.toJson()));
+      expect(json['kept'], isTrue);
+      expect(EventPage.fromJson(json).kept, isTrue);
+      expect(kept.copyWith(kept: false).toJson().containsKey('kept'), isFalse);
+    });
   });
 
   /// Rec (or Stop), whatever its tooltip says.
@@ -4661,6 +4672,104 @@ B|--5--8--|
           .onPressed,
       isNull,
     );
+  });
+
+  testWidgets('Cam keeps the last takes, picked on the sidebar\'s Takes '
+      'heading (10 at first): as a take is saved, the older ones go to '
+      'Deleted and Cam says so; a take kept (its row\'s Keep) never does, '
+      'nor counts', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final (library, id) = await capture(tester, tab: _tab);
+    await tester.runAsync(() async {
+      await library.addMedia(library.byId(id)!, [
+        Media(
+          XFile.fromData(Uint8List.fromList([1]), name: 'riff.m4a'),
+          PageKind.audio,
+          'm4a',
+        ),
+      ]);
+    });
+    await tester.pumpWidget(
+      app(
+        PlayAlongScreen(
+          library: library,
+          eventId: id,
+          cameras: () async => [_front],
+          headTracking: (_, _) => null,
+          takeRecorder: () => null,
+        ),
+      ),
+    );
+    await frames(tester);
+    Future<EventPage> record() async {
+      await tester.tap(rec);
+      await frames(tester);
+      await tester.tap(_camStop);
+      await until(tester, () => recReady(tester));
+      return library.byId(id)!.pages.last;
+    }
+
+    final first = await record();
+    expect(find.text('Take 10:00 added to the capture'), findsOneWidget);
+    // The Takes heading says how many are kept: the last 10 at first.
+    final menu = find.byKey(const Key('cam-along-keep-takes'));
+    expect(
+      find.descendant(of: menu, matching: find.text('Last 10')),
+      findsOneWidget,
+    );
+    expect(KeepTakes.of(library).last, 10);
+    await tester.tap(menu);
+    await frames(tester);
+    expect(find.text('Keep them all'), findsOneWidget);
+    await tester.tap(find.text('Keep the last 3'));
+    await frames(tester);
+    expect(KeepTakes.of(library).last, 3);
+    expect(
+      find.descendant(of: menu, matching: find.text('Last 3')),
+      findsOneWidget,
+    );
+    final saved = await tester.runAsync(
+      () => library.readMeta(KeepTakes.metaName),
+    );
+    expect(jsonDecode(saved!), {'last': 3});
+
+    // Keep, on the first take's row: kept, its bookmark filled.
+    final keep = find.byKey(ValueKey('cam-along-keep-${first.id}'));
+    expect(tester.widget<IconButton>(keep).tooltip, contains('Keep Take'));
+    await tester.tap(keep);
+    await frames(tester);
+    expect(
+      library.byId(id)!.pages.firstWhere((p) => p.id == first.id).kept,
+      isTrue,
+    );
+    expect(
+      find.descendant(of: keep, matching: find.byIcon(Icons.bookmark)),
+      findsOneWidget,
+    );
+
+    // Three more: the last 3 and the kept one, so none goes yet.
+    final second = await record();
+    await record();
+    await record();
+    expect(library.byId(id)!.deletedPages, isEmpty);
+    // A fourth: the second goes to Deleted, files and all; the kept one
+    // stays.
+    final fifth = await record();
+    final event = library.byId(id)!;
+    expect(event.deletedPages.map((p) => p.id), [second.id]);
+    expect(event.pages.map((p) => p.id), contains(first.id));
+    expect(event.pages.where((p) => p.take), hasLength(4));
+    expect(event.pages.last.id, fifth.id);
+    // Said once the messages before it have shown (they queue).
+    final said = find.text(
+      '${fifth.title} added to the capture; the older takes went to Deleted',
+    );
+    for (var i = 0; i < 20 && said.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(seconds: 2));
+    }
+    expect(said, findsOneWidget);
   });
 
   testWidgets('a take\'s row in the sidebar has Edit (scissors) before '

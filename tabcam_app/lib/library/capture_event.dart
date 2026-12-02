@@ -31,6 +31,7 @@ class EventPage {
     this.from,
     this.edit,
     this.take = false,
+    this.kept = false,
     this.takeLog,
     this.source,
     this.render,
@@ -52,6 +53,7 @@ class EventPage {
        title = (title?.trim().isEmpty ?? true) ? null : title!.trim(),
        edit = null,
        take = false,
+       kept = false,
        takeLog = null,
        source = null,
        render = null;
@@ -85,6 +87,11 @@ class EventPage {
   /// kept when it's renamed, edited, copied or published (see `isTake` for
   /// takes saved before they were marked).
   final bool take;
+
+  /// For a take: the user keeps it (the sidebar's Keep), so it's never
+  /// among the older takes that go to Deleted as new ones are saved
+  /// (`Library.pruneTakes`). Kept when it's renamed, edited or copied.
+  final bool kept;
 
   /// For a take: what Cam noted while it recorded (the tab's turns, the
   /// lag), written once when it's saved ([TakeLog]); kept when it's
@@ -127,6 +134,7 @@ class EventPage {
     'from',
     'edit',
     'take',
+    'kept',
     'takeLog',
     'source',
     'render',
@@ -183,6 +191,7 @@ class EventPage {
     String? Function()? title,
     PageEdit? Function()? edit,
     TakeLog? takeLog,
+    bool? kept,
     FileOrigin? Function()? source,
     PageRender? Function()? render,
     Map<String, Object?>? extra,
@@ -196,6 +205,7 @@ class EventPage {
     from: from,
     edit: edit == null ? this.edit : edit(),
     take: take,
+    kept: kept ?? this.kept,
     takeLog: takeLog ?? this.takeLog,
     source: source == null ? this.source : source(),
     render: render == null ? this.render : render(),
@@ -212,6 +222,7 @@ class EventPage {
     if (from != null) 'from': from,
     if (edit != null) 'edit': edit!.toJson(),
     if (take) 'take': true,
+    if (kept) 'kept': true,
     if (takeLog != null) 'takeLog': takeLog!.toJson(),
     if (source != null) 'source': source!.toJson(),
     if (render != null) 'render': render!.toJson(),
@@ -253,6 +264,7 @@ class EventPage {
       from: from,
       edit: json['kind'] == 'video' ? PageEdit.fromJson(json['edit']) : null,
       take: json['take'] == true,
+      kept: json['kept'] == true,
       takeLog: TakeLog.fromJson(json['takeLog']),
       source: FileOrigin.fromJson(json['source']),
       render: json['kind'] == 'video'

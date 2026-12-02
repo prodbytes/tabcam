@@ -1608,4 +1608,7 @@ class _FakeLinker implements LinkAdder {
   @override
   Future<void> addLink(Uri url, {String? title}) async =>
       added.add((url, title));
+
+  @override
+  String addTooltip(AppLocalizations l10n) => l10n.dictionaryAddLink;
 }

@@ -778,6 +778,41 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String camSavedPruned(String name) {
+    return '$name adicionado à captura; os takes mais antigos foram para Excluídos';
+  }
+
+  @override
+  String camAlongKeep(String name) {
+    return 'Manter $name: não vai para Excluídos com os takes antigos';
+  }
+
+  @override
+  String camAlongKept(String name) {
+    return '$name mantido: toque para deixá-lo ir com os takes antigos';
+  }
+
+  @override
+  String get camAlongKeepMenu =>
+      'Quantos takes manter: quando novos são salvos, os mais antigos vão para Excluídos; os que você mantém ficam';
+
+  @override
+  String camAlongKeepLast(int count) {
+    return 'Manter os últimos $count';
+  }
+
+  @override
+  String get camAlongKeepAll => 'Manter todos';
+
+  @override
+  String camAlongKeepLastShort(int count) {
+    return 'Últimos $count';
+  }
+
+  @override
+  String get camAlongKeepAllShort => 'Todos';
+
+  @override
   String camAlongEdit(String name) {
     return 'Editar $name';
   }
@@ -1027,6 +1062,12 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get homeAddLinkDetail =>
       'Uma aula, uma base para tocar junto, um vídeo';
+
+  @override
+  String get homeAddSearch => 'Buscar';
+
+  @override
+  String get homeAddSearchDetail => 'Vídeos, tabs e capturas de uma música';
 
   @override
   String get homeNoSignIn =>
@@ -1402,6 +1443,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get textViewNotationBendParens => 'bend';
+
+  @override
+  String get textViewNotationTip => 'Dica';
+
+  @override
+  String get textViewNotationHeading1 => 'título, cabeçalho 1';
+
+  @override
+  String get textViewNotationHeading2 => 'cabeçalho 2';
 
   @override
   String get textViewSongDialogTitle => 'Corrigir pela tablatura da música';
@@ -2079,6 +2129,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get dictionaryAddLink => 'Adicionar à captura';
+
+  @override
+  String get dictionaryNewCapture => 'Nova captura com isto';
 
   @override
   String get dictionaryLinkAdded => 'Link adicionado à captura';

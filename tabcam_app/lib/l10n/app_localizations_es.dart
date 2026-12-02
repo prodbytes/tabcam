@@ -780,6 +780,41 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String camSavedPruned(String name) {
+    return '$name añadida a la captura; las tomas más antiguas fueron a Eliminados';
+  }
+
+  @override
+  String camAlongKeep(String name) {
+    return 'Guardar $name: no irá a Eliminados con las tomas antiguas';
+  }
+
+  @override
+  String camAlongKept(String name) {
+    return '$name guardada: toca para que se vaya con las tomas antiguas';
+  }
+
+  @override
+  String get camAlongKeepMenu =>
+      'Cuántas tomas guardar: al guardar nuevas, las más antiguas van a Eliminados; las que guardas se quedan';
+
+  @override
+  String camAlongKeepLast(int count) {
+    return 'Guardar las últimas $count';
+  }
+
+  @override
+  String get camAlongKeepAll => 'Guardarlas todas';
+
+  @override
+  String camAlongKeepLastShort(int count) {
+    return 'Últimas $count';
+  }
+
+  @override
+  String get camAlongKeepAllShort => 'Todas';
+
+  @override
   String camAlongEdit(String name) {
     return 'Editar $name';
   }
@@ -1029,6 +1064,12 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get homeAddLinkDetail =>
       'Una lección, una pista de acompañamiento, un video';
+
+  @override
+  String get homeAddSearch => 'Buscar';
+
+  @override
+  String get homeAddSearchDetail => 'Videos, tabs y capturas de una canción';
 
   @override
   String get homeNoSignIn =>
@@ -1404,6 +1445,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get textViewNotationBendParens => 'bend';
+
+  @override
+  String get textViewNotationTip => 'Consejo';
+
+  @override
+  String get textViewNotationHeading1 => 'título, encabezado 1';
+
+  @override
+  String get textViewNotationHeading2 => 'encabezado 2';
 
   @override
   String get textViewSongDialogTitle =>
@@ -2083,6 +2133,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get dictionaryAddLink => 'Añadir a la captura';
+
+  @override
+  String get dictionaryNewCapture => 'Nueva captura con esto';
 
   @override
   String get dictionaryLinkAdded => 'Enlace añadido a la captura';

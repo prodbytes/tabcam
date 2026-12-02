@@ -756,6 +756,41 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String camSavedPruned(String name) {
+    return '$name added to the capture; the older takes went to Deleted';
+  }
+
+  @override
+  String camAlongKeep(String name) {
+    return 'Keep $name: it won\'t go to Deleted with the older takes';
+  }
+
+  @override
+  String camAlongKept(String name) {
+    return '$name kept: tap to let it go with the older takes';
+  }
+
+  @override
+  String get camAlongKeepMenu =>
+      'How many takes to keep: as new ones are saved, the older ones go to Deleted; the ones you keep stay';
+
+  @override
+  String camAlongKeepLast(int count) {
+    return 'Keep the last $count';
+  }
+
+  @override
+  String get camAlongKeepAll => 'Keep them all';
+
+  @override
+  String camAlongKeepLastShort(int count) {
+    return 'Last $count';
+  }
+
+  @override
+  String get camAlongKeepAllShort => 'All';
+
+  @override
   String camAlongEdit(String name) {
     return 'Edit $name';
   }
@@ -1002,6 +1037,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeAddLinkDetail => 'A lesson, a backing track, a video';
+
+  @override
+  String get homeAddSearch => 'Search';
+
+  @override
+  String get homeAddSearchDetail => 'A song\'s videos, tabs and captures';
 
   @override
   String get homeNoSignIn =>
@@ -1370,6 +1411,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get textViewNotationBendParens => 'bend';
+
+  @override
+  String get textViewNotationTip => 'Tip';
+
+  @override
+  String get textViewNotationHeading1 => 'title, heading 1';
+
+  @override
+  String get textViewNotationHeading2 => 'heading 2';
 
   @override
   String get textViewSongDialogTitle => 'Fix from the song\'s tab';
@@ -2040,6 +2090,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dictionaryAddLink => 'Add to the capture';
+
+  @override
+  String get dictionaryNewCapture => 'New capture with this';
 
   @override
   String get dictionaryLinkAdded => 'Link added to the capture';

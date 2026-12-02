@@ -675,7 +675,10 @@ again folds it. Not kept: each Text view opens it folded. Open, it
 shows each symbol in the tab's font beside the technique's name only, with no explanation: `5h7` hammer-on, `7p5`
 pull-off, `5_7` slur, `5/7 7\5` slide, `7b9 r7` bend, release, `7(9)`
 bend (in tab, parentheses are for bends: no ghost notes in them), `7~`
-vibrato and `x` ghost note / palm mute. Spanish and Portuguese keep the
+vibrato and `x` ghost note / palm mute; then, under a small **Tip**
+(Spanish "Consejo", Portuguese "Dica"), how the text's headings are
+written: `#` title, heading 1 and `##` heading 2 (a `#` line is also
+where Columns, above, starts its second column). Spanish and Portuguese keep the
 English names guitarists use (hammer-on, pull-off, slide, bend, release),
 with "ligado" for the slur and "nota fantasma" for the ghost note
 (`NotationSheet`, [lib/screens/tab_notation.dart](../tabcam_app/lib/screens/tab_notation.dart)).

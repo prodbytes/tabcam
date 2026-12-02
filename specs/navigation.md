@@ -170,8 +170,21 @@ wins over it.
   page, several in a row; on the web, tabs.cam's camera screen), with a
   line saying so. Document opens the file chooser for PDFs, Photos &
   videos the photo album, Files the file chooser, Link the link dialog.
-- **Add**, for uploads, each a card:
-  - **Document**, first: PDF files (the file chooser offering only
+- **Add**, each a card:
+  - **Search**, first ("A song's videos, tabs and captures"): a capture
+    started from a search. It opens the [dictionary](dictionary.md)'s
+    search on a screen of its own, titled "Search" (the same field,
+    focused, and the same results: the user's own captures, tabs.cam's
+    public ones, YouTube's videos and Cifra Club's tabs, or a chord or a
+    scale; with the same search as the dictionary's sidebar, and no
+    title row of its own: Back closes it). Each YouTube video and Cifra
+    Club song has the **+** ("New capture with this"): it closes the
+    screen and makes a new capture of that link, as **Link** does with
+    the result's address and title (a Cifra Club page is imported beside
+    it as a PDF to read). A capture found among the user's opens over the
+    search, a public one as its link does
+    ([`CaptureSearchScreen`](../tabcam_app/lib/screens/capture_search.dart));
+  - **Document**: PDF files (the file chooser offering only
     `.pdf`); each PDF is a page the event screen shows as the document;
   - **Photos & videos**: from the photo library;
   - **Files**: image and video files;
@@ -181,7 +194,8 @@ wins over it.
 - Under them, the note on whose tabs go in tabs.cam (`OwnTabsNote`, only
   here, where tabs are added; not on Home): "tabs.cam is for musicians practicing with their own tabs. Only add what you have the right to use: tabs you wrote, your teacher's, ones you bought, or ones free to share."
 
-Each makes a new event. Its title: an upload (Document, Photos &
+Each makes a new event. Its title: a search's result, the video's
+title or the song's "title – artist"; an upload (Document, Photos &
 videos, Files, or files dropped on Capture), the name of the first file
 picked that has a real one, without its extension (`Lesson 3 - alternate
 picking.mp4` is "Lesson 3 - alternate picking"; a zip's own name, not its

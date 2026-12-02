@@ -5476,9 +5476,92 @@ spec.
    `backing_section_test.dart` (the format; shown and following a seek).
    See [Cam](cam.md).
 
+7. **"Retrain" (the reader it found).** Handwritten pages are now
+   read by **Claude Opus 5.5** through the Claude API, once, in place of
+   Kimi K3.1 on Amazon Bedrock read twice: on the four verified pages it
+   reads 98.8% of the frets (97% to 100% on every reading), where what
+   was deployed read 55% (Bedrock refuses the account, so the engines
+   read alone). `vision.py` reaches a model by its ID: a Claude model's
+   through the Claude API (`claude.py`'s key, the secret
+   `tabcam/anthropic-api-key`; one streamed request, adaptive thinking at
+   effort `medium`, read in the United States only, the API's fallback
+   model after a mistaken decline; the API's refusals for now waited out
+   as Bedrock's throttles are, a reading dropped after 300 s), a Bedrock
+   profile's through Bedrock as before. `ocr.yaml`: `VisionModel`
+   defaults to `claude-opus-5-5` and `VisionReads` to 1, the worker gets
+   `ANTHROPIC_KEY_SECRET` and may read that secret (a Claude model) or
+   invoke the Bedrock profile (any other); `deploy.sh` the same
+   defaults. Until the secret exists the engines' reading stands, as it
+   did. The privacy policy, [privacy](privacy.md) and the store's data
+   safety notes say a handwritten page's image goes to Anthropic (read
+   in the United States, not trained on, deleted within 30 days). Tested
+   in `test_vision.py` (the request, an unfinished or declined answer, a
+   busy API waited out and one that isn't, no key, the worker's
+   deadline, a reading too long). See
+   [cloud OCR](cloud-ocr.md#handwriting-read-by-a-vision-model).
+
+8. **"Add # (title and heading 1) ## (heading 2) "tip" to tab
+   notation."** The Text view's notation sheet ends in a small **Tip**
+   with two rows written as the others: `#` title, heading 1 and `##`
+   heading 2, in English, Spanish and Portuguese. In
+   `tab_notation.dart` (`NotationSheet`); tested in
+   `mini_player_test.dart` (the sheet scrolled to its last row, `##`).
+   See [tab recognition](tab-recognition.md#text-view).
+
+9. **"Keep last N takes / let user keep a take."** Cam keeps the last
+   10 takes of a capture; the sidebar's **Takes** heading picks how many
+   (3, 5, 10, 20 or all, kept on the device), and as Cam saves a take
+   the older ones go to the capture's Deleted (restorable until purged),
+   Cam's message saying so. Each take's row has **Keep** (a bookmark): a
+   kept take is never pruned and doesn't count. The user chose the
+   default (10, a setting) and where pruned takes go (Deleted). In
+   `keep_takes.dart` (`KeepTakes`), `Library.pruneTakes` and
+   `keepTake`, `EventPage.kept`, `play_along_sidebar.dart` (Keep, the
+   heading's menu) and `cam_session.dart`; `isTake` moved to
+   `library/takes.dart`. Tested in `play_along_test.dart` (the menu, Keep,
+   five takes kept to three and the kept one; `kept` through JSON) and
+   `meta_names_test.dart`. See [Cam](cam.md#keeping-the-last-takes).
+
 ## 2026-12-02
 
-1. **"In the text viewer, along with zoom and pan controls add a button
+1. **"Let capture start with a search, same as dictionary search,
+   starting from same as scan and other add options, add search
+   there."** The Capture tab's Add has a **Search** card, first: it
+   opens the dictionary's search on a screen of its own (the same field
+   and results, the same search as the sidebar, without its title row),
+   where each YouTube video's and Cifra Club song's + ("New capture with
+   this") closes it and makes a new capture of that link, as Link does,
+   named by the result (a Cifra Club page imported beside it as a PDF).
+   The dictionary's `LinkAdder` names its + (`addTooltip`), and
+   `DictionarySidebar` can leave out its title row (`header`). In
+   `capture_search.dart` and `home_screen.dart`; tested in
+   `capture_search_test.dart` and `widget_test.dart` (Add's order). See
+   [navigation](navigation.md#capture) and
+   [dictionary](dictionary.md#adding-a-result).
+
+## 2026-12-02
+
+1. **"Do it all"**: make the old name's records survive a recreated
+   distribution. rc.tabcam.nu01.com had stopped resolving: the RC site
+   stack was recreated on 2026-12-01 with a new distribution, but the
+   record people reach, in the `nu01.com` zone (prodbytes/nu01's
+   `nu01-dns`, since that repository merged tabcam.nu01.com's zone into
+   nu01.com on 2026-11-08), still aliased the deleted one; the site stacks
+   wrote theirs into the old `tabcam.nu01.com` zone, which nothing
+   delegated to any more. So every Deploy RC failed its old-name check
+   although rc.tabs.cam served the release. Fixed by hand first, then:
+   `nu01-dns` makes tabcam.nu01.com and rc.tabcam.nu01.com CNAMEs to
+   tabs.cam and rc.tabs.cam (prodbytes/nu01 #26); the site stacks no
+   longer write the old name's records and validate its certificate in
+   nu01.com (`TABCAM_OLD_HOSTED_ZONE_ID` and `tabcam-github-deploy`'s
+   `OldHostedZoneId` now name `Z04838091YTBIM6PNI1XK`), which replaces
+   each stage's certificate once; and the `tabcam.nu01.com` zone
+   (`Z01245733BIHST1A417HE`, $0.50 a month) is deleted. In `site.yaml`
+   (`NoOld`, `DnsRecordA`/`AAAA`), docs in `tabcam_infra/README.md`,
+   `github-deploy.yaml` and `scripts/deploy.sh`. See
+   [deploy](deploy.md).
+
+2. **"In the text viewer, along with zoom and pan controls add a button
    that shows notes along with their numbers in the fretboard
    considering the tuning on the start of the line or standard tuning
    by default."** Asked which, the user chose "the letters where the

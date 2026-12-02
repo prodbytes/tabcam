@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tabcam_app/capture/backing_track.dart';
+import 'package:tabcam_app/capture/keep_takes.dart';
 import 'package:tabcam_app/capture/out_delays.dart';
 import 'package:tabcam_app/cloud/cloud_ocr.dart';
 import 'package:tabcam_app/cloud/cloud_sync.dart';
@@ -58,7 +59,9 @@ void main() {
         CloudOcr.premiumName,
         OutDelays.metaName,
         LibraryOrder.metaName,
+        KeepTakes.metaName,
       }, MetaNames.all);
+      expect(MetaNames.deviceSettings, contains(KeepTakes.metaName));
       expect(MetaNames.deviceSettings, contains(LibraryOrder.metaName));
       expect(MetaNames.deviceSettings, contains(OutDelays.metaName));
       expect(BackingTrack.metaName, 'playalong');

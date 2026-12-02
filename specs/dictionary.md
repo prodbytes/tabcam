@@ -272,7 +272,10 @@ search field, focused, and under it, scrolling, what was typed is:
   capture already has isn't added again: "That link is already in the
   capture". The + is there only where a capture can take it: not on
   Home, not on a capture shared with the user (read only) or opened by
-  its link. The capture's screen hands itself to the dictionary
+  its link. On the Capture tab's **Search**, the dictionary's search on
+  a screen of its own, the + ("New capture with this") starts a new
+  capture with the result instead
+  ([navigation](navigation.md#capture)). The capture's screen hands itself to the dictionary
   ([`LinkAdder`](../tabcam_app/lib/dictionary/dictionary_sidebar.dart),
   `DictionaryState.linker`, the newest screen's when one opens over
   another) while it's open.
