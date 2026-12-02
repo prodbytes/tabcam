@@ -30,8 +30,9 @@ void main() {
     await tester.tap(find.descendant(of: bar, matching: find.text('Capture')));
     await tester.pumpAndSettle();
     expect(find.text('Scan'), findsOneWidget);
-    // Document (PDFs) first in Add, then the others, in this order.
-    final adds = ['Document', 'Photos & videos', 'Files', 'Link'];
+    // Search first in Add, then Document (PDFs) and the others, in this
+    // order.
+    final adds = ['Search', 'Document', 'Photos & videos', 'Files', 'Link'];
     for (final add in adds) {
       expect(find.text(add), findsOneWidget);
     }

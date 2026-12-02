@@ -22,6 +22,7 @@ import '../library/capture_event.dart';
 import '../library/library.dart';
 import '../metronome/metronome.dart';
 import 'account_panel.dart';
+import 'capture_search.dart';
 import 'delete_confirm.dart';
 import 'install_links.dart';
 import 'premium_card.dart' show storeApp;
@@ -440,6 +441,24 @@ class _HomeScreenState extends State<HomeScreen> implements CaptureOpener {
     final link = await askForLink(context);
     if (link == null || !mounted) return;
     final (url, title) = link;
+    await _newLink(url, title);
+  }
+
+  /// Search: the dictionary's search on a screen of its own, where a
+  /// result's + makes a new capture of it, as Link does.
+  void _search() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CaptureSearchScreen(
+          onLink: (url, title) => unawaited(_newLink(url, title)),
+        ),
+      ),
+    );
+  }
+
+  /// A new capture of the link [url], named [title] (else the page's
+  /// title); a tab site's page is printed as a PDF beside it.
+  Future<void> _newLink(Uri url, String? title) async {
     final site = importableTabSite(url);
     if (site != null) _snack(context.l10n.linkTabImporting(site.name));
     TabImport? imported;
@@ -522,6 +541,7 @@ class _HomeScreenState extends State<HomeScreen> implements CaptureOpener {
                     onPhotos: () => _addMedia(MediaSource.library),
                     onFiles: () => _addMedia(MediaSource.files),
                     onLink: _addLink,
+                    onSearch: _search,
                   ),
                 ),
                 ProfileView(
@@ -659,8 +679,8 @@ class _Avatar extends StatelessWidget {
   );
 }
 
-/// The Capture tab: Scan (the camera) and Add (uploads: photos and videos,
-/// files, a link). Each makes a new event.
+/// The Capture tab: Scan (the camera) and Add (a search's result, uploads:
+/// documents, photos and videos, files, a link). Each makes a new event.
 class CaptureView extends StatelessWidget {
   const CaptureView({
     super.key,
@@ -669,6 +689,7 @@ class CaptureView extends StatelessWidget {
     required this.onPhotos,
     required this.onFiles,
     required this.onLink,
+    required this.onSearch,
   });
 
   final VoidCallback onScan;
@@ -676,6 +697,7 @@ class CaptureView extends StatelessWidget {
   final VoidCallback onPhotos;
   final VoidCallback onFiles;
   final VoidCallback onLink;
+  final VoidCallback onSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -708,6 +730,13 @@ class CaptureView extends StatelessWidget {
                 const SizedBox(height: 24),
                 Text(l10n.homeAdd, style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
+                _AddTile(
+                  key: const Key('add-search'),
+                  icon: Icons.search,
+                  title: l10n.homeAddSearch,
+                  detail: l10n.homeAddSearchDetail,
+                  onTap: onSearch,
+                ),
                 _AddTile(
                   key: const Key('add-document'),
                   icon: Icons.picture_as_pdf_outlined,
