@@ -474,7 +474,8 @@ def _vision(img):
         log("vision failed", model=vision.MODEL, error=f"{type(e).__name__}: {e}",
             seconds=round(time.monotonic() - t, 2))
         return ""
-    log("vision read", model=vision.MODEL, found=bool(text), frets=vision.frets(text),
+    log("vision read", model=usage.get("model") or vision.MODEL, found=bool(text),
+        frets=vision.frets(text),
         tokens_in=usage.get("inputTokens"), tokens_out=usage.get("outputTokens"),
         tier=usage.get("tier"), seconds=round(time.monotonic() - t, 2))
     return text

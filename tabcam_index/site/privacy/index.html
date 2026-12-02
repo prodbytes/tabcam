@@ -48,7 +48,7 @@
 <main>
   <p><a class="brand" href="/app/">tabs.cam</a></p>
   <h1>Privacy Policy</h1>
-  <p class="muted">Last updated: November 21, 2026</p>
+  <p class="muted">Last updated: December 1, 2026</p>
 
   <p>tabs.cam scans guitar tabs, reads them into text, records you playing
   along, and shares them. It runs as an Android app, an iOS app and a web
@@ -147,9 +147,11 @@
     folder are also transcribed by tabs.cam's OCR service, running on
     Amazon Web Services (AWS Lambda). The page is read there and the text
     is saved next to it in your folder. A handwritten page is also read by
-    an AI vision model, Moonshot AI's Kimi, which runs in Amazon Bedrock,
-    inside Amazon Web Services: Bedrock doesn't keep the page or share it
-    with Moonshot AI, and it isn't used to train the model.
+    an AI vision model, Anthropic's Claude: the page's image is sent to
+    Anthropic, which reads it in the United States and returns the tab's
+    text. Anthropic doesn't use it to train its models and deletes it
+    within 30 days (it may keep longer what breaks its usage policy, or
+    what the law requires).
     <strong>Fix</strong> sends the
     song's name and your tab's text (not the page's image) to Anthropic's
     Claude, which searches the web for the song's published tab and
@@ -165,8 +167,7 @@
     captures in AWS KMS, sign-in credentials through Amazon Cognito, and
     the sharing and OCR services on AWS Lambda. All of it is in the AWS
     US East (N. Virginia) region, in the United States, encrypted at rest
-    and sent only over HTTPS. Amazon Bedrock may read a handwritten page
-    in another of its US regions (N. Virginia, Ohio or Oregon). <strong>Amazon CloudFront</strong>, which
+    and sent only over HTTPS. <strong>Amazon CloudFront</strong>, which
     serves tabs.cam's site, also delivers your captures' files to the apps:
     it keeps copies of them in its locations in the United States, Canada,
     Europe and Israel, for up to a year for pages, photos and videos
@@ -204,8 +205,10 @@
     Android apps.
     Apple's privacy policy applies to your Apple ID:
     <a href="https://www.apple.com/legal/privacy/">apple.com/legal/privacy</a>.</li>
-    <li><strong>Anthropic</strong> runs Claude, used by Fix for tabs.cam
-    Premium (above), through its API.</li>
+    <li><strong>Anthropic</strong> runs Claude, which reads handwritten
+    pages and is used by Fix, both for tabs.cam Premium (above), through
+    its API. Its privacy policy:
+    <a href="https://www.anthropic.com/legal/privacy">anthropic.com/legal/privacy</a>.</li>
     <li><strong>Links you add</strong>, YouTube videos included, open
     outside tabs.cam: in a new browser tab, or on a phone in your browser
     or the app for them (such as YouTube). The one exception is Cam:

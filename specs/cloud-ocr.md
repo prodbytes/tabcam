@@ -181,84 +181,96 @@ full size, each strip between staves on its own and the whole page too
 watermarks ("Digitalizado com CamScanner", "Scanned with ...") are left
 out, in the app too. Printed numbers read exactly (the image's build reads
 a made-up riff set on drawn lines back, every note). Handwriting the
-engines read poorly: 62% to 90% of the frets on four pages, with no bar
-line, slide or slur ([measured 2026-11-13](#verified-captures)), so a
-handwritten page is read by a vision model too (below).
+engines read poorly: 40% to 71% of the frets on the four
+[verified pages](#verified-captures), with no bar line, slide or slur,
+so a handwritten page is read by a vision model too (below).
 
 ### Handwriting read by a vision model
 
 A page on drawn staves whose reading by the engines is unsure, more than
 a tenth of its frets [doubtful](#doubtful-notes) (`UNSURE`: handwriting
 had from a fifth to two thirds, on the pages measured; print reads sure),
-is also read whole by a vision model on Amazon Bedrock
-([locr/vision.py](../tabcam_locr/locr/vision.py)): **Moonshot AI's Kimi
-K3.1** (`us.moonshotai.kimi-k3.1`, the stack's `VisionModel`; the one
-model the account can call that reads these pages: Claude 5 isn't
-granted to it, [verified captures](#verified-captures)). Printed pages,
-tabs on dash lines and pages the engines find no tab on aren't sent
-(the last only with `VISION_BLANK=1`).
+is also read whole by a vision model
+([locr/vision.py](../tabcam_locr/locr/vision.py)): **Anthropic's Claude
+Opus 5.5** (`claude-opus-5-5`, the stack's `VisionModel`), the best
+reader of the [verified captures](#verified-captures): 97% to 100% of a
+page's frets on every reading. Printed pages, tabs on dash lines and
+pages the engines find no tab on aren't sent (the last only with
+`VISION_BLANK=1`).
 
-- **What it gets**: the page as it came (a PDF's page as rendered), at
-  most 1600 px wide and 2400 px high, as a JPEG, and a prompt on how
-  handwritten tabs are read (the strings top to bottom, the staircase of
-  a run across strings, two digits close together being one fret, the
-  string numbers at the staff's start not being notes, slides, slurs,
-  bends, vibrato, bar lines, show-through from the back of the sheet left
-  out) and the output's format. It thinks first, with most of its
-  `maxTokens` (16000, `VISION_MAX_TOKENS`: it reads worse with less), and
-  answers with the tab, or `NO TAB`.
-- **On Bedrock's flex tier** (`VisionTier`, `flex`): half the default
-  tier's price, for the same model. On the four pages (13 readings,
-  2026-11-13) it read as well as the default tier (93.7% of the frets a
-  reading, 96.1% keeping the closer of two; the default's 92.7% and
-  94.7%), as fast (about 52 s), and was never turned away. It's served
-  last when Bedrock is busy, so a reading flex turns away (a throttle,
-  unavailable) goes to the default tier at once, then waits out
-  throttles there (below). A smaller thinking budget, the other way to
-  spend less, read worse: at 8000 `maxTokens`, 86.8% a reading and 31% at
-  worst, 92.3% and 78% keeping the closer of two.
-- **Twice, side by side** (`VisionReads`, 2): its readings of a page vary
-  (79% to 99% of the frets right, one in 25 at 56%, its notes on the
-  wrong strings), so it reads the page twice at once and the reading
-  closest to the engines' is kept: the share of its frets, by string and
-  number in the order they're played, the engines' reading has too
-  (`agreement`, in the result). The engines' reading is mostly right
-  where it's sure, and a reading gone wrong agrees with it least. Over the
-  readings measured, keeping the closer of two read 93.5% of the frets on
-  average and 82% at worst, against 91% and 56% for one reading.
+- **Through the Claude API**, with the key in the Secrets Manager secret
+  `tabcam/anthropic-api-key` (`AnthropicKeySecretName`, auto-correct's
+  too), read by name. Until that secret exists no page is sent and the
+  engines' reading stands (`vision failed`, "no secret", in the log);
+  once it does, handwriting is read, without a deploy.
+- **What it gets**: one request with the page as it came (a PDF's page as
+  rendered), at most 1600 px wide and 2400 px high, as a JPEG, and a
+  prompt on how handwritten tabs are read (the strings top to bottom, the
+  staircase of a run across strings, two digits close together being one
+  fret, the string numbers at the staff's start not being notes, slides,
+  slurs, bends, vibrato, bar lines, show-through from the back of the
+  sheet left out) and the output's format. It thinks first (adaptive
+  thinking at effort `medium`, `VISION_CLAUDE_EFFORT`; thinking and
+  answer within 32000 tokens, `VISION_CLAUDE_MAX_TOKENS`) and answers
+  with the tab, or `NO TAB`, streamed. The request asks for the page to
+  be read in the United States only (`inference_geo`: `us`,
+  `VISION_CLAUDE_GEO`), and for the API's fallback model in the same
+  call should the model's safeguards decline a page by mistake
+  (`fallbacks`, as [auto-correct](autocorrect.md) does).
+- **Once** (`VisionReads`, 1): its readings of a page hardly differ (13
+  readings of the four verified pages, each 97% or more of the frets).
+  With more, they're made side by side and the one closest to the
+  engines' is kept: the share of its frets, by string and number in the
+  order they're played, the engines' reading has too (`agreement`, in the
+  result; with one reading, how much the two agree).
 - **Its answer** becomes the text tab: each staff's lines made one length
   and closed by a bar, a bar line on some of a staff's lines put across
   the staff, staves without notes left out, the title, section names and
   repeat marks above their staves (noise left out as for the engines'
   [notations](#transcription)). It has no doubtful notes.
-- **The engines' reading stands** when the model's answers aren't whole
-  (cut short at `maxTokens`, no tab, fewer than half the engines' frets),
-  or when it fails: a throttle (the account's 1M tokens a minute for the
-  profile: each reading reserves its 16000, so about a dozen at once) is
+- **The engines' reading stands** when the model's answer isn't whole
+  (cut short at its tokens, declined, no tab, fewer than half the
+  engines' frets), or when it fails. A reading the API turns away for
+  now (its rate limit, overloaded, a server error, the connection) is
   waited out, 20, 40 then 60 s (and up to 10 s more), the worker having
-  15 minutes; another error is logged (`vision failed`). No reading starts
-  that couldn't end (180 s, its timeout) before the worker's time runs out,
-  less 30 s to write the result (a long PDF whose engines' reading took
-  most of it): the engines' reading is written instead.
+  15 minutes; another error (no key, no credit) is logged (`vision
+  failed`) and not asked again. A reading still going after 300 s is
+  dropped. No reading starts that couldn't end (300 s) before the
+  worker's time runs out, less 30 s to write the result (a long PDF whose
+  engines' reading took most of it): the engines' reading is written
+  instead.
 - **A PDF's** handwritten pages are read by the model five at a time,
   after the engines have read them all; the PDF's `agreement` is its
   least.
-- **Time and cost**: a reading takes about 55 s (the engines' reading of
-  the page before it, 15 to 50 s); a page is about 5.3k tokens in and
-  12.4k out, the output (its thinking) nine tenths of the cost. At Kimi
-  K3's flex price ($1.65 and $8.25 a million tokens, half its default
-  tier's; K3.1 isn't in the price list yet) about $0.11 a reading, $0.22
-  a page read twice ($0.44 on the default tier), against $0.0044 for the
-  engines. Only Premium pages are
-  read (the worker reads nothing else), and a page read before isn't
-  read again ([its cached result](#transcription)).
-- **Measured** with the image's code on the four handwritten pages
-  (2026-11-13; two readings each, real engines, Kimi K3.1): 95%, 84%,
-  89% and 98% of the frets right, against 71%, 62%, 83% and 90% for the
-  engines; the printed photo wasn't sent (97%, the engines').
-- **Privacy**: Bedrock keeps no prompts or answers and shares none with
-  the model's maker; through the `us.` profile a page may be read in
-  N. Virginia, Ohio or Oregon ([privacy](privacy.md)).
+- **Time and cost**: through the API, the densest verified page (149
+  frets) took 74 s (the engines' reading of the page before it, 15 to
+  85 s), 5.3k tokens in and 8.1k out, its thinking most of them: about
+  $0.18 at Opus 5.5's $4 and $20 a million tokens, $0.20 read in the
+  United States only (1.1 times), against $0.0044 for the engines. Only
+  Premium pages are read (the worker reads nothing else), and a page
+  read before isn't read again ([its cached result](#transcription)).
+- **Measured** 2026-12-01 on the [verified captures](#verified-captures):
+  Claude Opus 5.5 read 98.8% of the four pages' frets, the engines 55%.
+  One of its 13 readings went through the Claude API (the bench key's
+  credit ran out); the request as the worker sends it (effort, fallback,
+  United States only) is to be checked on a page when the secret exists.
+- **A Bedrock model instead**: with `VisionModel` a Bedrock inference
+  profile, the page is read through Amazon Bedrock's Converse, as until
+  2026-12-01 with Moonshot AI's Kimi K3.1 (`us.moonshotai.kimi-k3.1`),
+  which wants `VisionReads` 2: its readings vary (79% to 99% of the
+  frets, one in 25 at 56%), and keeping the closer of two to the engines'
+  read 93.5% on average and 82% at worst. It thinks with most of its
+  `maxTokens` (16000, `VISION_MAX_TOKENS`; it reads worse with less), on
+  Bedrock's flex tier (`VisionTier`: half the default tier's price, as
+  accurate and as fast when measured; a reading flex turns away goes to
+  the default tier at once), a throttle waited out as above, a reading
+  given 180 s: about 55 s and $0.11 a reading, $0.22 a page. Bedrock has
+  refused the account's requests since 2026-11-17 at the latest
+  ([verified captures](#verified-captures)).
+- **Privacy**: the page's image goes to Anthropic, which reads it in the
+  United States, doesn't train its models on what its API receives and
+  deletes it within 30 days, longer only for what breaks its usage
+  policy or the law requires ([privacy](privacy.md)).
 
 **Notations**: the rest of the page, with the staves blanked out, is read
 by RapidOCR at half size (1400 px). Its words (confidence 0.5 or more) are
@@ -485,10 +497,10 @@ with `CloudOcr.fetchPage` (`OcrApi.page`), its log line the size only.
   answer and its ttl, or why the check failed (HTTP status). `ocr start`,
   `ocr done` (status, staves, lines, engine timings, seconds) and
   `ocr failed` (the exception and traceback, before Lambda retries).
-  `vision read` (the model, whether it found a tab, its frets, tokens in
-  and out, the service tier that served it, seconds) for each reading by
-  the vision model, `vision
-  failed` (the error) when one fails.
+  `vision read` (the model that answered, whether it found a tab, its
+  frets, tokens in and out, Bedrock's service tier that served it,
+  seconds) for each reading by the vision model, `vision failed` (the
+  error: no secret, no credit, a refusal) when one fails.
   `transcribe` also counts the pages left alone because they're being
   read (`reading`). `ocr engines loaded` (seconds: a cold start), `ocr
   warm` (a warm-up: whether it loaded the engines, and how long it
@@ -508,10 +520,11 @@ with `CloudOcr.fetchPage` (`OcrApi.page`), its log line the size only.
     PaddlePaddle has no working Linux ARM build of its version; 2560 MB,
     chosen by [measuring](#memory); 15 min, one retry): it may get page
     images, put results, delete `.reading` markers and list the bucket
-    (so a page deleted meanwhile answers 404, not 403), and, with
-    `VisionModel` set, invoke that inference profile and its model only
-    through it (`VISION_MODEL`, `VISION_READS`, `VISION_TIER`); no longer the Claude API
-    key's secret, which only auto-correct uses;
+    (so a page deleted meanwhile answers 404, not 403), and, by its
+    `VisionModel` (`VISION_MODEL`, `VISION_READS`, `VISION_TIER`): read
+    the Claude API key's secret, for a Claude model
+    (`ANTHROPIC_KEY_SECRET`), or invoke that Bedrock inference profile
+    and its model only through it;
   - `tabcam-ocr-api` (512 MB, 300 s for [auto-correct](autocorrect.md)'s
     `/autocorrect`; the other requests take a second or two, `/page` up to
     15 s): it may read
@@ -657,11 +670,15 @@ by its string and its order against the verified text
 
 #### Measured 2026-12-01: four pages
 
+What made Claude Opus 5.5 the
+[reader of handwriting](#handwriting-read-by-a-vision-model), in place of
+Kimi K3.1 on Bedrock.
+
 Four captures are verified, one scanned handwritten page each: the two
 of 2026-11-13 (in marker, 87 and 95 frets), a page in pencil (149 frets,
 with 36 slurs, 8 slides and 2 bends) and another in marker (43 frets; its
 verified text also has four staves of chords typed in the app, which
-aren't on the page and aren't scored). 374 frets in all. No code changed.
+aren't on the page and aren't scored). 374 frets in all.
 
 | Reader | Page 1 | Page 2 | Page 3 | Page 4 | All |
 |---|---|---|---|---|---|
@@ -686,14 +703,13 @@ aren't on the page and aren't scored). 374 frets in all. No code changed.
   frets at the start of page 3's last staff a string up. It writes the
   slides, slurs, bends and bar lines: all of page 3's but one to three
   slurs.
-- **What's deployed reads handwriting with the engines alone**, 55% of
+- **What was deployed read handwriting with the engines alone**, 55% of
   the frets: since 2026-11-17 at the latest, Amazon Bedrock answers every
   request of the account, for any model in any region, "Error 002:
-  Access to Bedrock models is not allowed for this account", so the
-  [vision model](#handwriting-read-by-a-vision-model)'s readings fail
-  (ten of them, on five pages, in the worker's log up to 2026-11-24) and
-  the engines' reading stands. The two pages verified since then were
-  read that way (40% and 63%).
+  Access to Bedrock models is not allowed for this account", so Kimi
+  K3.1's readings failed (ten of them, on five pages, in the worker's log
+  up to 2026-11-24) and the engines' reading stood. The two pages
+  verified since then were read that way (40% and 63%).
 - **Claude Fable 5.2** reads as well as Opus 5.5, at twice its price.
   **Claude Sonnet 5.5** puts 6 to 11 frets a page on the wrong strings;
   **Claude Haiku 5.5** misses most of the notes or moves them a string.
@@ -765,11 +781,9 @@ changed.
 ## Known limitations
 
 - Handwritten pages get the engines' reading only (55% of the frets on
-  the [verified captures](#verified-captures)) while Amazon Bedrock
-  refuses the account's requests ("Access to Bedrock models is not
-  allowed for this account", since 2026-11-17 at the latest): every
-  reading by the [vision model](#handwriting-read-by-a-vision-model)
-  fails.
+  the [verified captures](#verified-captures)) while the Claude API
+  key's secret doesn't exist, or its key has no credit: the
+  [vision model](#handwriting-read-by-a-vision-model) isn't reached.
 - Handwritten numbers written into each other ("12" touching "10") are
   read as one; a section letter's circle touching a fret takes it.
 - No concurrency is reserved, and the account's limit is 10 (an increase
