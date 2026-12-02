@@ -79,36 +79,42 @@ Parameters:
     Type: String
     Default: tabcam/anthropic-api-key
     Description: >
-      The Secrets Manager secret with the Claude API key, for auto-correct.
-      Read by name, so it works as soon as the secret exists.
+      The Secrets Manager secret with the Claude API key, for reading
+      handwritten tabs (a Claude VisionModel) and for auto-correct. Read
+      by name, so they work as soon as the secret exists.
     AllowedPattern: '[A-Za-z0-9/_+=.@-]+'
   VisionModel:
     Type: String
-    Default: us.moonshotai.kimi-k3.1
+    Default: claude-opus-5-5
     Description: >
-      The Bedrock inference profile that reads handwritten tabs on drawn
-      staves (Premium pages only; about $0.11 a reading on the flex tier).
-      Empty: off, the
-      OCR engines' reading only. Measured 2026-11-13: Kimi K3.1 is the one
-      model the account can call that reads them (specs/cloud-ocr.md).
-    AllowedPattern: '((us|global)\.[a-z0-9.-]+(:[0-9]+)?)?'
+      The model that reads handwritten tabs on drawn staves (Premium pages
+      only). A Claude model's ID (claude-opus-5-5, about $0.20 a page) is
+      read through the Claude API, with AnthropicKeySecretName's key: off
+      until that secret exists. A Bedrock inference profile
+      (us.moonshotai.kimi-k3.1, about $0.11 a reading on the flex tier) is
+      read through Amazon Bedrock. Empty: off, the OCR engines' reading
+      only. Measured 2026-12-01: Claude Opus 5.5 reads 97% to 100% of a
+      page's frets, Kimi K3.1 79% to 99% (specs/cloud-ocr.md).
+    AllowedPattern: '(claude-[a-z0-9-]+|(us|global)\.[a-z0-9.-]+(:[0-9]+)?)?'
   VisionTier:
     Type: String
     Default: flex
     AllowedValues: [flex, default, '']
     Description: >
-      Bedrock's service tier for the vision model: flex costs half the
-      default's and read as well (measured 2026-11-13); when it's busy a
-      reading goes to the default tier at once. Empty: no tier asked.
+      Bedrock's service tier for the vision model, when it's Bedrock's:
+      flex costs half the default's and read as well (measured
+      2026-11-13); when it's busy a reading goes to the default tier at
+      once. Empty: no tier asked.
   VisionReads:
     Type: Number
-    Default: 2
+    Default: 1
     MinValue: 1
     MaxValue: 3
     Description: >
       Readings of a handwritten page, side by side; the one closest to the
-      OCR engines' is kept (2: 93.5% of the frets on average, at worst 82%;
-      1: 91% and 56%, at half the cost).
+      OCR engines' is kept. 1 for Claude Opus 5.5 (every reading 97% or
+      more of the frets); 2 for Kimi K3.1 (93.5% of the frets on average,
+      at worst 82%; 1: 91% and 56%, at half the cost).
   AutocorrectEnabled:
     Type: String
     Default: '0'
@@ -146,7 +152,11 @@ Parameters:
 Conditions:
   HasProfiles: !Not [!Equals [!Ref ProfilesTableName, '']]
   HasLocalClient: !Not [!Equals [!Ref GoogleLocalWebClientId, '']]
-  HasVision: !Not [!Equals [!Ref VisionModel, '']]
+  # The vision model's ID says how it's reached: a Claude model's
+  # (claude-...) through the Claude API, any other through Bedrock.
+  VisionOnClaude: !Equals [!Select [0, !Split ['-', !Ref VisionModel]], claude]
+  VisionOnBedrock: !Not
+    - !Or [!Equals [!Ref VisionModel, ''], !Condition VisionOnClaude]
 
 Resources:
   # Cognito identity ID -> verified e-mail address. S3 events carry only the
@@ -224,11 +234,11 @@ Resources:
               - Effect: Allow
                 Action: [logs:CreateLogStream, logs:PutLogEvents]
                 Resource: !Sub ${OcrLogs.Arn}:*
-        # Handwritten tabs read by the vision model: its inference profile,
-        # and its model in the regions the profile sends requests to, only
-        # through that profile.
+        # Handwritten tabs read by a Bedrock vision model: its inference
+        # profile, and its model in the regions the profile sends requests
+        # to, only through that profile.
         - !If
-          - HasVision
+          - VisionOnBedrock
           - PolicyName: read-handwriting
             PolicyDocument:
               Version: '2012-10-17'
@@ -242,6 +252,18 @@ Resources:
                   Condition:
                     StringEquals:
                       bedrock:InferenceProfileArn: !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${VisionModel}
+          - !Ref AWS::NoValue
+        # Handwritten tabs read by Claude: the Claude API key, by name (it
+        # works as soon as the secret is made, without a deploy).
+        - !If
+          - VisionOnClaude
+          - PolicyName: read-claude-key
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action: secretsmanager:GetSecretValue
+                  Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${AnthropicKeySecretName}-*
           - !Ref AWS::NoValue
 
   ApiRole:
@@ -307,7 +329,7 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: tabcam-ocr
-      Description: Transcribes one tab page (Tesseract, PaddleOCR, RapidOCR; handwriting by a Bedrock vision model)
+      Description: Transcribes one tab page (Tesseract, PaddleOCR, RapidOCR; handwriting by a vision model)
       PackageType: Image
       Code:
         ImageUri: !Ref ImageUri
@@ -333,6 +355,7 @@ Resources:
           VISION_MODEL: !Ref VisionModel
           VISION_READS: !Ref VisionReads
           VISION_TIER: !Ref VisionTier
+          ANTHROPIC_KEY_SECRET: !Ref AnthropicKeySecretName
           LOCR_VERSION: !Ref Version
 
   # One try more for a failed page, then it's dropped; the app can ask

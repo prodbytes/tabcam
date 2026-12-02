@@ -5475,3 +5475,28 @@ spec.
    `play_along_sidebar.dart` (`playheadTime`, `_BackingFrame`); tested in
    `backing_section_test.dart` (the format; shown and following a seek).
    See [Cam](cam.md).
+
+7. **"Retrain" (the reader it found).** Handwritten pages are now
+   read by **Claude Opus 5.5** through the Claude API, once, in place of
+   Kimi K3.1 on Amazon Bedrock read twice: on the four verified pages it
+   reads 98.8% of the frets (97% to 100% on every reading), where what
+   was deployed read 55% (Bedrock refuses the account, so the engines
+   read alone). `vision.py` reaches a model by its ID: a Claude model's
+   through the Claude API (`claude.py`'s key, the secret
+   `tabcam/anthropic-api-key`; one streamed request, adaptive thinking at
+   effort `medium`, read in the United States only, the API's fallback
+   model after a mistaken decline; the API's refusals for now waited out
+   as Bedrock's throttles are, a reading dropped after 300 s), a Bedrock
+   profile's through Bedrock as before. `ocr.yaml`: `VisionModel`
+   defaults to `claude-opus-5-5` and `VisionReads` to 1, the worker gets
+   `ANTHROPIC_KEY_SECRET` and may read that secret (a Claude model) or
+   invoke the Bedrock profile (any other); `deploy.sh` the same
+   defaults. Until the secret exists the engines' reading stands, as it
+   did. The privacy policy, [privacy](privacy.md) and the store's data
+   safety notes say a handwritten page's image goes to Anthropic (read
+   in the United States, not trained on, deleted within 30 days). Tested
+   in `test_vision.py` (the request, an unfinished or declined answer, a
+   busy API waited out and one that isn't, no key, the worker's
+   deadline, a reading too long). See
+   [cloud OCR](cloud-ocr.md#handwriting-read-by-a-vision-model).
+
