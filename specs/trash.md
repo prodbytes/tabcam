@@ -23,6 +23,11 @@ app deletes the user's files.
   leaves the songs it played along with their own passes, and gives
   one with none kept the take's, at the song's times, so auto-pass
   still turns the tab along it.
+- **Older takes pruned**: as Cam saves a take, the capture's takes older
+  than the last ones the user keeps (10 at first) go to `deletedPages`
+  the same way, but those marked Keep
+  ([keeping the last takes](cam.md#keeping-the-last-takes)); Cam's
+  message says so, with no Undo.
 - **A file replaced**: Rotate (the image as it was) and an edited video
   put in a file's place ([video edit](video-edit.md)) keep the file it
   replaced in `deletedPages` too.
