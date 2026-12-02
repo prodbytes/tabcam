@@ -559,10 +559,11 @@ UNSURE = 0.1
 VISION_ENOUGH = 0.5
 VISION_TOGETHER = 5  # a PDF's pages the vision model reads at a time
 # Readings of a page by the vision model, side by side: the one closest to
-# the engines' is kept. Its readings vary (79% to 99% of the frets right,
-# one in 25 at 56%); keeping the closer of two read 93.5% on average, at
-# worst 82%, against 91% and 56% for one (specs/cloud-ocr.md).
-VISION_READS = max(1, int(os.environ.get("VISION_READS", "2")))
+# the engines' is kept. One is enough for Claude Opus 5.5 (97% to 100% of
+# the frets on every reading). Kimi K3.1's vary (79% to 99%, one in 25 at
+# 56%): keeping the closer of two read 93.5% on average, at worst 82%,
+# against 91% and 56% for one (specs/cloud-ocr.md).
+VISION_READS = max(1, int(os.environ.get("VISION_READS", "1")))
 
 _STRING_LINE = re.compile(r"^\s*[eBGDAE]?\|(.*)$")
 

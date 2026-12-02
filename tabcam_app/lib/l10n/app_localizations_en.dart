@@ -1039,6 +1039,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeAddLinkDetail => 'A lesson, a backing track, a video';
 
   @override
+  String get homeAddSearch => 'Search';
+
+  @override
+  String get homeAddSearchDetail => 'A song\'s videos, tabs and captures';
+
+  @override
   String get homeNoSignIn =>
       'Sign-in isn\'t set up in this build: your events stay on this device.';
 
@@ -1398,6 +1404,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get textViewNotationBendParens => 'bend';
+
+  @override
+  String get textViewNotationTip => 'Tip';
+
+  @override
+  String get textViewNotationHeading1 => 'title, heading 1';
+
+  @override
+  String get textViewNotationHeading2 => 'heading 2';
 
   @override
   String get textViewSongDialogTitle => 'Fix from the song\'s tab';
@@ -2068,6 +2083,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dictionaryAddLink => 'Add to the capture';
+
+  @override
+  String get dictionaryNewCapture => 'New capture with this';
 
   @override
   String get dictionaryLinkAdded => 'Link added to the capture';

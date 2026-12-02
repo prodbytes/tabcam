@@ -1714,6 +1714,18 @@ abstract class AppLocalizations {
   /// **'A lesson, a backing track, a video'**
   String get homeAddLinkDetail;
 
+  /// Capture tab: start a capture from a search (the dictionary's: a song's videos, tabs and public captures); also the search screen's title
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get homeAddSearch;
+
+  /// Capture tab: Search's detail
+  ///
+  /// In en, this message translates to:
+  /// **'A song\'s videos, tabs and captures'**
+  String get homeAddSearchDetail;
+
   /// Profile tab in a build without sign-in
   ///
   /// In en, this message translates to:
@@ -2337,6 +2349,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'bend'**
   String get textViewNotationBendParens;
+
+  /// Notation sheet: the small heading over the heading rows
+  ///
+  /// In en, this message translates to:
+  /// **'Tip'**
+  String get textViewNotationTip;
+
+  /// Notation sheet: # Title
+  ///
+  /// In en, this message translates to:
+  /// **'title, heading 1'**
+  String get textViewNotationHeading1;
+
+  /// Notation sheet: ## Verse
+  ///
+  /// In en, this message translates to:
+  /// **'heading 2'**
+  String get textViewNotationHeading2;
 
   /// Title of the dialog asking which song the tab is
   ///
@@ -3471,6 +3501,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add to the capture'**
   String get dictionaryAddLink;
+
+  /// Capture tab's search: tooltip of the + beside a YouTube or Cifra Club result, starting a new capture with it as a link
+  ///
+  /// In en, this message translates to:
+  /// **'New capture with this'**
+  String get dictionaryNewCapture;
 
   /// Dictionary: shown after its + added a result to the capture as a link
   ///

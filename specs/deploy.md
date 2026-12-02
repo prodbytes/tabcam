@@ -6,11 +6,14 @@ bucket behind CloudFront ([tabcam_infra/site.yaml](../tabcam_infra/site.yaml)).
 Both names live in the `tabs.cam` Route 53 zone
 (`Z0433171ZYGSBVI5JP5S`); the domain is registered at GoDaddy, which
 names the zone's four name servers.
-The old name's zone, `tabcam.nu01.com` (`Z01245733BIHST1A417HE`,
-delegated from `nu01.com`), also holds `local.tabcam.nu01.com`, A `127.0.0.1` and AAAA
-`::1` (TTL 300), so a name under the real domain reaches the
-[local dev servers](dev-environment.md). It was made by hand with the AWS
-CLI; no stack owns it.
+The old name, `tabcam.nu01.com`, is in the `nu01.com` zone
+(`Z04838091YTBIM6PNI1XK`; its own zone was merged into it and deleted on
+2026-12-02), where prodbytes/nu01's `nu01-dns` stack holds its records:
+`tabcam.nu01.com` and `rc.tabcam.nu01.com` as CNAMEs to `tabs.cam` and
+`rc.tabs.cam` (so a recreated distribution can't strand them), and
+`local.tabcam.nu01.com`, A `127.0.0.1` and AAAA `::1` (TTL 300), so a name
+under the real domain reaches the [local dev servers](dev-environment.md).
+The site stacks only validate their certificates for the old names there.
 `/` is the [index page](index-page.md), which presents tabs.cam and
 links to the app at `/app/` (its footer links the privacy policy), with
 its pictures under `/img/`; `/privacy` is the
@@ -96,7 +99,7 @@ AWS access is keyless: GitHub's OIDC token is exchanged for
 the `rc.tabs.cam` and `rc.tabcam.nu01.com` records) ([tabcam_infra/github-deploy.yaml](../tabcam_infra/github-deploy.yaml)).
 Repository variables: `TABCAM_AWS_DEPLOY_ROLE_ARN`, `TABCAM_AWS_DEPLOY_RC_ROLE_ARN`,
 `TABCAM_HOSTED_ZONE_ID` (tabs.cam's zone), `TABCAM_OLD_HOSTED_ZONE_ID`
-(tabcam.nu01.com's), and for [sign-in and cloud sync](cloud-sync.md)
+(nu01.com's, where tabcam.nu01.com is), and for [sign-in and cloud sync](cloud-sync.md)
 `TABCAM_GOOGLE_WEB_CLIENT_ID`, `TABCAM_GOOGLE_IOS_CLIENT_ID` (releases only),
 `TABCAM_COGNITO_IDENTITY_POOL_ID`, `TABCAM_USER_DATA_BUCKET` and (for
 [shared captures](shared-captures.md)) `TABCAM_SHARE_API_URL` and (for

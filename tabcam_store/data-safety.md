@@ -60,9 +60,10 @@ others change too.
 | Account deletion URL (App content → Data deletion) | https://tabs.cam/privacy (it says how: Profile → Delete account, in the app or the web app at https://tabs.cam/app/, and what's deleted); also as the URL for deleting some data (captures) without the account |
 | Can users create an account? | Yes, with Google sign-in (OAuth); the app needs one |
 
-**Data types** (collected = sent off the device; none is **shared**: AWS
-and Google sign-in are service providers acting for tabs.cam, which Play
-doesn't count as sharing). They're **required**: signed out the app is
+**Data types** (collected = sent off the device; none is **shared**: AWS,
+Google sign-in and Anthropic, whose Claude reads Premium's handwritten
+pages and checks tabs for Fix, are service providers acting for tabs.cam,
+which Play doesn't count as sharing). They're **required**: signed out the app is
 only the welcome, so every user signs in (the diagnostics row aside, and
 the dictionary's searches, which are **optional** and the only data
 processed ephemerally).

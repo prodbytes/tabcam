@@ -1420,6 +1420,14 @@
   "@homeAddLinkDetail": {
     "description": "Capture tab: Link's detail"
   },
+  "homeAddSearch": "Search",
+  "@homeAddSearch": {
+    "description": "Capture tab: start a capture from a search (the dictionary's: a song's videos, tabs and public captures); also the search screen's title"
+  },
+  "homeAddSearchDetail": "A song's videos, tabs and captures",
+  "@homeAddSearchDetail": {
+    "description": "Capture tab: Search's detail"
+  },
   "homeNoSignIn": "Sign-in isn't set up in this build: your events stay on this device.",
   "@homeNoSignIn": {
     "description": "Profile tab in a build without sign-in"
@@ -1880,6 +1888,18 @@
   "textViewNotationBendParens": "bend",
   "@textViewNotationBendParens": {
     "description": "Notation sheet: 7(9)"
+  },
+  "textViewNotationTip": "Tip",
+  "@textViewNotationTip": {
+    "description": "Notation sheet: the small heading over the heading rows"
+  },
+  "textViewNotationHeading1": "title, heading 1",
+  "@textViewNotationHeading1": {
+    "description": "Notation sheet: # Title"
+  },
+  "textViewNotationHeading2": "heading 2",
+  "@textViewNotationHeading2": {
+    "description": "Notation sheet: ## Verse"
   },
   "textViewSongDialogTitle": "Fix from the song's tab",
   "@textViewSongDialogTitle": {
@@ -2829,6 +2849,10 @@
   "dictionaryAddLink": "Add to the capture",
   "@dictionaryAddLink": {
     "description": "Dictionary: tooltip of the + beside a YouTube or Cifra Club result, adding it to the open capture as a link"
+  },
+  "dictionaryNewCapture": "New capture with this",
+  "@dictionaryNewCapture": {
+    "description": "Capture tab's search: tooltip of the + beside a YouTube or Cifra Club result, starting a new capture with it as a link"
   },
   "dictionaryLinkAdded": "Link added to the capture",
   "@dictionaryLinkAdded": {
