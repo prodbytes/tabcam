@@ -1405,6 +1405,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get textViewNotationBendParens => 'bend';
 
   @override
+  String get textViewNotationTip => 'Consejo';
+
+  @override
+  String get textViewNotationHeading1 => 'título, encabezado 1';
+
+  @override
+  String get textViewNotationHeading2 => 'encabezado 2';
+
+  @override
   String get textViewSongDialogTitle =>
       'Arreglar con la tablatura de la canción';
 

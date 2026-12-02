@@ -1832,6 +1832,18 @@
   "@textViewNotationBendParens": {
     "description": "Notation sheet: 7(9)"
   },
+  "textViewNotationTip": "Tip",
+  "@textViewNotationTip": {
+    "description": "Notation sheet: the small heading over the heading rows"
+  },
+  "textViewNotationHeading1": "title, heading 1",
+  "@textViewNotationHeading1": {
+    "description": "Notation sheet: # Title"
+  },
+  "textViewNotationHeading2": "heading 2",
+  "@textViewNotationHeading2": {
+    "description": "Notation sheet: ## Verse"
+  },
   "textViewSongDialogTitle": "Fix from the song's tab",
   "@textViewSongDialogTitle": {
     "description": "Title of the dialog asking which song the tab is"

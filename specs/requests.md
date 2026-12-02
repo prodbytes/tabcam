@@ -5500,6 +5500,14 @@ spec.
    deadline, a reading too long). See
    [cloud OCR](cloud-ocr.md#handwriting-read-by-a-vision-model).
 
+8. **"Add # (title and heading 1) ## (heading 2) "tip" to tab
+   notation."** The Text view's notation sheet ends in a small **Tip**
+   with two rows written as the others: `#` title, heading 1 and `##`
+   heading 2, in English, Spanish and Portuguese. In
+   `tab_notation.dart` (`NotationSheet`); tested in
+   `mini_player_test.dart` (the sheet scrolled to its last row, `##`).
+   See [tab recognition](tab-recognition.md#text-view).
+
 ## 2026-12-02
 
 1. **"Let capture start with a search, same as dictionary search,

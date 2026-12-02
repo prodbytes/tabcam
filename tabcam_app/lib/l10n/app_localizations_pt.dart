@@ -1403,6 +1403,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get textViewNotationBendParens => 'bend';
 
   @override
+  String get textViewNotationTip => 'Dica';
+
+  @override
+  String get textViewNotationHeading1 => 'título, cabeçalho 1';
+
+  @override
+  String get textViewNotationHeading2 => 'cabeçalho 2';
+
+  @override
   String get textViewSongDialogTitle => 'Corrigir pela tablatura da música';
 
   @override
