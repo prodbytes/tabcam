@@ -1200,6 +1200,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textViewDragOn => 'Stop moving the tab';
 
   @override
+  String get textViewNotesTip =>
+      'Notes: show each fret\'s note, from the string\'s tuning';
+
+  @override
+  String get textViewNotesOn => 'Notes: back to the frets';
+
+  @override
   String get textViewZoomReset => 'Back to the usual size';
 
   @override

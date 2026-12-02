@@ -323,6 +323,25 @@ text's bottom right, one over the other, round tonal buttons
 ([lib/screens/text_zoom.dart](../tabcam_app/lib/screens/text_zoom.dart)),
 in the editor and in Columns alike (not in Fix's review):
 
+- <a id="notes"></a>**Notes** (a note, at the top), a toggle, filled
+  while on ("Notes: show each fret's note, from the string's tuning" /
+  "Notes: back to the frets"): the tab shows each fret number replaced
+  by the note it sounds, in sharps (`C`, `C#` … `B`), to read, as
+  Columns shows it (the editing tools hide, the text can be selected,
+  not edited; pending edits are saved first). Each string line is tuned
+  by its name at its start (`e|`, `D|`, `Eb|`, `F#|`), else by its place
+  in its phrase in standard tuning, the high E on top (four lines: a
+  bass's G D A E; five, with a low B; seven, a seven-string's low B
+  under the six); more than seven unnamed lines stay as they are. The
+  layout stays as close as it can: a name narrower than its fret is
+  followed by dashes (`12` on the high E: `E-`), a wider one takes the
+  dash after it (`2`: `F#`), and only where there's none does the line
+  grow a character. Only between the line's name and its last bar:
+  techniques (`h`, `p`, `b`, `r`, `/`, `~`) stay, as does a repeat count
+  after the closing bar (`|x3`); a number over 36 isn't a fret. The red
+  notes stay red, on their names. With Columns on too, Notes' text is
+  what's split. Not kept: the view opens with it off
+  ([`tabNotes`](../tabcam_app/lib/screens/tab_notes.dart)).
 - **Drag to move** (a hand), a toggle, filled while on ("Move the tab by
   dragging it" / "Stop moving the tab"). On, a layer over the text takes
   the pointer: a drag, a mouse's as well as a finger's, moves the text
@@ -344,8 +363,8 @@ in the editor and in Columns alike (not in Fix's review):
 
 The zoom is the text's size, not a picture of it: the editor still
 edits, the cursor and the red notes stay where they are in the text, and
-the widest lines don't wrap (the editor's 1600 px grow with it). Neither
-is kept: the view opens at 100%, Drag to move off.
+the widest lines don't wrap (the editor's 1600 px grow with it). None
+is kept: the view opens at 100%, Drag to move and Notes off.
 
 **Doubtful notes in red**: the notes the [cloud](cloud-ocr.md#doubtful-notes)
 read with little confidence, likely wrong, are in red, bold, on a light

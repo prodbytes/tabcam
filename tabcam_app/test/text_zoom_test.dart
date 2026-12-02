@@ -245,4 +245,42 @@ void main() {
     expect(rightAcross.pixels, greaterThan(150));
     expect(leftAcross.pixels, 0);
   });
+
+  testWidgets('Notes, over Drag to move: the tab to read, each fret its '
+      'note where it was; off, the editor again', (tester) async {
+    await _open(tester);
+    final notes = find.byKey(const Key('text-notes'));
+    expect(
+      tester.getRect(notes).bottom,
+      lessThanOrEqualTo(tester.getRect(find.byKey(const Key('text-drag'))).top),
+    );
+    expect(
+      tester.widget<IconButton>(notes).tooltip,
+      "Notes: show each fret's note, from the string's tuning",
+    );
+    await tester.tap(notes);
+    await tester.pumpAndSettle();
+    // To read: no editor, the first phrase's strings named.
+    expect(find.byType(TextField), findsNothing);
+    final shown = tester
+        .widget<Text>(
+          find.descendant(
+            of: find.byKey(const Key('text-column-left')),
+            matching: find.byType(Text),
+          ),
+        )
+        .textSpan!
+        .toPlainText();
+    // Phrase 0: frets 0 and 3; on the high E, E and G; on the low E too.
+    expect(shown, startsWith('e|--E--G--|--E--G--|'));
+    expect(shown, contains('\nB|--B--D--|--B--D--|'));
+    expect(shown, contains('\nE|--E--G--|'));
+    expect(
+      tester.widget<IconButton>(notes).tooltip,
+      'Notes: back to the frets',
+    );
+    await tester.tap(notes);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+  });
 }

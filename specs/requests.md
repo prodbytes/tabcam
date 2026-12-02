@@ -5475,3 +5475,19 @@ spec.
    `play_along_sidebar.dart` (`playheadTime`, `_BackingFrame`); tested in
    `backing_section_test.dart` (the format; shown and following a seek).
    See [Cam](cam.md).
+
+## 2026-12-02
+
+1. **"In the text viewer, along with zoom and pan controls add a button
+   that shows notes along with their numbers in the fretboard
+   considering the tuning on the start of the line or standard tuning
+   by default."** Asked which, the user chose "the letters where the
+   numbers were, keeping formatting as close as possible to original".
+   **Notes** (a note), over Drag to move: the tab to read with each fret
+   number replaced by its note in sharps, tuned by the line's name or
+   standard tuning by its place in the phrase; a wider name takes the
+   dash after it. In `tab_notes.dart` (`tabNotes`), `text_zoom.dart`
+   (`TextViewControls`) and `tab_text_view.dart`; tested in
+   `tab_notes_test.dart` and `text_zoom_test.dart`. See
+   [tab recognition](tab-recognition.md#notes).
+

@@ -1622,6 +1622,14 @@
   "@textViewDragOn": {
     "description": "Text view: tooltip of the Drag to move button while on; tapped, a drag edits or selects the text again"
   },
+  "textViewNotesTip": "Notes: show each fret's note, from the string's tuning",
+  "@textViewNotesTip": {
+    "description": "Text view: tooltip of Notes, off"
+  },
+  "textViewNotesOn": "Notes: back to the frets",
+  "@textViewNotesOn": {
+    "description": "Text view: tooltip of Notes, on"
+  },
   "textViewZoomReset": "Back to the usual size",
   "@textViewZoomReset": {
     "description": "Text view: tooltip of the zoom's percentage between Zoom in and Zoom out (shown once zoomed); tapped, the text goes back to 100%"

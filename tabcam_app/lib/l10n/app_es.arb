@@ -316,6 +316,8 @@
   "textViewColumnsOn": "Columnas: volver a una columna, para editar",
   "textViewDragTip": "Mover la tablatura arrastrándola",
   "textViewDragOn": "Dejar de mover la tablatura",
+  "textViewNotesTip": "Notas: mostrar la nota de cada traste, según la afinación de la cuerda",
+  "textViewNotesOn": "Notas: volver a los trastes",
   "textViewZoomReset": "Volver al tamaño normal",
   "textViewFix": "Arreglar",
   "textViewRescan": "Reescanear",

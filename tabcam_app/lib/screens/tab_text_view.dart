@@ -18,6 +18,7 @@ import 'tab_editing.dart';
 import '../l10n/language.dart';
 import 'mono_font.dart';
 import 'messages.dart';
+import 'tab_notes.dart';
 import 'text_zoom.dart';
 
 /// The event screen's Text view: the tab read from the event's pages, to
@@ -162,6 +163,13 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
   /// Columns is on: the text shows split in half, side by side, to
   /// read; turned off to edit.
   bool _columns = false;
+
+  /// Notes: the tab with its notes' names where their frets were
+  /// ([tabNotes]), to read, as Columns is (both can be on).
+  bool _notes = false;
+
+  /// Columns or Notes is on: the text is shown to read, not edited.
+  bool get _reading => _columns || _notes;
 
   /// The left column's share of the width, as the line between the
   /// columns was dragged ([SplitHandle]); half at first. Not kept.
@@ -809,7 +817,7 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
   @override
   void write(List<List<int?>> columns, {String? name}) {
     if (!mounted) return;
-    if (_busy || _review != null || _columns) {
+    if (_busy || _review != null || _reading) {
       _say(context.l10n.dictionaryWriteBusy);
       return;
     }
@@ -930,7 +938,7 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: widget.actions != null
-                ? (editable && review == null && !_columns
+                ? (editable && review == null && !_reading
                       ? _tools(wrap: true)
                       : const SizedBox.shrink())
                 : Row(
@@ -940,7 +948,7 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: editable && review == null && !_columns
+                          child: editable && review == null && !_reading
                               ? _tools()
                               : const SizedBox.shrink(),
                         ),
@@ -987,7 +995,7 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
                   onDone: _finishReview,
                 )
               : _zoomable(
-                  _columns
+                  _reading
                       ? _twoColumns(context)
                       : _editor(context, editable && !_busy),
                 ),
@@ -1000,9 +1008,9 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
   /// ([TextMover]), with Drag to move, Zoom in and Zoom out over its
   /// bottom right ([TextViewControls]), as a PDF's.
   Widget _zoomable(Widget text) {
-    final across = !_columns
+    final across = !_reading
         ? [_across]
-        : [_leftAcross, if (splitInHalf(_text.text) != null) _rightAcross];
+        : [_leftAcross, if (_shownSplit() != null) _rightAcross];
     return Stack(
       children: [
         Positioned.fill(
@@ -1011,7 +1019,7 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
             zoom: _zoom,
             onZoom: (zoom) => setState(() => _zoom = zoom),
             dragging: _dragging,
-            down: _columns ? _columnsDown : _down,
+            down: _reading ? _columnsDown : _down,
             across: across,
             child: text,
           ),
@@ -1025,6 +1033,14 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
             child: TextViewControls(
               zoom: _zoom,
               onZoom: (zoom) => _mover.currentState?.zoomTo(zoom),
+              notes: _notes,
+              onNotes: (on) {
+                // Pending edits saved first: Notes shows what's saved.
+                _saveSoon?.cancel();
+                _save();
+                FocusScope.of(context).unfocus();
+                setState(() => _notes = on);
+              },
               dragging: _dragging,
               onDragging: (on) {
                 // Moving, not typing: the keyboard goes.
@@ -1190,15 +1206,25 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
     child: Icon(filled ? Icons.view_agenda : Icons.view_agenda_outlined),
   );
 
+  /// The split Columns shows: the text shown (Notes' or the tab) split in
+  /// half; null with Columns off, or nowhere to split.
+  ({int leftEnd, int rightStart})? _shownSplit() => _columns
+      ? splitInHalf(_notes ? tabNotes(_text.text).text : _text.text)
+      : null;
+
   /// Columns: the text split in half ([splitInHalf]), the first half
   /// on the left and the second on the right, scrolling down together;
   /// each column's long lines scroll sideways on their own. The red notes
   /// stay red. To read, not edit (the text can still be selected).
   Widget _twoColumns(BuildContext context) {
-    final text = _text.text;
-    final split = splitInHalf(text);
+    final notes = _notes ? tabNotes(_text.text) : null;
+    final text = notes?.text ?? _text.text;
+    final split = _columns ? splitInHalf(text) : null;
     final scheme = Theme.of(context).colorScheme;
-    final ranges = doubtRanges(text, _text.doubts);
+    final ranges = [
+      for (final (start, end) in doubtRanges(_text.text, _text.doubts))
+        notes == null ? (start, end) : (notes.map(start), notes.map(end)),
+    ];
     final doubtful = TextStyle(
       color: scheme.error,
       backgroundColor: scheme.errorContainer,

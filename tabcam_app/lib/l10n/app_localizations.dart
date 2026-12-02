@@ -2002,6 +2002,18 @@ abstract class AppLocalizations {
   /// **'Stop moving the tab'**
   String get textViewDragOn;
 
+  /// Text view: tooltip of Notes, off
+  ///
+  /// In en, this message translates to:
+  /// **'Notes: show each fret\'s note, from the string\'s tuning'**
+  String get textViewNotesTip;
+
+  /// Text view: tooltip of Notes, on
+  ///
+  /// In en, this message translates to:
+  /// **'Notes: back to the frets'**
+  String get textViewNotesOn;
+
   /// Text view: tooltip of the zoom's percentage between Zoom in and Zoom out (shown once zoomed); tapped, the text goes back to 100%
   ///
   /// In en, this message translates to:

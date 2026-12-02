@@ -1229,6 +1229,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get textViewDragOn => 'Parar de mover a tablatura';
 
   @override
+  String get textViewNotesTip =>
+      'Notas: mostrar a nota de cada casa, pela afinação da corda';
+
+  @override
+  String get textViewNotesOn => 'Notas: voltar às casas';
+
+  @override
   String get textViewZoomReset => 'Voltar ao tamanho normal';
 
   @override
