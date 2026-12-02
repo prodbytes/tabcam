@@ -5475,3 +5475,20 @@ spec.
    `play_along_sidebar.dart` (`playheadTime`, `_BackingFrame`); tested in
    `backing_section_test.dart` (the format; shown and following a seek).
    See [Cam](cam.md).
+
+## 2026-12-02
+
+1. **"Let capture start with a search, same as dictionary search,
+   starting from same as scan and other add options, add search
+   there."** The Capture tab's Add has a **Search** card, first: it
+   opens the dictionary's search on a screen of its own (the same field
+   and results, the same search as the sidebar, without its title row),
+   where each YouTube video's and Cifra Club song's + ("New capture with
+   this") closes it and makes a new capture of that link, as Link does,
+   named by the result (a Cifra Club page imported beside it as a PDF).
+   The dictionary's `LinkAdder` names its + (`addTooltip`), and
+   `DictionarySidebar` can leave out its title row (`header`). In
+   `capture_search.dart` and `home_screen.dart`; tested in
+   `capture_search_test.dart` and `widget_test.dart` (Add's order). See
+   [navigation](navigation.md#capture) and
+   [dictionary](dictionary.md#adding-a-result).
