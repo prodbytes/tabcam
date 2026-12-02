@@ -5,7 +5,7 @@ templates.
 
 | Template | Stack | Holds |
 |---|---|---|
-| [site.yaml](site.yaml) | `tabcam-web` | https://tabs.cam, also at its old name, tabcam.nu01.com, which redirects ([DNS](#dns)): the ACM certificate for both (DNS-validated in each name's zone), a private S3 bucket, a CloudFront distribution (with `CdnKeyGroupId`, also users' folders at `/us-east-1:*` for signed URLs only, [caching](../specs/cdn.md)), and the Route 53 A/AAAA aliases (uptime: the `nu01-monitor` stack, in the nu01 repository, polls `/app/version.json`) |
+| [site.yaml](site.yaml) | `tabcam-web` | https://tabs.cam, also at its old name, tabcam.nu01.com, which redirects ([DNS](#dns)): the ACM certificate for both (DNS-validated in each name's zone), a private S3 bucket, a CloudFront distribution (with `CdnKeyGroupId`, also users' folders at `/us-east-1:*` for signed URLs only, [caching](../specs/cdn.md)), and tabs.cam's Route 53 A/AAAA aliases (the old name's are nu01-dns's CNAMEs; uptime: the `nu01-monitor` stack, in the nu01 repository, polls `/app/version.json`) |
 | [user-data.yaml](user-data.yaml) | `tabcam-user-data` | The bucket of signed-in users' events, `nu01-user-events-<account>` (private, SSE-S3, TLS only, object events to EventBridge, S3 Intelligent-Tiering for everything, versioned: old versions kept 30 days; CORS for the web app's origins; read by the sites' distributions named in `CdnDistributionArns`, and no others). Not `tabcam-*`, so the deploy roles can't reach it. Shared by production and the RC |
 | [identity.yaml](identity.yaml) | `tabcam-identity` | The Cognito identity pool `tabcam` (Google sign-in through the `accounts.google.com` OpenID Connect provider it makes, for the web, iOS and local web clients, and with `AppleClientId` Sign in with Apple, for the bundle ID; no guests, enhanced flow) and its authenticated role: get, put and delete in `<bucket>/<identity ID>/*`, and list that prefix. Shared by production and the RC |
 | [identity.yaml](identity.yaml) | `tabcam-identity-local` | The same for local web builds: the pool `tabcam-local`, trusting the "local - web" client through the same provider, and its own authenticated role on the same bucket |
@@ -70,16 +70,19 @@ ns-1900.awsdns-45.co.uk, ns-544.awsdns-04.net, ns-1061.awsdns-04.org).
 Both stages' records live in it: `tabs.cam`, `rc.tabs.cam`, and their
 ACM validation names.
 
-The old name, `tabcam.nu01.com`, keeps its zone, `Z01245733BIHST1A417HE`
-(`TABCAM_OLD_HOSTED_ZONE_ID`), delegated from the `nu01.com` zone by an
-NS record (TTL 3600), like `rbacr` and `uplink`: `tabcam.nu01.com`,
-`rc.tabcam.nu01.com` and their validation names, on the same
-distributions, which redirect them.
+The old name, `tabcam.nu01.com`, lives in the `nu01.com` zone,
+`Z04838091YTBIM6PNI1XK` (`TABCAM_OLD_HOSTED_ZONE_ID`), since its own zone
+was merged into it (2026-11-08) and deleted (2026-12-02).
+prodbytes/nu01's `nu01-dns` stack holds `tabcam.nu01.com` and
+`rc.tabcam.nu01.com`, as CNAMEs to `tabs.cam` and `rc.tabs.cam`, whose
+distributions answer to the old names too and redirect them; it holds
+`local.tabcam.nu01.com` and the email records as well. The site stacks
+only put their certificates' validation names for the old names there.
 
 ## One-time setup
 
-0. Create the zone and its delegation (done 2026-11-15; the old name's
-   on 2026-10-10, delegated from `nu01.com`):
+0. Create the zone (done 2026-11-15; the old name's records are
+   prodbytes/nu01's):
 
    ```bash
    aws route53 create-hosted-zone --name tabs.cam --caller-reference "tabs-cam-$(date -u +%s)"
@@ -104,7 +107,7 @@ distributions, which redirect them.
    The production role trusts only tokens for `*GA` tags of
    `prodbytes/tabcam`. Its permissions cover the tabs.cam stacks:
    CloudFormation, S3, CloudFront, ACM, records under `tabs.cam` and
-   `tabcam.nu01.com` in their zones, and, until the next GA deploy has deleted them, the site's
+   `tabcam.nu01.com` (in tabs.cam's and nu01.com's zones), and, until the next GA deploy has deleted them, the site's
    old health check (Route 53 health checks, `tabcam-*` alarms and SNS
    topics, the `LanguageExtensions` transform); remove those statements
    then.
@@ -116,7 +119,7 @@ distributions, which redirect them.
    gh variable set TABCAM_AWS_DEPLOY_ROLE_ARN --body "<DeployRoleArn>"
    gh variable set TABCAM_AWS_DEPLOY_RC_ROLE_ARN --body "<RcDeployRoleArn>"
    gh variable set TABCAM_HOSTED_ZONE_ID --body Z0433171ZYGSBVI5JP5S
-   gh variable set TABCAM_OLD_HOSTED_ZONE_ID --body Z01245733BIHST1A417HE
+   gh variable set TABCAM_OLD_HOSTED_ZONE_ID --body Z04838091YTBIM6PNI1XK
    ```
 
 3. Sign-in and cloud sync (once; again when the templates change). An

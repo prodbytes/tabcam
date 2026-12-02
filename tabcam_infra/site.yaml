@@ -28,7 +28,11 @@ Parameters:
   OldHostedZoneId:
     Type: String
     Default: ''
-    Description: OldDomainName's public zone (TABCAM_OLD_HOSTED_ZONE_ID)
+    Description: >
+      The public zone OldDomainName's certificate validation goes in: the
+      nu01.com zone (TABCAM_OLD_HOSTED_ZONE_ID). Its A/AAAA records aren't
+      this stack's: prodbytes/nu01's nu01-dns stack holds them, as CNAMEs
+      to DomainName.
   ShareApiDomain:
     Type: String
     Default: ''
@@ -66,6 +70,7 @@ Conditions:
   HasCdn: !Not [!Equals [!Ref CdnKeyGroupId, '']]
   IsRedirect: !Not [!Equals [!Ref RedirectTo, '']]
   HasOld: !Not [!Equals [!Ref OldDomainName, '']]
+  NoOld: !Equals [!Ref OldDomainName, '']
   Redirects: !Or [!Condition IsRedirect, !Condition HasOld]
 
 Resources:
@@ -432,14 +437,17 @@ Resources:
               ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03 # Managed-SecurityHeadersPolicy
             - !Ref AWS::NoValue
 
-  # With an old name, these two are its records (kept as they were when
-  # the site moved, so it never stops answering), and DomainName's are
-  # the two after them.
+  # DomainName's records: these two without an old name (a redirect
+  # site), the two after them with one. The old name's own records
+  # aren't the stack's: nu01-dns holds them in nu01.com, as a CNAME to
+  # DomainName, so a recreated distribution doesn't strand them (these
+  # two were its aliases, in a tabcam.nu01.com zone deleted 2026-12-02).
   DnsRecordA:
     Type: AWS::Route53::RecordSet
+    Condition: NoOld
     Properties:
-      HostedZoneId: !If [HasOld, !Ref OldHostedZoneId, !Ref HostedZoneId]
-      Name: !If [HasOld, !Ref OldDomainName, !Ref DomainName]
+      HostedZoneId: !Ref HostedZoneId
+      Name: !Ref DomainName
       Type: A
       AliasTarget:
         DNSName: !GetAtt Distribution.DomainName
@@ -448,9 +456,10 @@ Resources:
 
   DnsRecordAAAA:
     Type: AWS::Route53::RecordSet
+    Condition: NoOld
     Properties:
-      HostedZoneId: !If [HasOld, !Ref OldHostedZoneId, !Ref HostedZoneId]
-      Name: !If [HasOld, !Ref OldDomainName, !Ref DomainName]
+      HostedZoneId: !Ref HostedZoneId
+      Name: !Ref DomainName
       Type: AAAA
       AliasTarget:
         DNSName: !GetAtt Distribution.DomainName

@@ -5516,3 +5516,26 @@ spec.
    `capture_search_test.dart` and `widget_test.dart` (Add's order). See
    [navigation](navigation.md#capture) and
    [dictionary](dictionary.md#adding-a-result).
+
+## 2026-12-02
+
+1. **"Do it all"**: make the old name's records survive a recreated
+   distribution. rc.tabcam.nu01.com had stopped resolving: the RC site
+   stack was recreated on 2026-12-01 with a new distribution, but the
+   record people reach, in the `nu01.com` zone (prodbytes/nu01's
+   `nu01-dns`, since that repository merged tabcam.nu01.com's zone into
+   nu01.com on 2026-11-08), still aliased the deleted one; the site stacks
+   wrote theirs into the old `tabcam.nu01.com` zone, which nothing
+   delegated to any more. So every Deploy RC failed its old-name check
+   although rc.tabs.cam served the release. Fixed by hand first, then:
+   `nu01-dns` makes tabcam.nu01.com and rc.tabcam.nu01.com CNAMEs to
+   tabs.cam and rc.tabs.cam (prodbytes/nu01 #26); the site stacks no
+   longer write the old name's records and validate its certificate in
+   nu01.com (`TABCAM_OLD_HOSTED_ZONE_ID` and `tabcam-github-deploy`'s
+   `OldHostedZoneId` now name `Z04838091YTBIM6PNI1XK`), which replaces
+   each stage's certificate once; and the `tabcam.nu01.com` zone
+   (`Z01245733BIHST1A417HE`, $0.50 a month) is deleted. In `site.yaml`
+   (`NoOld`, `DnsRecordA`/`AAAA`), docs in `tabcam_infra/README.md`,
+   `github-deploy.yaml` and `scripts/deploy.sh`. See
+   [deploy](deploy.md).
+
