@@ -25,8 +25,8 @@
 #                the Route 53 zone of tabs.cam (default: the repo's
 #                .env, from the private repo)
 #   TABCAM_OLD_HOSTED_ZONE_ID
-#                the Route 53 zone of tabcam.nu01.com, the old name
-#                (default: the repo's .env)
+#                the Route 53 zone the old name (tabcam.nu01.com) is
+#                validated in: nu01.com's (default: the repo's .env)
 #   TABCAM_GOOGLE_WEB_CLIENT_ID, TABCAM_COGNITO_IDENTITY_POOL_ID,
 #   TABCAM_USER_DATA_BUCKET, TABCAM_SHARE_API_URL
 #                sign-in, cloud sync and sharing, compiled into the build

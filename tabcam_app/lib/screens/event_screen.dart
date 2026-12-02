@@ -589,6 +589,9 @@ class _EventScreenState extends State<EventScreen>
     });
   }
 
+  @override
+  String addTooltip(AppLocalizations l10n) => l10n.dictionaryAddLink;
+
   /// This capture: the dictionary's search doesn't offer to open it.
   @override
   String get captureId => widget.eventId;

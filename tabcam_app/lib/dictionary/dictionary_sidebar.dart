@@ -48,11 +48,15 @@ abstract interface class TabWriter {
 
 /// Where the dictionary's + beside a YouTube or Cifra Club result adds it
 /// as a link: the capture open on the event screen, while the user can
-/// change it ([DictionaryState.linker]).
+/// change it, or the Capture tab's search, which starts a new capture with
+/// it ([DictionaryState.linker]).
 abstract interface class LinkAdder {
   /// Adds [url] to the capture as a link named [title], and says so (or
   /// that the capture already has it).
   Future<void> addLink(Uri url, {String? title});
+
+  /// The +'s tooltip: what it does with the result.
+  String addTooltip(AppLocalizations l10n);
 }
 
 /// The capture open on the event screen, which keeps what the user pins
@@ -123,8 +127,9 @@ class DictionaryState extends ChangeNotifier {
   }
 
   /// Where a result's + adds its link: the capture on the newest event
-  /// screen that can take one (one opened over another's: the top one's).
-  /// Null elsewhere (Home, a capture read only), and the results have no +.
+  /// screen that can take one (one opened over another's: the top one's),
+  /// or the Capture tab's search, a new capture. Null elsewhere (Home, a
+  /// capture read only), and the results have no +.
   LinkAdder? get linker => _linkers.lastOrNull;
   final List<LinkAdder> _linkers = [];
 
@@ -416,6 +421,7 @@ class DictionarySidebar extends StatefulWidget {
     required this.onClose,
     this.onRotate,
     this.below = false,
+    this.header = true,
   });
 
   /// The capture's title, its first pill with nothing typed; null with
@@ -430,6 +436,11 @@ class DictionarySidebar extends StatefulWidget {
 
   /// Whether it's the panel under the screen.
   final bool below;
+
+  /// Whether it has its title row (the book, "Dictionary", its buttons):
+  /// not as a screen of its own, under that screen's app bar (the Capture
+  /// tab's search), where it's the field and what it finds.
+  final bool header;
 
   @override
   State<DictionarySidebar> createState() => _DictionarySidebarState();
@@ -686,23 +697,24 @@ class _DictionarySidebarState extends State<DictionarySidebar> {
               ),
             )
           else ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
-              child: Row(
-                children: [
-                  book,
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      l10n.dictionary,
-                      style: theme.textTheme.titleMedium,
-                      overflow: TextOverflow.ellipsis,
+            if (widget.header)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
+                child: Row(
+                  children: [
+                    book,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.dictionary,
+                        style: theme.textTheme.titleMedium,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                  ...buttons,
-                ],
+                    ...buttons,
+                  ],
+                ),
               ),
-            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
               child: field,
@@ -1867,8 +1879,9 @@ class _SongTile extends StatelessWidget {
 }
 
 /// A result's +, just before its open mark: adds [url] to the capture open
-/// ([DictionaryState.linker]) as a link named [title]. Nothing shows
-/// where there's no capture to add it to.
+/// (or, from the Capture tab's search, a new capture:
+/// [DictionaryState.linker]) as a link named [title]. Nothing shows where
+/// there's no capture to add it to.
 class _AddLinkButton extends StatelessWidget {
   const _AddLinkButton({super.key, required this.url, required this.title});
 
@@ -1884,7 +1897,7 @@ class _AddLinkButton extends StatelessWidget {
         final linker = state.linker;
         if (linker == null) return const SizedBox.shrink();
         return IconButton(
-          tooltip: context.l10n.dictionaryAddLink,
+          tooltip: linker.addTooltip(context.l10n),
           visualDensity: VisualDensity.compact,
           color: Theme.of(context).colorScheme.primary,
           icon: const Icon(Icons.add_circle_outline),

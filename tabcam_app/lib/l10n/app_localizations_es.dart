@@ -1031,6 +1031,12 @@ class AppLocalizationsEs extends AppLocalizations {
       'Una lección, una pista de acompañamiento, un video';
 
   @override
+  String get homeAddSearch => 'Buscar';
+
+  @override
+  String get homeAddSearchDetail => 'Videos, tabs y capturas de una canción';
+
+  @override
   String get homeNoSignIn =>
       'El inicio de sesión no está configurado en esta versión: tus eventos se quedan en este dispositivo.';
 
@@ -2085,6 +2091,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get dictionaryAddLink => 'Añadir a la captura';
+
+  @override
+  String get dictionaryNewCapture => 'Nueva captura con esto';
 
   @override
   String get dictionaryLinkAdded => 'Enlace añadido a la captura';
