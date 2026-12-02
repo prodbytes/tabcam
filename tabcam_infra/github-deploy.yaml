@@ -26,7 +26,7 @@ Parameters:
     Description: The site's zone, tabs.cam's, where its records and certificate validation live (TABCAM_HOSTED_ZONE_ID in the private .env)
   OldHostedZoneId:
     Type: AWS::Route53::HostedZone::Id
-    Description: The site's old name's zone, tabcam.nu01.com's, which the site still answers at (TABCAM_OLD_HOSTED_ZONE_ID)
+    Description: The zone of the site's old name, tabcam.nu01.com, which the site still answers at: nu01.com's, where its certificate validation goes (TABCAM_OLD_HOSTED_ZONE_ID); the names stay limited to tabcam.nu01.com's
   CreateOidcProvider:
     Type: String
     AllowedValues: ['true', 'false']
