@@ -622,8 +622,38 @@ shared to read, the reader's own files (their
 too, after the capture's (their takes under **Takes**, above the
 capture's, theirs being the more recent), but not one published (the
 capture's copy is listed) (`PlayAlong.filesOf`). Each file's row ends
-in [Delete](#deleting-from-the-sidebar). The list
+in [Delete](#deleting-from-the-sidebar), and each of the capture's own
+takes has [Keep](#keeping-the-last-takes) and
+[Edit](#editing-a-take-from-the-sidebar) before it. The list
 scrolls, the frame stays.
+
+<a id="keeping-the-last-takes"></a>**Keeping the last takes**: Cam keeps
+the last **10** takes of a capture, and the user picks how many on the
+**Takes** heading, at its right ("Last 10" with a small arrow, or
+"All"; tooltip "How many takes to keep: as new ones are saved, the
+older ones go to Deleted; the ones you keep stay"): Keep the last 3, 5,
+10 or 20, or Keep them all. Kept on this device (the `takes` meta,
+`KeepTakes` in
+[`keep_takes.dart`](../tabcam_app/lib/capture/keep_takes.dart)), for
+every capture. Each time Cam saves a take, the capture's takes older
+than the last ones kept go to the capture's **Deleted**, as Delete
+sends them, files, passes and all ([Deleted and Purge](trash.md): they
+can be restored until purged), and Cam says so: "Take 14:32 added to
+the capture; the older takes went to Deleted" instead of "… added to
+the capture" (`Library.pruneTakes`). Picking a smaller number deletes
+nothing then: the next take saved does. The takes are counted by when
+each was made (its page's ID); one whose ID isn't a time is never
+pruned. **Keep** (a bookmark; tooltip "Keep Take 14:32: it won't go to
+Deleted with the older takes") on a take's row keeps that take: its
+bookmark filled, in the primary colour ("Take 14:32 kept: tap to let it
+go with the older takes"), it's never pruned and doesn't count among
+the last ones kept; tapped again, it counts again from the next take
+saved. The mark is the page's `kept` (kept when it's renamed, edited or
+copied, and synced with it). Keep and the menu show where Edit and
+Delete do on the capture's own takes (not a reader's on a capture
+shared to read, nor one opened by its link); Keep works while a take
+records too. In English, Spanish ("Últimas 10", "Guardar") and
+Portuguese ("Últimos 10", "Manter").
 <a id="the-sidebars-tabs"></a>**In Cam's view the sidebar has two tabs**
 at its top: **Play along** (♫: the frame and the list above) and
 **Download** (a tune icon: the video editor's [Download

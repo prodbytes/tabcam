@@ -5508,6 +5508,20 @@ spec.
    `mini_player_test.dart` (the sheet scrolled to its last row, `##`).
    See [tab recognition](tab-recognition.md#text-view).
 
+9. **"Keep last N takes / let user keep a take."** Cam keeps the last
+   10 takes of a capture; the sidebar's **Takes** heading picks how many
+   (3, 5, 10, 20 or all, kept on the device), and as Cam saves a take
+   the older ones go to the capture's Deleted (restorable until purged),
+   Cam's message saying so. Each take's row has **Keep** (a bookmark): a
+   kept take is never pruned and doesn't count. The user chose the
+   default (10, a setting) and where pruned takes go (Deleted). In
+   `keep_takes.dart` (`KeepTakes`), `Library.pruneTakes` and
+   `keepTake`, `EventPage.kept`, `play_along_sidebar.dart` (Keep, the
+   heading's menu) and `cam_session.dart`; `isTake` moved to
+   `library/takes.dart`. Tested in `play_along_test.dart` (the menu, Keep,
+   five takes kept to three and the kept one; `kept` through JSON) and
+   `meta_names_test.dart`. See [Cam](cam.md#keeping-the-last-takes).
+
 ## 2026-12-02
 
 1. **"Let capture start with a search, same as dictionary search,

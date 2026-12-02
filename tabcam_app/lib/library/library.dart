@@ -10,6 +10,7 @@ import '../processing/page_filter.dart';
 import 'capture_event.dart';
 import 'event_store.dart';
 import 'search.dart';
+import 'takes.dart';
 
 /// The user's events, kept in a [EventStore]; screens listen to it, and so
 /// does cloud sync ([localChanges]).
@@ -552,6 +553,7 @@ class Library extends ChangeNotifier {
         title: page.title,
         from: page.id,
         take: page.take,
+        kept: page.kept,
         takeLog: page.takeLog,
         extra: page.extra,
       );
@@ -871,6 +873,7 @@ class Library extends ChangeNotifier {
       extension: media.extension,
       title: page.title,
       take: page.take,
+      kept: page.kept,
       extra: page.extra,
     );
     await _store.putPageFile(event.id, replaced, media.file);
@@ -919,6 +922,51 @@ class Library extends ChangeNotifier {
       phrases: _songPhrasesKept(event, event.phrases, [page]),
     ),
   );
+
+  /// Keeps take [pageId] of event [eventId], or lets it go ([kept]):
+  /// a kept take is never pruned ([pruneTakes]). Null when the event is
+  /// gone.
+  Future<CaptureEvent?> keepTake(String eventId, String pageId, bool kept) =>
+      patch(
+        eventId,
+        (now) => now.copyWith(
+          pages: [
+            for (final p in now.pages)
+              p.id == pageId ? p.copyWith(kept: kept) : p,
+          ],
+        ),
+      );
+
+  /// Keeps the last [keep] of event [eventId]'s takes ([isTake]), by when
+  /// each was made ([timeOfId]), and deletes the older ones ([deletePage]:
+  /// to the event's trash, files, passes and all), but never a kept one
+  /// ([EventPage.kept]) nor one whose time isn't known; the kept ones
+  /// don't count among the [keep]. Returns the takes deleted (none when
+  /// [keep] is null, all of them kept, or the event is gone).
+  Future<List<EventPage>> pruneTakes(String eventId, int? keep) async {
+    if (keep == null) return const [];
+    final event = byId(eventId);
+    if (event == null || event.readOnly) return const [];
+    final takes = [
+      for (final p in event.pages)
+        if (isTake(p) && !p.kept && timeOfId(p.id) != null) p,
+    ]..sort((a, b) => timeOfId(b.id)!.compareTo(timeOfId(a.id)!));
+    final gone = takes.skip(keep).toList();
+    // A capture keeps at least one file (never here: the newer takes stay).
+    if (gone.isEmpty || gone.length >= event.pages.length) return const [];
+    final ids = {for (final p in gone) p.id};
+    await _save(
+      event.copyWith(
+        pages: [
+          for (final p in event.pages)
+            if (!ids.contains(p.id)) p,
+        ],
+        deletedPages: [...event.deletedPages, ...gone],
+        phrases: _songPhrasesKept(event, event.phrases, gone),
+      ),
+    );
+    return gone;
+  }
 
   /// Puts [page], deleted from event [eventId] ([deletePage]), back at the
   /// end of its pages. Null when the event is gone.

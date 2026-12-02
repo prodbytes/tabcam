@@ -756,6 +756,41 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String camSavedPruned(String name) {
+    return '$name added to the capture; the older takes went to Deleted';
+  }
+
+  @override
+  String camAlongKeep(String name) {
+    return 'Keep $name: it won\'t go to Deleted with the older takes';
+  }
+
+  @override
+  String camAlongKept(String name) {
+    return '$name kept: tap to let it go with the older takes';
+  }
+
+  @override
+  String get camAlongKeepMenu =>
+      'How many takes to keep: as new ones are saved, the older ones go to Deleted; the ones you keep stay';
+
+  @override
+  String camAlongKeepLast(int count) {
+    return 'Keep the last $count';
+  }
+
+  @override
+  String get camAlongKeepAll => 'Keep them all';
+
+  @override
+  String camAlongKeepLastShort(int count) {
+    return 'Last $count';
+  }
+
+  @override
+  String get camAlongKeepAllShort => 'All';
+
+  @override
   String camAlongEdit(String name) {
     return 'Edit $name';
   }

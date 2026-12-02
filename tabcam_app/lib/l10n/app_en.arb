@@ -1057,6 +1057,63 @@
       }
     }
   },
+  "camSavedPruned": "{name} added to the capture; the older takes went to Deleted",
+  "@camSavedPruned": {
+    "description": "Cam: a take was saved, and the takes older than the last ones kept went to Deleted",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "camAlongKeep": "Keep {name}: it won't go to Deleted with the older takes",
+  "@camAlongKeep": {
+    "description": "Play-along sidebar: tooltip of a take's Keep button, not kept yet",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "camAlongKept": "{name} kept: tap to let it go with the older takes",
+  "@camAlongKept": {
+    "description": "Play-along sidebar: tooltip of a take's Keep button, kept",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "camAlongKeepMenu": "How many takes to keep: as new ones are saved, the older ones go to Deleted; the ones you keep stay",
+  "@camAlongKeepMenu": {
+    "description": "Play-along sidebar: tooltip of the menu on the Takes heading"
+  },
+  "camAlongKeepLast": "Keep the last {count}",
+  "@camAlongKeepLast": {
+    "description": "Play-along sidebar: an item of the Takes heading's menu",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "camAlongKeepAll": "Keep them all",
+  "@camAlongKeepAll": {
+    "description": "Play-along sidebar: the Takes heading's menu item that keeps every take"
+  },
+  "camAlongKeepLastShort": "Last {count}",
+  "@camAlongKeepLastShort": {
+    "description": "Play-along sidebar: the Takes heading's menu button, the last takes kept",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "camAlongKeepAllShort": "All",
+  "@camAlongKeepAllShort": {
+    "description": "Play-along sidebar: the Takes heading's menu button, every take kept"
+  },
   "camAlongEdit": "Edit {name}",
   "@camAlongEdit": {
     "description": "Play-along sidebar: tooltip of the Edit button (scissors) on a take's row, before Delete; it opens the video editor on that take",
