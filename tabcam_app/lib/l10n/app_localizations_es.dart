@@ -299,6 +299,12 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se encontró tablatura en las páginas. Escanea más cerca y con la hoja más plana.';
 
   @override
+  String get eventWriteTab => 'Escríbela tú';
+
+  @override
+  String get eventCouldntSave => 'No se pudo guardar';
+
+  @override
   String get eventReadAgain => 'Leer de nuevo';
 
   @override

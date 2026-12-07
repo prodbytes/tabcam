@@ -7,6 +7,7 @@ import 'package:tabcam_app/library/library.dart';
 import 'package:tabcam_app/processing/page_filter.dart';
 import 'package:tabcam_app/screens/event_screen.dart';
 import 'package:tabcam_app/screens/file_screen.dart';
+import 'package:tabcam_app/screens/tab_editing.dart' show blankTab;
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import 'fakes.dart';
@@ -274,6 +275,47 @@ void main() {
     // No reader in this test: nothing will read it.
     expect(find.text('No text yet.'), findsOneWidget);
     expect(event().pages.single.kind, PageKind.image);
+  });
+
+  testWidgets('with no tab, Write it yourself starts one from scratch', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(textTool);
+    await frames(tester);
+    await tester.tap(find.byKey(const Key('text-write')));
+    await frames(tester);
+    // A blank phrase in standard tuning, saved as the user's own text.
+    expect(event().tabText, blankTab);
+    expect(event().tabTextAuto, isFalse);
+    expect(blankTab.split('\n').map((l) => l[0]).join(), 'eBGDAE');
+    expect(find.text('No text yet.'), findsNothing);
+    // The cursor waits on the first string, past its name.
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.focusNode!.hasFocus, isTrue);
+    expect(
+      field.controller!.selection,
+      const TextSelection.collapsed(offset: 2),
+    );
+    await tester.enterText(find.byType(TextField), 'e|--0--3--|');
+    await tester.pump(const Duration(seconds: 2));
+    await frames(tester);
+    expect(event().tabText, 'e|--0--3--|');
+  });
+
+  testWidgets('a capture shared to read has no Write it yourself', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.runAsync(
+      () => library.update(
+        event().copyWith(sharedBy: 'someone@example.com', readOnly: true),
+      ),
+    );
+    await tester.tap(textTool);
+    await frames(tester);
+    expect(find.text('No text yet.'), findsOneWidget);
+    expect(find.byKey(const Key('text-write')), findsNothing);
   });
 
   testWidgets('Add offers Document right after Scan pages', (tester) async {

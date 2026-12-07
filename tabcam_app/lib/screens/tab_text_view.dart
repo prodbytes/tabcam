@@ -65,6 +65,7 @@ class TabTextView extends StatefulWidget {
     this.showFix = fixEnabled,
     this.sample,
     this.actions,
+    this.writing = false,
   });
 
   /// `TABCAM_FIX=true`: the build shows Fix. Off by default while its
@@ -106,6 +107,10 @@ class TabTextView extends StatefulWidget {
   /// text has the editing tools alone. Null (the locked preview, tests):
   /// they're on that line, on its right.
   final TabTextActions? actions;
+
+  /// The user just chose to write the tab from scratch: the field takes
+  /// the focus, the cursor on the first string, past its name.
+  final bool writing;
 
   @override
   State<TabTextView> createState() => _TabTextViewState();
@@ -235,6 +240,14 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
     final event = widget.library.byId(widget.eventId);
     if (widget.sample == null && event != null && !event.readOnly) {
       DictionaryState.instance.attach(this);
+    }
+    if (widget.writing) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final name = _text.text.indexOf('|');
+        _text.selection = TextSelection.collapsed(offset: name + 1);
+        _focus.requestFocus();
+      });
     }
   }
 

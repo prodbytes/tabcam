@@ -298,6 +298,12 @@ class AppLocalizationsPt extends AppLocalizations {
       'Nenhuma tablatura encontrada nas páginas. Digitalize mais perto e com a folha mais plana.';
 
   @override
+  String get eventWriteTab => 'Escreva você mesmo';
+
+  @override
+  String get eventCouldntSave => 'Não foi possível salvar';
+
+  @override
   String get eventReadAgain => 'Ler de novo';
 
   @override

@@ -5574,3 +5574,17 @@ spec.
    `tab_notes_test.dart` and `text_zoom_test.dart`. See
    [tab recognition](tab-recognition.md#notes).
 
+## 2026-12-07
+
+1. **"When there is no tab / scan fail, let user add in the text editor
+   from scratch."** The Text view's message when there's no tab (none
+   found, a failed read, nothing to read, or not read) has **Write it
+   yourself**: the capture's text becomes one blank six-string phrase in
+   standard tuning, saved as the user's own, and the Text view opens on
+   it with the cursor on the first string. Not while a read is on its
+   way, nor on a capture shared to read. A blank text (only spaces and
+   line breaks) now counts as no text, so a read fills it. In
+   `event_screen.dart`, `tab_text_view.dart` (`writing`),
+   `tab_editing.dart` (`blankTab`) and `auto_reader.dart`; tested in
+   `event_view_test.dart` and `auto_reader_test.dart`. See
+   [tab recognition](tab-recognition.md#writing-the-tab-from-scratch).

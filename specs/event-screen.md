@@ -188,7 +188,8 @@ plays along.
     tab; **greyed out** without one (no tab found, not read, the text
     deleted or blank, reading failed or not possible here). Greyed out,
     it still opens the Text view, which says why and offers Read again
-    or Sign in. A tap opens the Text view; tapped on the Text view, it
+    or Sign in, and
+    [Write it yourself](tab-recognition.md#writing-the-tab-from-scratch). A tap opens the Text view; tapped on the Text view, it
     does nothing more: reading the tab again is the Text view's
     **Rescan**. **Locked** (no Premium): a lock on the icon, tooltip
     "Text: tabs.cam Premium"; it opens the view as a preview (the

@@ -37,6 +37,7 @@ import 'rename_dialog.dart';
 import 'share_sheet.dart';
 import 'place.dart';
 import 'sign_in_gate.dart';
+import 'tab_editing.dart' show blankTab;
 import 'tab_notation.dart';
 import 'tab_text_view.dart';
 import 'video_edit_screen.dart';
@@ -821,6 +822,24 @@ class _EventScreenState extends State<EventScreen>
   /// Whether the Text view shows, in place of the pages.
   bool _text = false;
 
+  /// The user chose to write the tab from scratch: the Text view opens
+  /// with the cursor in its blank phrase.
+  bool _writing = false;
+
+  /// Write it yourself: the event's text becomes a blank phrase to write
+  /// the tab in (unless a text came meanwhile).
+  Future<void> _writeTab(CaptureEvent event) {
+    return _run(context.l10n.eventCouldntSave, () async {
+      setState(() => _writing = true);
+      await _library.patch(
+        event.id,
+        (now) => now.tabText?.trim().isNotEmpty ?? false
+            ? now
+            : now.copyWith(tabText: blankTab, tabTextAuto: false),
+      );
+    });
+  }
+
   /// Rescan is reading the pages: the Text view spins, its text kept.
   bool get _rescanning => _unfollow != null;
 
@@ -952,6 +971,7 @@ class _EventScreenState extends State<EventScreen>
             : null,
         rescanning: _rescanning,
         rescanStarted: _rescanStarted,
+        writing: _writing,
         onUpgrade: switch ((widget.sync, widget.ocr)) {
           (final sync?, final ocr?) => () => showAccountSheet(
             context,
@@ -995,6 +1015,11 @@ class _EventScreenState extends State<EventScreen>
       null when reader == null => (l10n.eventNoTextYet, null),
       null => (l10n.eventNotReadYet, (l10n.eventRead, again)),
     };
+    // No tab to wait for: the user may write it here, from scratch.
+    final write =
+        !event.readOnly &&
+        state != ReadState.reading &&
+        state != ReadState.inCloud;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -1009,6 +1034,15 @@ class _EventScreenState extends State<EventScreen>
             if (action case (final label, final onPressed)) ...[
               const SizedBox(height: 16),
               FilledButton.tonal(onPressed: onPressed, child: Text(label)),
+            ],
+            if (write) ...[
+              const SizedBox(height: 8),
+              TextButton.icon(
+                key: const Key('text-write'),
+                onPressed: () => _writeTab(event),
+                icon: const Icon(Icons.edit_outlined),
+                label: Text(l10n.eventWriteTab),
+              ),
             ],
           ],
         ),
