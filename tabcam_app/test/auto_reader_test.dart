@@ -172,6 +172,20 @@ void main() {
     expect(r.stateOf(event.id), isNull);
   });
 
+  test('a text the user emptied is no text: a read fills it', () async {
+    final r = reader();
+    await settle();
+    final event = await library.create([page()]);
+    await settle();
+    await library.update(
+      library.byId(event.id)!.copyWith(tabText: ' \n', tabTextAuto: false),
+    );
+    r.readSoon(event.id, again: true);
+    await settle();
+    expect(library.byId(event.id)!.tabText, riff(1));
+    expect(library.byId(event.id)!.tabTextAuto, isTrue);
+  });
+
   test('a text marked correct is never replaced', () async {
     final r = reader(text: (_) => riff(reads.length));
     await settle();

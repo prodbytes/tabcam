@@ -35,7 +35,7 @@ changed (that device reads them), nor the events there were at launch.
   failure, keeps the text as it was.
 - **A text the user edited is never replaced** otherwise, nor one marked
   correct, not even by Read again or Rescan (the reader and the cloud's
-  collection both keep it: `AutoReader._write`, `CloudOcr`). A read fills an empty text tab, or replaces one
+  collection both keep it: `AutoReader._write`, `CloudOcr`). A read fills an empty text tab (or a blank one: only spaces and line breaks), or replaces one
   an earlier read left (`tabTextAuto`, synced: set by a read on the
   device or in the cloud, cleared by an edit).
 - **Signed out** (in a build with sign-in): it waits, and reads when the
@@ -65,6 +65,21 @@ tabs needs you signed in.", with **Sign in**; "Reading tabs needs the
 Android or iOS app, or tabs.cam Premium."; "Nothing to read: add a scan or
 a photo."; or, for an event never read (from before), "Not read yet."
 with **Read**. Its log lines start with `TabCam: read tab:`.
+
+### Writing the tab from scratch
+
+When there's no tab and none is on its way (none found, the read
+failed, nothing to read, reading not possible here, signed out, or not
+read yet; not while "Reading the tab…" or "Transcribing in the cloud"),
+the message has **Write it yourself** (a pencil, below Read again or
+Sign in). It saves the capture's text as one blank phrase in standard
+tuning, its six strings named, `e|` to `E|`, 24 dashes each between
+bars, as the user's own text (`tabTextAuto` false: no later read
+replaces it, though Rescan still can), and opens the Text view on it,
+the cursor on the first string past its name, ready to type
+(`blankTab` in `tab_editing.dart`, `TabTextView.writing`). A capture
+shared to read has no Write it yourself, and neither has the locked
+preview a user without Premium sees in its place (`premiumLocked`).
 
 ## On the device
 

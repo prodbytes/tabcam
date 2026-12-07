@@ -377,7 +377,8 @@ class AutoReader extends ChangeNotifier {
     // As it is now: the user may have edited the text meanwhile.
     final current = library.byId(id);
     if (current == null) return null;
-    if (current.tabText != null &&
+    // A blank text is no text: a read fills it.
+    if (_hasText(current) &&
         (current.tabTextCorrect || (!replace && !current.tabTextAuto))) {
       _log('event $id: kept the text (edited, or marked correct)');
       return null;

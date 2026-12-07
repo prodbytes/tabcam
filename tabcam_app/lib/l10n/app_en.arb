@@ -369,6 +369,14 @@
   "@eventNoTab": {
     "description": "Event Text view: no tab found"
   },
+  "eventWriteTab": "Write it yourself",
+  "@eventWriteTab": {
+    "description": "Event Text view, when there's no tab (none found, the read failed, nothing to read): button that starts the text with a blank phrase to write the tab in"
+  },
+  "eventCouldntSave": "Couldn't save",
+  "@eventCouldntSave": {
+    "description": "Event: Write it yourself couldn't save the blank text"
+  },
   "eventReadAgain": "Read again",
   "@eventReadAgain": {
     "description": "Event Text view: button to read again"

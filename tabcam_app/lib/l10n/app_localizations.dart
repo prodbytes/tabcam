@@ -532,6 +532,18 @@ abstract class AppLocalizations {
   /// **'No tab found in the pages. Try rescanning closer and flatter.'**
   String get eventNoTab;
 
+  /// Event Text view, when there's no tab (none found, the read failed, nothing to read): button that starts the text with a blank phrase to write the tab in
+  ///
+  /// In en, this message translates to:
+  /// **'Write it yourself'**
+  String get eventWriteTab;
+
+  /// Event: Write it yourself couldn't save the blank text
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save'**
+  String get eventCouldntSave;
+
   /// Event Text view: button to read again
   ///
   /// In en, this message translates to:

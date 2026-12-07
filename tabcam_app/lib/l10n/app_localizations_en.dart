@@ -280,6 +280,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'No tab found in the pages. Try rescanning closer and flatter.';
 
   @override
+  String get eventWriteTab => 'Write it yourself';
+
+  @override
+  String get eventCouldntSave => 'Couldn\'t save';
+
+  @override
   String get eventReadAgain => 'Read again';
 
   @override

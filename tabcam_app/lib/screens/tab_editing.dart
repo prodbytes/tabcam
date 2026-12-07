@@ -10,6 +10,12 @@ import '../recognition/file_dividers.dart';
 /// on a fret, ++ and −− moving a note across strings, and auto-correct's
 /// corrections.
 
+/// The text a tab written from scratch starts with: one phrase in
+/// standard tuning, its strings named and empty.
+final String blankTab = [
+  for (final name in ['e', 'B', 'G', 'D', 'A', 'E']) '$name|${'-' * 24}|',
+].join('\n');
+
 /// A string line: dashes are what's between its notes. Never a file's
 /// divider ([isFileDivider]), whatever dashes its name has.
 bool isTabLine(String line) =>

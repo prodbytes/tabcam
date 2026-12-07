@@ -71,6 +71,8 @@
   "eventReadingTab": "Leyendo la tablatura…",
   "eventInCloud": "Transcribiendo en la nube: de 1 a 3 minutos por página. El texto aparecerá aquí cuando termine, aunque salgas.",
   "eventNoTab": "No se encontró tablatura en las páginas. Escanea más cerca y con la hoja más plana.",
+  "eventWriteTab": "Escríbela tú",
+  "eventCouldntSave": "No se pudo guardar",
   "eventReadAgain": "Leer de nuevo",
   "eventRescanTitle": "¿Reescanear las páginas?",
   "eventRescanBody": "Cada foto y PDF se lee de nuevo. Si se encuentra una tablatura, reemplaza el texto actual, aunque lo hayas editado; si no, el texto se conserva.",
