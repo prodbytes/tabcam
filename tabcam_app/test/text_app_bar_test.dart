@@ -65,6 +65,18 @@ void main() {
     expect(_inAppBar(find.byKey(const Key('dictionary'))), findsOneWidget);
     expect(find.byKey(const Key('event-more')), findsNothing);
 
+    // Notes and the zoom aren't: they're on the line above the text,
+    // beside the editing tools, after the last.
+    final newPhrase = tester.getRect(find.byKey(const Key('text-new-phrase')));
+    var left = newPhrase.right;
+    for (final key in ['text-notes', 'text-zoom-out', 'text-zoom-in']) {
+      expect(_inAppBar(find.byKey(Key(key))), findsNothing, reason: key);
+      final button = tester.getRect(find.byKey(Key(key)));
+      expect(button.left, greaterThan(left), reason: key);
+      expect(button.top, closeTo(newPhrase.top, 0.5), reason: key);
+      left = button.right;
+    }
+
     // Right of the title.
     expect(
       tester.getTopLeft(_inAppBar(find.text('Copy'))).dx,
@@ -116,6 +128,17 @@ void main() {
     expect(newPhrase.width, closeTo(40, 0.5));
     expect(newPhrase.right, lessThanOrEqualTo(390 - 16 + 0.5));
     expect(newPhrase.top, greaterThan(plus.top));
+    // Notes and the zoom, 40 wide as the tools, after the last, together
+    // on a line of their own where the tools' leave them no room; on
+    // screen.
+    final notes = tester.getRect(find.byKey(const Key('text-notes')));
+    final zoomIn = tester.getRect(find.byKey(const Key('text-zoom-in')));
+    expect(zoomIn.width, closeTo(40, 0.5));
+    expect(notes.top, greaterThan(newPhrase.top));
+    expect(notes.left, closeTo(16, 0.5));
+    expect(zoomIn.top, closeTo(notes.top, 0.5));
+    expect(zoomIn.right, lessThanOrEqualTo(390 - 16 + 0.5));
+    expect(_inAppBar(find.byKey(const Key('text-notes'))), findsNothing);
 
     // Verified, as an icon, toggles.
     await tester.tap(find.byKey(const Key('text-verified')));
