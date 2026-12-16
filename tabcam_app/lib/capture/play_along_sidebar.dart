@@ -1999,15 +1999,31 @@ class _SectionMark extends StatelessWidget {
   /// track, a little see-through.
   static const alpha = 0.75;
 
+  /// How much darker the part played is than its theme colour (mixed
+  /// toward black), so the playhead stands out from the section.
+  static const darken = 0.2;
+
+  /// How much lighter the section is than its theme colour (mixed toward
+  /// white), so it reads apart from the part played.
+  static const lighten = 0.3;
+
   /// The part played's colour on the progress bar: the theme's primary
-  /// colour, or its red (error) while a take records.
+  /// colour, or its red (error) while a take records, a little darker
+  /// ([darken]).
   static Color played(ColorScheme scheme, {required bool recording}) =>
-      (recording ? scheme.error : scheme.primary).withValues(alpha: alpha);
+      Color.lerp(
+        recording ? scheme.error : scheme.primary,
+        Colors.black,
+        darken,
+      )!.withValues(alpha: alpha);
 
   /// The section's colour, the band's and the range's: the theme's
-  /// secondary colour.
-  static Color band(ColorScheme scheme) =>
-      scheme.secondary.withValues(alpha: alpha);
+  /// secondary colour, a little lighter ([lighten]).
+  static Color band(ColorScheme scheme) => Color.lerp(
+    scheme.secondary,
+    Colors.white,
+    lighten,
+  )!.withValues(alpha: alpha);
 
   /// The progress bar's padding above and below its line: the band is as
   /// high as the line.
