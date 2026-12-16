@@ -5588,3 +5588,16 @@ spec.
    `tab_editing.dart` (`blankTab`) and `auto_reader.dart`; tested in
    `event_view_test.dart` and `auto_reader_test.dart`. See
    [tab recognition](tab-recognition.md#writing-the-tab-from-scratch).
+
+## 2026-12-16
+
+1. **"In the player, show the current playhead a little darker and the
+   repeat section a little lighter."** In the play-along player's
+   progress bar, the part played (up to the playhead; the primary colour,
+   or red while a take records) is mixed 20% toward black, and the
+   repeat section (the band over the bar and the range's line under it,
+   in the secondary colour) is mixed 30% toward white, both still at 75%
+   opacity, so the two read apart where they overlap. In
+   `play_along_sidebar.dart` (`_SectionMark.played`, `band`, `darken`,
+   `lighten`); tested in `backing_section_test.dart`. See
+   [cam](cam.md).

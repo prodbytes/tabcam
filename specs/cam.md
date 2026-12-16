@@ -927,7 +927,8 @@ view).
   screen's height (on a short screen the video shrinks first, so the
   list under it keeps at least two rows): a video (or a link's page, 16:9) above a progress bar
   to scrub (the part played in the theme's **primary colour**, and in
-  its **red** while a take records; marked where its [phrase passes](#phrase-passes) are, with
+  its **red** while a take records, both a little darker, mixed 20%
+  toward black, so the playhead stands out from the section; marked where its [phrase passes](#phrase-passes) are, with
   the button that clears them at the line's right end), the
   [count-in](#count-in) at the start of the progress bar's line; a recording only that line; under them its icon and
   name in small type, and at the name's right where it plays now
@@ -952,6 +953,7 @@ view).
   where it plays now) and, once set, **✕** (play all of it again). While
   **Repeat** is on, and while either end of the range is dragged, the
   section shows over the progress bar too: a band in the secondary colour
+  (a little lighter, mixed 30% toward white, as the range's line is)
   from its start to its end, as high as the bar's line, over the part
   played and under the phrase marks, following a drag (the two
   bars aren't as wide, so the range alone doesn't show where the section
