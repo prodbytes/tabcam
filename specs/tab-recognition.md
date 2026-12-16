@@ -307,7 +307,7 @@ same font.
 
 The event screen's Text view ([lib/screens/tab_text_view.dart](../tabcam_app/lib/screens/tab_text_view.dart)):
 the read tab, unwrapped (long lines scroll sideways; the text is at
-least the view's width, and at most 1600 px times the [zoom](#zoom-and-drag-to-move)
+least the view's width, and at most 1600 px times the [zoom](#zoom)
 or the view's, if wider), in a
 text editor to fix what OCR got wrong. Edits are saved a second after the
 last one, and on leaving, and make the text the user's (no read replaces
@@ -332,13 +332,19 @@ editor: not in Columns, which is for reading, nor in Fix's review
 ([lib/screens/tab_text_view.dart](../tabcam_app/lib/screens/tab_text_view.dart),
 `_ColumnRuler`).
 
-<a id="zoom-and-drag-to-move"></a>**Zoom and Drag to move**, as a PDF's
-view has them ([file screen](event-screen.md#file-screen)): over the
-text's bottom right, one over the other, round tonal buttons
-([lib/screens/text_zoom.dart](../tabcam_app/lib/screens/text_zoom.dart)),
-in the editor and in Columns alike (not in Fix's review):
+<a id="zoom"></a>**Notes and the zoom**: round tonal buttons on the
+line of buttons above the text, right after the editing tools, side by
+side as one group (on a phone, where the tools' last line leaves no
+room, on a line of their own; in a view squeezed beside a sidebar,
+folded one under another); alone on that line while the text is to
+read (Columns or Notes on), and not in Fix's review
+([lib/screens/text_zoom.dart](../tabcam_app/lib/screens/text_zoom.dart),
+`TextViewControls`). Not in the app bar, which has no room left for
+them beside the title. Without the app bar's buttons (the locked
+preview) they're on the line's right, before Columns. The line takes at
+most half the view's height, and scrolls past it:
 
-- <a id="notes"></a>**Notes** (a note, at the top), a toggle, filled
+- <a id="notes"></a>**Notes** (a note, first), a toggle, filled
   while on ("Notes: show each fret's note, from the string's tuning" /
   "Notes: back to the frets"): the tab shows each fret number replaced
   by the note it sounds, in sharps (`C`, `C#` … `B`), to read, as
@@ -357,16 +363,10 @@ in the editor and in Columns alike (not in Fix's review):
   notes stay red, on their names. With Columns on too, Notes' text is
   what's split. Not kept: the view opens with it off
   ([`tabNotes`](../tabcam_app/lib/screens/tab_notes.dart)).
-- **Drag to move** (a hand), a toggle, filled while on ("Move the tab by
-  dragging it" / "Stop moving the tab"). On, a layer over the text takes
-  the pointer: a drag, a mouse's as well as a finger's, moves the text
-  any way (down, and sideways in the column the drag began on, within
-  the text's ends; the cursor a grabbing hand), instead of editing or
-  selecting it, and the wheel still scrolls. Turning it on puts the
-  keyboard away. Off, as before: a drag edits or selects the text.
-- **Zoom in** (+) and **Zoom out** (−): the text's size, 15 px usually,
-  times 50%, 75%, 100%, 125%, 150%, 200%, 250% or 300%, one step each,
-  each off at its end. Zoomed, the zoom shows between them (`125%`);
+- **Zoom out** (−) and **Zoom in** (+), in that order: the text's size,
+  15 px usually, times 50%, 75%, 100%, 125%, 150%, 200%, 250% or 300%,
+  one step each, each off at its end. The zoom shows between them,
+  `100%` too, so the buttons keep their places as it changes; zoomed,
   tapped ("Back to the usual size"), it's 100% again. A button's zoom
   keeps the top left of what shows where it is, as a text editor's zoom
   does, so the line being read stays in view from its start.
@@ -379,7 +379,9 @@ in the editor and in Columns alike (not in Fix's review):
 The zoom is the text's size, not a picture of it: the editor still
 edits, the cursor and the red notes stay where they are in the text, and
 the widest lines don't wrap (the editor's 1600 px grow with it). None
-is kept: the view opens at 100%, Drag to move and Notes off.
+is kept: the view opens at 100%, Notes off. There's no Drag to move
+(removed 2026-12-16): a drag edits or selects the text, the wheel and
+scroll bars move it.
 
 **Doubtful notes in red**: the notes the [cloud](cloud-ocr.md#doubtful-notes)
 read with little confidence, likely wrong, are in red, bold, on a light

@@ -53,21 +53,20 @@ class TextZoomScrollPhysics extends ScrollPhysics {
       !_zoomKey() && super.shouldAcceptUserOffset(position);
 }
 
-/// Over the Text view's bottom right, one over the other as a PDF's
-/// zoom buttons: **Notes** (a note; a toggle, filled while on: the tab's
-/// notes named where their frets were), **Drag to move** (a hand; a
-/// toggle, filled while on),
-/// **Zoom in** (+), the zoom (a percentage, once it isn't the usual size;
-/// tapped, back to it) and **Zoom out** (−).
+/// The Text view's view controls, round tonal buttons on the line of
+/// buttons above its text, right after the editing tools:
+/// **Notes** (a note; a toggle, filled while on: the tab's notes named
+/// where their frets were), then **Zoom out** (−), the zoom (a
+/// percentage, always there so the buttons don't move; tapped, back to
+/// the usual size) and **Zoom in** (+).
 class TextViewControls extends StatelessWidget {
   const TextViewControls({
     super.key,
     required this.zoom,
     required this.onZoom,
-    required this.dragging,
-    required this.onDragging,
     this.notes = false,
     this.onNotes,
+    this.gap = 8,
   });
 
   /// Notes is on; [onNotes] turns it on or off (null: no Notes button).
@@ -79,99 +78,72 @@ class TextViewControls extends StatelessWidget {
   /// A button asks for this zoom.
   final ValueChanged<double> onZoom;
 
-  /// Drag to move is on.
-  final bool dragging;
-  final ValueChanged<bool> onDragging;
+  /// The space between the buttons: the editing tools'.
+  final double gap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    const compact = VisualDensity(horizontal: -2, vertical: -2);
-    final drag = dragging
-        ? IconButton.filled(
-            key: const Key('text-drag'),
-            tooltip: l10n.textViewDragOn,
-            visualDensity: compact,
-            icon: const Icon(Icons.pan_tool),
-            onPressed: () => onDragging(false),
-          )
-        : IconButton.filledTonal(
-            key: const Key('text-drag'),
-            tooltip: l10n.textViewDragTip,
-            visualDensity: compact,
-            icon: const Icon(Icons.pan_tool_outlined),
-            onPressed: () => onDragging(true),
-          );
     final usual = (zoom - 1).abs() < 0.001;
     final onNotes = this.onNotes;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+    // A wrap, as the tools: in a narrow line (as the view opens beside
+    // a sidebar) the buttons go one under another, not past its end.
+    return Wrap(
+      spacing: gap,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (onNotes != null) ...[
+        if (onNotes != null)
           Semantics(
             toggled: notes,
             child: notes
                 ? IconButton.filled(
                     key: const Key('text-notes'),
                     tooltip: l10n.textViewNotesOn,
-                    visualDensity: compact,
                     icon: const Icon(Icons.music_note),
                     onPressed: () => onNotes(false),
                   )
                 : IconButton.filledTonal(
                     key: const Key('text-notes'),
                     tooltip: l10n.textViewNotesTip,
-                    visualDensity: compact,
                     icon: const Icon(Icons.music_note_outlined),
                     onPressed: () => onNotes(true),
                   ),
           ),
-          const SizedBox(height: 4),
-        ],
-        Semantics(toggled: dragging, child: drag),
-        const SizedBox(height: 4),
         IconButton.filledTonal(
-          key: const Key('text-zoom-in'),
-          tooltip: l10n.pdfZoomIn,
-          visualDensity: compact,
-          icon: const Icon(Icons.zoom_in),
-          onPressed: zoom < textZooms.last
-              ? () => onZoom(nextTextZoom(zoom, 1))
+          key: const Key('text-zoom-out'),
+          tooltip: l10n.pdfZoomOut,
+          icon: const Icon(Icons.zoom_out),
+          onPressed: zoom > textZooms.first
+              ? () => onZoom(nextTextZoom(zoom, -1))
               : null,
         ),
-        if (!usual) ...[
-          const SizedBox(height: 4),
-          Tooltip(
-            message: l10n.textViewZoomReset,
-            child: Material(
-              color: Theme.of(context).colorScheme.secondaryContainer,
-              shape: const StadiumBorder(),
-              child: InkWell(
-                key: const Key('text-zoom'),
-                customBorder: const StadiumBorder(),
-                onTap: () => onZoom(1),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  child: Text(
-                    '${(zoom * 100).round()}%',
-                    style: Theme.of(context).textTheme.labelSmall,
-                  ),
+        // Always shown, so the buttons keep their places as it changes.
+        Tooltip(
+          message: usual ? '' : l10n.textViewZoomReset,
+          child: Material(
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            shape: const StadiumBorder(),
+            child: InkWell(
+              key: const Key('text-zoom'),
+              customBorder: const StadiumBorder(),
+              onTap: usual ? null : () => onZoom(1),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: Text(
+                  '${(zoom * 100).round()}%',
+                  style: Theme.of(context).textTheme.labelSmall,
                 ),
               ),
             ),
           ),
-        ],
-        const SizedBox(height: 4),
+        ),
         IconButton.filledTonal(
-          key: const Key('text-zoom-out'),
-          tooltip: l10n.pdfZoomOut,
-          visualDensity: compact,
-          icon: const Icon(Icons.zoom_out),
-          onPressed: zoom > textZooms.first
-              ? () => onZoom(nextTextZoom(zoom, -1))
+          key: const Key('text-zoom-in'),
+          tooltip: l10n.pdfZoomIn,
+          icon: const Icon(Icons.zoom_in),
+          onPressed: zoom < textZooms.last
+              ? () => onZoom(nextTextZoom(zoom, 1))
               : null,
         ),
       ],
@@ -179,26 +151,20 @@ class TextViewControls extends StatelessWidget {
   }
 }
 
-/// The Text view's text, zoomed and moved:
+/// The Text view's text, zoomed: two fingers pinched, a trackpad's
+/// pinch, or Ctrl / ⌘ + the wheel zoom it, about where they are.
 ///
-/// - While [dragging], a layer over it takes the pointer: a drag (a
-///   mouse's too) moves the text any way, scrolling [down] and the
-///   sideways scroll under where the drag began ([across]), instead of
-///   editing or selecting it; the wheel scrolls as it would.
-/// - Always: two fingers pinched, a trackpad's pinch, or Ctrl / ⌘ + the
-///   wheel zoom it, about where they are.
-///
-/// [across] are the sideways scrolls side by side, each as wide as the
-/// rest (one, or two columns). A zoom keeps what's at its focus where it
-/// is on screen ([zoomTo]): a pinch's or the wheel's, where they are; the
-/// buttons', the top left of what shows, as a text editor's zoom does, so
-/// the line being read stays in view from its start.
+/// [down] is its scroll down; [across] are the sideways scrolls side by
+/// side, each as wide as the rest (one, or two columns). A zoom keeps
+/// what's at its focus where it is on screen ([zoomTo]): a pinch's or the
+/// wheel's, where they are; the buttons', the top left of what shows, as
+/// a text editor's zoom does, so the line being read stays in view from
+/// its start.
 class TextMover extends StatefulWidget {
   const TextMover({
     super.key,
     required this.zoom,
     required this.onZoom,
-    required this.dragging,
     required this.down,
     required this.across,
     required this.child,
@@ -206,7 +172,6 @@ class TextMover extends StatefulWidget {
 
   final double zoom;
   final ValueChanged<double> onZoom;
-  final bool dragging;
   final ScrollController down;
   final List<ScrollController> across;
   final Widget child;
@@ -216,10 +181,6 @@ class TextMover extends StatefulWidget {
 }
 
 class TextMoverState extends State<TextMover> {
-  /// The sideways scroll the drag under way moves.
-  ScrollController? _dragged;
-  bool _grabbing = false;
-
   /// The fingers on the text, for a pinch: where each is.
   final _fingers = <int, Offset>{};
 
@@ -266,21 +227,6 @@ class TextMoverState extends State<TextMover> {
     });
   }
 
-  /// Scrolls [c] by [by] pixels, within its ends.
-  static void _scrollBy(ScrollController? c, double by) {
-    if (c == null || !c.hasClients || by == 0) return;
-    final p = c.position;
-    c.jumpTo((c.offset + by).clamp(p.minScrollExtent, p.maxScrollExtent));
-  }
-
-  ScrollController? _acrossAt(Offset at) {
-    final across = widget.across;
-    if (across.isEmpty) return null;
-    final width = (context.size?.width ?? 0) / across.length;
-    if (width <= 0) return across.first;
-    return across[(at.dx ~/ width).clamp(0, across.length - 1)];
-  }
-
   void _signal(PointerSignalEvent event) {
     final resolver = GestureBinding.instance.pointerSignalResolver;
     if (event is PointerScaleEvent) {
@@ -293,18 +239,6 @@ class TextMoverState extends State<TextMover> {
       resolver.register(event, (e) {
         final dy = (e as PointerScrollEvent).scrollDelta.dy;
         zoomTo(widget.zoom * pow(2, -dy / 400), e.localPosition);
-      });
-    } else if (event is PointerScrollEvent && widget.dragging) {
-      // The layer over the text has the wheel: it scrolls as it would.
-      resolver.register(event, (e) {
-        final scroll = e as PointerScrollEvent;
-        var delta = scroll.scrollDelta;
-        if (HardwareKeyboard.instance.isShiftPressed &&
-            scroll.kind == PointerDeviceKind.mouse) {
-          delta = Offset(delta.dy, delta.dx);
-        }
-        _scrollBy(widget.down, delta.dy);
-        _scrollBy(_acrossAt(scroll.localPosition), delta.dx);
       });
     }
   }
@@ -342,35 +276,7 @@ class TextMoverState extends State<TextMover> {
       onPointerMove: _move,
       onPointerUp: _up,
       onPointerCancel: _up,
-      child: Stack(
-        children: [
-          Positioned.fill(child: widget.child),
-          if (widget.dragging)
-            Positioned.fill(
-              child: MouseRegion(
-                cursor: _grabbing
-                    ? SystemMouseCursors.grabbing
-                    : SystemMouseCursors.grab,
-                child: GestureDetector(
-                  key: const Key('text-drag-layer'),
-                  behavior: HitTestBehavior.opaque,
-                  onPanStart: (d) => setState(() {
-                    _grabbing = true;
-                    _dragged = _acrossAt(d.localPosition);
-                  }),
-                  onPanUpdate: (d) {
-                    // A pinch zooms; it doesn't move the text too.
-                    if (_pinchFrom != null) return;
-                    _scrollBy(widget.down, -d.delta.dy);
-                    _scrollBy(_dragged, -d.delta.dx);
-                  },
-                  onPanEnd: (_) => setState(() => _grabbing = false),
-                  onPanCancel: () => setState(() => _grabbing = false),
-                ),
-              ),
-            ),
-        ],
-      ),
+      child: widget.child,
     );
   }
 }

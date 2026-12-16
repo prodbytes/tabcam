@@ -1272,12 +1272,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get textViewColumnsOn => 'Columnas: volver a una columna, para editar';
 
   @override
-  String get textViewDragTip => 'Mover la tablatura arrastrándola';
-
-  @override
-  String get textViewDragOn => 'Dejar de mover la tablatura';
-
-  @override
   String get textViewNotesTip =>
       'Notas: mostrar la nota de cada traste, según la afinación de la cuerda';
 
