@@ -5588,3 +5588,14 @@ spec.
    `tab_editing.dart` (`blankTab`) and `auto_reader.dart`; tested in
    `event_view_test.dart` and `auto_reader_test.dart`. See
    [tab recognition](tab-recognition.md#writing-the-tab-from-scratch).
+
+## 2026-12-16
+
+1. **"No need for a time slider, just + and − to set speed and click on
+   it to reset, in the same line as title and time."** The play-along
+   player's speed moved from its own line under the section to the end
+   of the line with the file's name and where it plays now: **−**, the
+   speed (`0.75×`; a tap on it goes back to 1×) and **+**, each a 5 %
+   step from 0.25× to 1.5×. The speed slider and the **Normal speed**
+   (↺) button are gone. In `play_along_sidebar.dart` (`_SpeedBar`);
+   tested in `backing_speed_test.dart`. See [cam](cam.md#the-speed-buttons).

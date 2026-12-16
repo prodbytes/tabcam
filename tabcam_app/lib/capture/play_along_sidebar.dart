@@ -992,13 +992,12 @@ String playheadTime(Duration d) {
 /// The backing track's frame, compact, at the top of the sidebar and as
 /// wide: the video or link playing (a recording shows its progress only),
 /// its name and, for anything playing in the app, where it plays now
-/// ([playheadTime]), « (10 seconds back), play / pause, stop, »
-/// (10 forward) and repeat (on by default); for a recording or video of the capture's own,
-/// the section that repeats ([_SectionBar]; while repeat is on, and while
-/// its range is dragged, the section shows over the progress bar too,
-/// [_SectionMark]), and for
-/// anything playing in the app, its speed ([_SpeedBar]). Nothing while
-/// there's none.
+/// ([playheadTime]) and its speed ([_SpeedBar]) on the same line,
+/// « (10 seconds back), play / pause, stop, » (10 forward) and repeat (on
+/// by default); for a recording or video of the capture's own, the
+/// section that repeats ([_SectionBar]; while repeat is on, and while its
+/// range is dragged, the section shows over the progress bar too,
+/// [_SectionMark]). Nothing while there's none.
 class _BackingFrame extends StatefulWidget {
   const _BackingFrame({
     required this.eventId,
@@ -1197,42 +1196,61 @@ class _BackingFrameState extends State<_BackingFrame> {
                     () => _sectionDrag = dragging ? track.page?.id : null,
                   ),
                 ),
-              if (media != null && track.error == null)
-                _SpeedBar(track: track, onSpeed: onSpeed),
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-                child: Row(
-                  children: [
-                    Icon(_icon(page), color: Colors.white70, size: 16),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        event == null ? '' : fileLabel(l10n, event, page),
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                    // Where it plays now, beside its name, as it plays.
-                    if (media != null && track.error == null)
-                      ValueListenableBuilder<VideoPlayerValue>(
-                        valueListenable: media,
-                        builder: (context, value, _) => Padding(
-                          padding: const EdgeInsets.only(left: 6),
-                          child: Text(
-                            playheadTime(value.position),
-                            key: const Key('cam-along-playhead'),
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
+                child: LayoutBuilder(
+                  builder: (context, box) => Row(
+                    children: [
+                      Icon(_icon(page), color: Colors.white70, size: 16),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          event == null ? '' : fileLabel(l10n, event, page),
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
                           ),
                         ),
                       ),
-                  ],
+                      // Where it plays now, beside its name, as it plays,
+                      // and its speed after it; shrunk to fit a sidebar
+                      // dragged narrow (the name gives way first).
+                      if (media != null && track.error == null)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            // All but the icon and its gap (16 + 6).
+                            maxWidth: box.maxWidth - 22,
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ValueListenableBuilder<VideoPlayerValue>(
+                                  valueListenable: media,
+                                  builder: (context, value, _) => Padding(
+                                    padding: const EdgeInsets.only(left: 6),
+                                    child: Text(
+                                      playheadTime(value.position),
+                                      key: const Key('cam-along-playhead'),
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 12,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                _SpeedBar(track: track, onSpeed: onSpeed),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
               SizedBox(
@@ -2147,10 +2165,11 @@ class _SectionBar extends StatelessWidget {
   }
 }
 
-/// How fast a recording or video plays, under the section: a slider from
-/// a quarter of its speed to one and a half times it, in steps of 5 %,
-/// and the speed (`0.75×`, in the primary colour once changed; a tap on
-/// it, or on the speed icon before the slider, goes back to 1×).
+/// How fast a recording or video plays, at the end of the line with its
+/// name and where it plays now: − and + (a step of 5 % each, from a
+/// quarter of its speed to one and a half times it) either side of the
+/// speed (`0.75×`, in the primary colour once changed; a tap on it goes
+/// back to 1×).
 class _SpeedBar extends StatelessWidget {
   const _SpeedBar({required this.track, required this.onSpeed});
 
@@ -2175,12 +2194,11 @@ class _SpeedBar extends StatelessWidget {
     final speed = track.speed;
     final normal = (speed - 1).abs() < step / 2;
     final primary = Theme.of(context).colorScheme.primary;
-    final divisions = ((BackingTrack.maxSpeed - BackingTrack.minSpeed) / step)
-        .round();
     return Padding(
       key: const Key('cam-along-speed'),
       padding: const EdgeInsets.only(left: 4),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           _button(
             key: const Key('cam-along-speed-slower'),
@@ -2190,31 +2208,24 @@ class _SpeedBar extends StatelessWidget {
                 ? () => onSpeed(_rounded(speed - step))
                 : null,
           ),
-          Expanded(
-            child: SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                trackHeight: 2,
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-                overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-                activeTrackColor: normal ? Colors.white24 : primary,
-                inactiveTrackColor: Colors.white12,
-                thumbColor: normal ? Colors.white70 : primary,
-                // No value bubble: the speed shows beside the slider.
-                showValueIndicator: ShowValueIndicator.never,
-              ),
-              child: SizedBox(
-                height: 28,
-                child: Slider(
-                  key: const Key('cam-along-speed-slider'),
-                  min: BackingTrack.minSpeed,
-                  max: BackingTrack.maxSpeed,
-                  divisions: divisions,
-                  value: speed.clamp(
-                    BackingTrack.minSpeed,
-                    BackingTrack.maxSpeed,
+          Tooltip(
+            message: l10n.camAlongSpeedNormal,
+            child: InkWell(
+              key: const Key('cam-along-speed-label'),
+              onTap: normal ? null : () => onSpeed(1),
+              child: Semantics(
+                value: label(speed),
+                child: SizedBox(
+                  width: 38,
+                  child: Text(
+                    label(speed),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: normal ? Colors.white54 : primary,
+                      fontSize: 12,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
-                  semanticFormatterCallback: label,
-                  onChanged: onSpeed,
                 ),
               ),
             ),
@@ -2227,59 +2238,32 @@ class _SpeedBar extends StatelessWidget {
                 ? () => onSpeed(_rounded(speed + step))
                 : null,
           ),
-          Tooltip(
-            message: l10n.camAlongSpeedNormal,
-            child: InkWell(
-              key: const Key('cam-along-speed-label'),
-              onTap: normal ? null : () => onSpeed(1),
-              child: SizedBox(
-                width: 42,
-                child: Text(
-                  label(speed),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: normal ? Colors.white54 : primary,
-                    fontSize: 12,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          _button(
-            key: const Key('cam-along-speed-reset'),
-            tooltip: l10n.camAlongSpeedNormal,
-            icon: Icons.restart_alt,
-            color: normal ? Colors.white38 : primary,
-            onTap: normal ? null : () => onSpeed(1),
-          ),
         ],
       ),
     );
   }
 
-  /// To the step, so −/+ land on the slider's stops (0.75, not 0.7499).
+  /// To the step, so −/+ land on whole steps (0.75, not 0.7499).
   static double _rounded(double speed) => (speed / step).round() * step;
 
-  /// A small button of the row: −, + and reset; greyed out with no
-  /// [onTap] (at the slider's end, or at 1× already).
+  /// A small button of the speed: − or +; greyed out with no [onTap] (at
+  /// the slowest or the fastest).
   static Widget _button({
     required Key key,
     required String tooltip,
     required IconData icon,
     required VoidCallback? onTap,
-    Color color = Colors.white70,
   }) => Tooltip(
     message: tooltip,
     child: InkWell(
       key: key,
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         child: Icon(
           icon,
-          color: onTap == null ? Colors.white24 : color,
-          size: 18,
+          color: onTap == null ? Colors.white24 : Colors.white70,
+          size: 16,
         ),
       ),
     ),
