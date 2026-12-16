@@ -80,9 +80,9 @@ void main() {
     track.dispose();
   });
 
-  testWidgets('the sidebar shows the speed under the section: − and + '
-      'step it by 5 %, the slider sets it, and the speed or the reset '
-      'button goes back to 1×', (tester) async {
+  testWidgets('the sidebar shows the speed on the line with the name and '
+      'the time: − and + step it by 5 %, and a tap on the speed goes back '
+      'to 1×', (tester) async {
     final (track, event) = await loaded(tester);
     final calls = <double>[];
     await tester.pumpWidget(
@@ -119,35 +119,26 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('cam-along-speed')), findsOneWidget);
     expect(find.text('1×'), findsOneWidget);
-    // Under the section.
-    final section = tester.getBottomLeft(
-      find.byKey(const Key('cam-along-section')),
+    // On the line with the file's name and where it plays now, with no
+    // slider.
+    final speed = tester.getCenter(find.byKey(const Key('cam-along-speed')));
+    final playhead = tester.getCenter(
+      find.byKey(const Key('cam-along-playhead')),
     );
-    final speed = tester.getTopLeft(find.byKey(const Key('cam-along-speed')));
-    expect(speed.dy, greaterThanOrEqualTo(section.dy));
-
-    // Dragging the slider left slows it down.
-    final slider = find.byKey(const Key('cam-along-speed-slider'));
-    await tester.drag(slider, const Offset(-40, 0), warnIfMissed: false);
-    await tester.pump();
-    expect(calls, isNotEmpty);
-    expect(track.speed, lessThan(1));
-    expect(find.text('1×'), findsNothing);
+    expect(speed.dy, closeTo(playhead.dy, 1));
+    expect(speed.dx, greaterThan(playhead.dx));
+    expect(find.byKey(const Key('cam-along-speed-slider')), findsNothing);
+    expect(find.byKey(const Key('cam-along-speed-reset')), findsNothing);
 
     await tester.runAsync(() => track.setSpeed(0.75));
     await tester.pump();
     expect(find.text('0.75×'), findsOneWidget);
-
-    // A tap on the speed goes back to normal.
-    await tester.tap(find.byKey(const Key('cam-along-speed-label')));
+    await tester.runAsync(() => track.setSpeed(1));
     await tester.pump();
-    expect(calls.last, 1);
-    expect(find.text('1×'), findsOneWidget);
 
-    // − and + step it by 5 %, landing on the slider's stops.
+    // − and + step it by 5 %, landing on whole steps.
     final slower = find.byKey(const Key('cam-along-speed-slower'));
     final faster = find.byKey(const Key('cam-along-speed-faster'));
-    final reset = find.byKey(const Key('cam-along-speed-reset'));
     calls.clear();
     await tester.tap(slower);
     await tester.pump();
@@ -162,14 +153,14 @@ void main() {
     await tester.pump();
     expect(find.text('0.9×'), findsOneWidget);
 
-    // The reset button goes back to normal; at 1× it does nothing.
+    // A tap on the speed goes back to normal; at 1× it does nothing.
     calls.clear();
-    await tester.tap(reset);
+    await tester.tap(find.byKey(const Key('cam-along-speed-label')));
     await tester.pump();
     expect(calls, [1]);
     expect(find.text('1×'), findsOneWidget);
     calls.clear();
-    await tester.tap(reset);
+    await tester.tap(find.byKey(const Key('cam-along-speed-label')));
     await tester.pump();
     expect(calls, isEmpty);
 
