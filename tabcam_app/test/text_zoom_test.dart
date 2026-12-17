@@ -247,7 +247,9 @@ void main() {
   });
 
   testWidgets('Notes, over Drag to move: the tab to read, each fret its '
-      'note where it was; off, the editor again', (tester) async {
+      'note where it was; again, its interval; again, the editor', (
+    tester,
+  ) async {
     await _open(tester);
     final notes = find.byKey(const Key('text-notes'));
     expect(
@@ -277,8 +279,36 @@ void main() {
     expect(shown, contains('\nE|--E--G--|'));
     expect(
       tester.widget<IconButton>(notes).tooltip,
-      'Notes: back to the frets',
+      "Intervals: show each note's interval from its chord's root, in "
+      'Roman numerals',
     );
+
+    // Again: the intervals, each chord's from the note on its lowest
+    // string, in Roman numerals.
+    await tester.tap(notes);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byKey(const Key('text-notes-intervals')), findsOneWidget);
+    final intervals = tester
+        .widget<Text>(
+          find.descendant(
+            of: find.byKey(const Key('text-column-left')),
+            matching: find.byType(Text),
+          ),
+        )
+        .textSpan!
+        .toPlainText();
+    // All six open strings, then all at the third fret: E, then G, is I.
+    expect(intervals, startsWith('e|--I'));
+    expect(intervals, contains('\nB|--V'));
+    expect(intervals, contains('\nE|--I'));
+    expect(intervals, isNot(contains(RegExp(r'[0-9]'))));
+    expect(
+      tester.widget<IconButton>(notes).tooltip,
+      'Intervals: back to the frets',
+    );
+
+    // A third tap: the frets, to edit.
     await tester.tap(notes);
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);

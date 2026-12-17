@@ -1699,9 +1699,13 @@
   "@textViewNotesTip": {
     "description": "Text view: tooltip of Notes, off"
   },
-  "textViewNotesOn": "Notes: back to the frets",
+  "textViewNotesOn": "Intervals: show each note's interval from its chord's root, in Roman numerals",
   "@textViewNotesOn": {
-    "description": "Text view: tooltip of Notes, on"
+    "description": "Text view: tooltip of Notes while it shows the notes' names; a tap goes on to their intervals (I, bIII, V…) from each chord's root"
+  },
+  "textViewIntervalsOn": "Intervals: back to the frets",
+  "@textViewIntervalsOn": {
+    "description": "Text view: tooltip of Notes while it shows the notes' intervals; a tap goes back to the frets"
   },
   "textViewZoomReset": "Back to the usual size",
   "@textViewZoomReset": {

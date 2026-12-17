@@ -1251,7 +1251,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Notes: show each fret\'s note, from the string\'s tuning';
 
   @override
-  String get textViewNotesOn => 'Notes: back to the frets';
+  String get textViewNotesOn =>
+      'Intervals: show each note\'s interval from its chord\'s root, in Roman numerals';
+
+  @override
+  String get textViewIntervalsOn => 'Intervals: back to the frets';
 
   @override
   String get textViewZoomReset => 'Back to the usual size';

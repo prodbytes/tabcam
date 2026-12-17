@@ -169,12 +169,13 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
   /// read; turned off to edit.
   bool _columns = false;
 
-  /// Notes: the tab with its notes' names where their frets were
-  /// ([tabNotes]), to read, as Columns is (both can be on).
-  bool _notes = false;
+  /// Notes: the tab as its frets (to edit), or to read, as Columns is
+  /// (both can be on), with its notes' names where their frets were
+  /// ([tabNotes]) or their intervals ([tabIntervals]).
+  TabNotation _notation = TabNotation.frets;
 
   /// Columns or Notes is on: the text is shown to read, not edited.
-  bool get _reading => _columns || _notes;
+  bool get _reading => _columns || _notation != TabNotation.frets;
 
   /// The left column's share of the width, as the line between the
   /// columns was dragged ([SplitHandle]); half at first. Not kept.
@@ -1046,13 +1047,13 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
             child: TextViewControls(
               zoom: _zoom,
               onZoom: (zoom) => _mover.currentState?.zoomTo(zoom),
-              notes: _notes,
-              onNotes: (on) {
+              notation: _notation,
+              onNotation: (notation) {
                 // Pending edits saved first: Notes shows what's saved.
                 _saveSoon?.cancel();
                 _save();
                 FocusScope.of(context).unfocus();
-                setState(() => _notes = on);
+                setState(() => _notation = notation);
               },
               dragging: _dragging,
               onDragging: (on) {
@@ -1222,7 +1223,7 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
   /// The split Columns shows: the text shown (Notes' or the tab) split in
   /// half; null with Columns off, or nowhere to split.
   ({int leftEnd, int rightStart})? _shownSplit() => _columns
-      ? splitInHalf(_notes ? tabNotes(_text.text).text : _text.text)
+      ? splitInHalf(_notation.show(_text.text)?.text ?? _text.text)
       : null;
 
   /// Columns: the text split in half ([splitInHalf]), the first half
@@ -1230,7 +1231,7 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
   /// each column's long lines scroll sideways on their own. The red notes
   /// stay red. To read, not edit (the text can still be selected).
   Widget _twoColumns(BuildContext context) {
-    final notes = _notes ? tabNotes(_text.text) : null;
+    final notes = _notation.show(_text.text);
     final text = notes?.text ?? _text.text;
     final split = _columns ? splitInHalf(text) : null;
     final scheme = Theme.of(context).colorScheme;
