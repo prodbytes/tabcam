@@ -5609,3 +5609,26 @@ spec.
    step from 0.25× to 1.5×. The speed slider and the **Normal speed**
    (↺) button are gone. In `play_along_sidebar.dart` (`_SpeedBar`);
    tested in `backing_speed_test.dart`. See [cam](cam.md#the-speed-buttons).
+
+## 2026-12-17
+
+1. **"In the text view let the numbers / note names switch button have
+   one more state, intervals, that shows the intervals (in Roman
+   numerals so it doesn't mix with fretboard numbers)."** Asked what
+   the intervals count from: "the root note in the beginning of the
+   line, or standard tuning if needed; the chord one, not the tab one"
+   (in a chord, the note on its lowest string is I), spelled `I bII II
+   bIII III IV #IV V bVI VI bVII VII`. The Text view's **Notes** button
+   now cycles frets → notes → intervals → frets (`TabNotation`); the
+   intervals' button shows `IV`. A chord is a phrase's notes in the same
+   columns on two strings or more; a note alone counts from the last
+   chord's root (carried across phrases), or before any chord from the
+   first note. A name wider than its fret takes the dashes after it but
+   leaves one before the next note, and where there isn't room the
+   whole phrase grows by the same dashes on every line, so its columns
+   stay lined up (Notes' names too). In `tab_notes.dart`
+   (`tabIntervals`, `intervalName`, `TabNotation`), `text_zoom.dart`
+   and `tab_text_view.dart`, with the new tooltips in English, Spanish
+   and Portuguese; tested in `tab_notes_test.dart` and
+   `text_zoom_test.dart`. See
+   [tab recognition](tab-recognition.md#intervals).

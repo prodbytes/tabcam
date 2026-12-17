@@ -83,4 +83,129 @@ void main() {
       expect(notes.map(tab.length), notes.text.length);
     });
   });
+
+  group('tabIntervals', () {
+    test('a chord counts from its lowest string: B major, B is I', () {
+      const tab =
+          'e|--2--|\n'
+          'B|--4--|\n'
+          'G|--4--|\n'
+          'D|--4--|\n'
+          'A|--2--|\n'
+          'E|-----|';
+      expect(
+        tabIntervals(tab).text,
+        'e|--V--|\n'
+        'B|--III|\n'
+        'G|--I--|\n'
+        'D|--V--|\n'
+        'A|--I--|\n'
+        'E|-----|',
+      );
+    });
+
+    test('each chord its own root: C, then G', () {
+      const tab =
+          'e|-0-3-|\n'
+          'B|-1-0-|\n'
+          'G|-0-0-|\n'
+          'D|-2-0-|\n'
+          'A|-3-2-|\n'
+          'E|---3-|';
+      // III takes the dash after it but leaves one before the next note;
+      // the phrase grows by two on every line, so it stays lined up.
+      expect(
+        tabIntervals(tab).text,
+        'e|-III-I--|\n'
+        'B|-I---III|\n'
+        'G|-V---I--|\n'
+        'D|-III-V--|\n'
+        'A|-I---III|\n'
+        'E|-----I--|',
+      );
+    });
+
+    test('a note alone counts from the last chord\'s root, before any '
+        'chord from the first note; the phrase grows on all its lines', () {
+      const tab =
+          'e|--0-----|\n'
+          'B|--2--3--|\n'
+          'G|--2-----|\n'
+          'D|--2-----|\n'
+          'A|--0-----|\n'
+          'E|--------|';
+      // A major, then a D (IV) alone.
+      expect(
+        tabIntervals(tab).text,
+        'e|--V------|\n'
+        'B|--III-IV-|\n'
+        'G|--I------|\n'
+        'D|--V------|\n'
+        'A|--I------|\n'
+        'E|---------|',
+      );
+      // An A picked one string at a time: the first note is I.
+      const arpeggio =
+          'e|-----------|\n'
+          'B|-----------|\n'
+          'G|-----2-----|\n'
+          'D|---2---2---|\n'
+          'A|-0-------0-|\n'
+          'E|-----------|';
+      expect(
+        tabIntervals(arpeggio).text,
+        'e|-----------|\n'
+        'B|-----------|\n'
+        'G|-----I-----|\n'
+        'D|---V---V---|\n'
+        'A|-I-------I-|\n'
+        'E|-----------|',
+      );
+    });
+
+    test('the root carries on to the next phrase; the tuning by name', () {
+      const tab =
+          'D|--0--|\n'
+          'A|--0--|\n'
+          'D|--0--|\n'
+          '\n'
+          'D|--2--|';
+      // Drop-D power chord: D is I, A is V; then E alone, II.
+      expect(
+        tabIntervals(tab).text,
+        'D|--I--|\n'
+        'A|--V--|\n'
+        'D|--I--|\n'
+        '\n'
+        'D|--II-|',
+      );
+    });
+
+    test('all twelve, flat but for the tritone', () {
+      expect(
+        [for (var n = 0; n < 12; n++) intervalName(4, (4 + n) % 12)],
+        [
+          'I', 'bII', 'II', 'bIII', 'III', 'IV', '#IV', 'V', 'bVI', 'VI', //
+          'bVII', 'VII',
+        ],
+      );
+    });
+
+    test('map: an offset in the tab to the same note in the text', () {
+      const tab = 'e|-0-3-|\nB|-1-0-|\nG|-0-0-|\nD|-2-0-|\nA|-3-2-|\nE|---3-|';
+      final shown = tabIntervals(tab);
+      // The high E's 3 (G over the G chord's root): I.
+      expect(shown.text.substring(shown.map(5), shown.map(5) + 1), 'I');
+      expect(shown.map(tab.length), shown.text.length);
+    });
+  });
+
+  test('Notes goes from the frets to the notes, the intervals and back', () {
+    expect(TabNotation.frets.next, TabNotation.notes);
+    expect(TabNotation.notes.next, TabNotation.intervals);
+    expect(TabNotation.intervals.next, TabNotation.frets);
+    expect(TabNotation.frets.show('e|-0-|'), isNull);
+    expect(TabNotation.notes.show('e|-0-|')!.text, 'e|-E-|');
+    expect(TabNotation.intervals.show('e|-0-|')!.text, 'e|-I-|');
+  });
 }

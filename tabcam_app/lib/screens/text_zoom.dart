@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/language.dart';
+import 'tab_notes.dart';
 
 /// The Text view's zooms: its text's usual size times these. **Zoom in**
 /// and **Zoom out** go one step; a pinch, or Ctrl / ⌘ + the wheel, goes
@@ -54,8 +55,10 @@ class TextZoomScrollPhysics extends ScrollPhysics {
 }
 
 /// Over the Text view's bottom right, one over the other as a PDF's
-/// zoom buttons: **Notes** (a note; a toggle, filled while on: the tab's
-/// notes named where their frets were), **Drag to move** (a hand; a
+/// zoom buttons: **Notes** (a note; each tap goes on to the next
+/// [TabNotation]: the frets, the notes named where their frets were,
+/// filled, then their intervals in Roman numerals, filled and showing
+/// `IV`, and back to the frets), **Drag to move** (a hand; a
 /// toggle, filled while on),
 /// **Zoom in** (+), the zoom (a percentage, once it isn't the usual size;
 /// tapped, back to it) and **Zoom out** (−).
@@ -66,13 +69,14 @@ class TextViewControls extends StatelessWidget {
     required this.onZoom,
     required this.dragging,
     required this.onDragging,
-    this.notes = false,
-    this.onNotes,
+    this.notation = TabNotation.frets,
+    this.onNotation,
   });
 
-  /// Notes is on; [onNotes] turns it on or off (null: no Notes button).
-  final bool notes;
-  final ValueChanged<bool>? onNotes;
+  /// How the tab shows; [onNotation] asks for another (null: no Notes
+  /// button).
+  final TabNotation notation;
+  final ValueChanged<TabNotation>? onNotation;
 
   final double zoom;
 
@@ -103,28 +107,50 @@ class TextViewControls extends StatelessWidget {
             onPressed: () => onDragging(true),
           );
     final usual = (zoom - 1).abs() < 0.001;
-    final onNotes = this.onNotes;
+    final onNotation = this.onNotation;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (onNotes != null) ...[
+        if (onNotation != null) ...[
           Semantics(
-            toggled: notes,
-            child: notes
-                ? IconButton.filled(
-                    key: const Key('text-notes'),
-                    tooltip: l10n.textViewNotesOn,
-                    visualDensity: compact,
-                    icon: const Icon(Icons.music_note),
-                    onPressed: () => onNotes(false),
-                  )
-                : IconButton.filledTonal(
-                    key: const Key('text-notes'),
-                    tooltip: l10n.textViewNotesTip,
-                    visualDensity: compact,
-                    icon: const Icon(Icons.music_note_outlined),
-                    onPressed: () => onNotes(true),
+            toggled: notation != TabNotation.frets,
+            child: switch (notation) {
+              TabNotation.frets => IconButton.filledTonal(
+                key: const Key('text-notes'),
+                tooltip: l10n.textViewNotesTip,
+                visualDensity: compact,
+                icon: const Icon(Icons.music_note_outlined),
+                onPressed: () => onNotation(notation.next),
+              ),
+              TabNotation.notes => IconButton.filled(
+                key: const Key('text-notes'),
+                tooltip: l10n.textViewNotesOn,
+                visualDensity: compact,
+                icon: const Icon(Icons.music_note),
+                onPressed: () => onNotation(notation.next),
+              ),
+              TabNotation.intervals => IconButton.filled(
+                key: const Key('text-notes'),
+                tooltip: l10n.textViewIntervalsOn,
+                visualDensity: compact,
+                // An interval, in Roman numerals as the tab shows them.
+                icon: const SizedBox.square(
+                  dimension: 24,
+                  child: Center(
+                    child: Text(
+                      'IV',
+                      key: Key('text-notes-intervals'),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'serif',
+                      ),
+                    ),
                   ),
+                ),
+                onPressed: () => onNotation(notation.next),
+              ),
+            },
           ),
           const SizedBox(height: 4),
         ],
