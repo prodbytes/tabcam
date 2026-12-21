@@ -5641,9 +5641,9 @@ spec.
    video as edited without sound (`Made-up riff.mp4`), the video's own
    sound alone (`Made-up riff - Take.m4a`; "Video sound" on a video
    that isn't a take) and the song alone, placed as in the edit
-   (`Made-up riff - Song.m4a`; "Track"), each as long as the kept part
-   and as it is in the mix, so together from their starts they're the
-   video Download makes. A lane that isn't heard has no file, and the
+   (`Made-up riff - Song.m4a`; "Track"), each from the kept part's
+   start and as it is in the mix, so together from their starts they're
+   the video Download makes. A lane that isn't heard has no file, and the
    item is off when neither is; nothing is kept with the page. All made
    on the device with the renderers Download already uses (a sound
    plan with one lane: `RenderPlan.ownAlone`, `songAlone`), zipped

@@ -901,8 +901,11 @@ song, **Add a song**.
 
   Each sound is its lane as it is in the mix: its level through the
   master's, its channels, balance and instruments, and the fades. All
-  three are as long as the kept part, so laid together from their
-  starts they're the video Download makes. A lane that isn't heard (it
+  three start where the kept part does (a song that comes in later is
+  silent until then) and run to its end (on Android and iOS a sound
+  file ends where its sound does, as The sound only's), so laid
+  together from their starts they're the video Download makes. A lane
+  that isn't heard (it
   or the master muted, or at 0%; no song) has no file; with neither
   heard the item is off, as The sound only is. The files are in the
   formats made here (a `.webm` and `.wav`s where the browser makes

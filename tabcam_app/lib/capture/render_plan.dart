@@ -976,7 +976,7 @@ class RenderPlan {
   /// This plan with the video's own sound alone in it, the song lane left
   /// out: one of the files of Download's zip of the edit's parts, as
   /// [songAlone] is. Each is as it is in the mix (its level, channels,
-  /// balance, instruments and the fades), as long as the kept part, so
+  /// balance, instruments and the fades), from the kept part's start, so
   /// the two played together from their starts are the edit's sound.
   RenderPlan get ownAlone => _lanes(own, null);
 

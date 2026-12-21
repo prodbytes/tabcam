@@ -2764,9 +2764,9 @@ class _StudioViewState extends State<StudioView> {
   /// and its fades included), named as the video is in the list, and each
   /// lane that's heard as a sound file ([RenderPlan.ownAlone],
   /// [RenderPlan.songAlone]), its lane's name after the video's ("… -
-  /// Take", "… - Song"). Each is as long as the kept part and as it is in
-  /// the mix, so the three put together from their starts are the video
-  /// Download makes. Nothing is kept with the page.
+  /// Take", "… - Song"). Each starts where the kept part does and is as it
+  /// is in the mix, so the three put together from their starts are the
+  /// video Download makes. Nothing is kept with the page.
   Future<void> _downloadParts() => _making((job) async {
     final l10n = job.l10n;
     final sound = _plan(RenderKind.sound, input: job.input);
