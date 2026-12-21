@@ -2129,6 +2129,14 @@
   "@pdfZoomOut": {
     "description": "A PDF's view (file screen, Cam's PDF pane) and the Text view: the button that makes the page (or the text) smaller."
   },
+  "pdfTwoPagesTip": "Two pages: show this PDF again beside itself",
+  "@pdfTwoPagesTip": {
+    "description": "A PDF's view: tooltip of the Two pages button (two columns, over the zoom buttons) while off: it shows the same PDF in a second viewer beside the first, so two of its pages can be read at once"
+  },
+  "pdfTwoPagesOn": "Two pages: back to one",
+  "@pdfTwoPagesOn": {
+    "description": "A PDF's view: tooltip of the Two pages button while on: it goes back to one viewer"
+  },
   "homePrivacyPolicy": "Privacy policy",
   "@homePrivacyPolicy": {
     "description": "Profile, About: opens the privacy policy"

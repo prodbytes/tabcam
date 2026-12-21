@@ -2650,6 +2650,18 @@ abstract class AppLocalizations {
   /// **'Zoom out'**
   String get pdfZoomOut;
 
+  /// A PDF's view: tooltip of the Two pages button (two columns, over the zoom buttons) while off: it shows the same PDF in a second viewer beside the first, so two of its pages can be read at once
+  ///
+  /// In en, this message translates to:
+  /// **'Two pages: show this PDF again beside itself'**
+  String get pdfTwoPagesTip;
+
+  /// A PDF's view: tooltip of the Two pages button while on: it goes back to one viewer
+  ///
+  /// In en, this message translates to:
+  /// **'Two pages: back to one'**
+  String get pdfTwoPagesOn;
+
   /// Profile, About: opens the privacy policy
   ///
   /// In en, this message translates to:
