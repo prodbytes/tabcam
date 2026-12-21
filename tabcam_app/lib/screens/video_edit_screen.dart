@@ -2770,10 +2770,11 @@ class _StudioViewState extends State<StudioView> {
   Future<void> _downloadParts() => _making((job) async {
     final l10n = job.l10n;
     final sound = _plan(RenderKind.sound, input: job.input);
-    // The video is most of the work (in the browser, as long as it takes
-    // to play); a sound alone is mixed in a moment.
+    // The sounds are made first, mixed in a moment, while Download's tap
+    // still lets a browser that plays the mix to record it start; then
+    // the video, most of the work (in the browser, as long as it takes to
+    // play).
     final parts = [
-      (_plan(RenderKind.silent, input: job.input), null, 8),
       if (sound.ownHeard)
         (
           sound.ownAlone,
@@ -2786,6 +2787,7 @@ class _StudioViewState extends State<StudioView> {
           _take ? l10n.videoEditLaneSong : l10n.videoEditLaneTrack,
           1,
         ),
+      (_plan(RenderKind.silent, input: job.input), null, 8),
     ];
     final all = parts.fold(0, (sum, part) => sum + part.$3);
     final files = <(String, Uint8List)>[];
@@ -2806,9 +2808,10 @@ class _StudioViewState extends State<StudioView> {
         await out.readAsBytes(),
       ));
     }
+    // In the zip, the video first.
     await Downloads.saveBytes(
       safeFileName(timestamped(job.name), 'zip'),
-      zipFiles(files),
+      zipFiles([files.last, ...files.take(files.length - 1)]),
       'application/zip',
     );
   });

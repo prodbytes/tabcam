@@ -889,7 +889,8 @@ void main() {
     );
 
     // The separate files: one zip of the video without sound, then each
-    // lane alone, as it is in the mix, named for its lane.
+    // lane alone, as it is in the mix, named for its lane (the sounds
+    // made first, the video last).
     await tester.tap(find.byKey(const Key('video-edit-download-more')));
     await _frames(tester);
     await tester.tap(find.byKey(const Key('video-edit-download-parts')));
@@ -897,7 +898,7 @@ void main() {
     final parts = editor.rendered.sublist(3);
     expect(
       [for (final p in parts) (p.video, p.own, p.song)],
-      [(true, null, null), (false, const OwnLane(), null), (false, null, song)],
+      [(false, const OwnLane(), null), (false, null, song), (true, null, null)],
     );
     expect(parts.map((p) => (p.start, p.end)).toSet(), {
       (plan.start, plan.end),
@@ -905,7 +906,7 @@ void main() {
     expect(parts.map((p) => (p.fadeIn, p.fadeOut)).toSet(), {
       (plan.fadeIn, plan.fadeOut),
     });
-    expect(parts.first.layers, plan.layers);
+    expect(parts.last.layers, plan.layers);
     final (name, bytes, type) = saved.last;
     expect(saved, hasLength(4));
     expect(name, 'Made-up riff_20261117-180509.zip');
@@ -2145,7 +2146,7 @@ void main() {
     await _settle(tester);
     expect(
       [for (final p in editor.rendered) (p.video, p.own == null, p.songHeard)],
-      [(true, true, false), (false, true, true)],
+      [(false, true, true), (true, true, false)],
     );
     expect(
       [for (final f in ZipDecoder().decodeBytes(saved.single.$2).files) f.name],
