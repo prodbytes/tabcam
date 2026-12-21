@@ -892,7 +892,8 @@ double tap puts the default width back. The width is kept while Cam is
 open, for the next PDF shown too. The pane has the PDF's name and
 **Hide the PDF** (✕)
 at its top, the document under them, its pages scrolling down, zoomable
-by pinching or with its **Zoom in** and **Zoom out** buttons
+by pinching or with its **Zoom in** and **Zoom out** buttons, with
+**Two pages** over them (the same PDF again beside itself, in the pane)
 (`PdfPage`, as the [file screen](event-screen.md#file-screen) shows it).
 The one showing is marked in the list (a split icon); tapping it again,
 or ✕, hides the pane. Only one PDF shows at a time: tapping another

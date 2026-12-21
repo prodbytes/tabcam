@@ -5672,3 +5672,22 @@ spec.
    `kept_render_test.dart`, `render_plan_test.dart` and
    `download_test.dart`. See
    [video edit](video-edit.md#the-separate-files).
+2. **"Also, in the PDF viewer, besides the zoom buttons, let there be a
+   two column button opening the same file in a side viewer so that
+   user can have two pages."** A PDF's view has **Two pages** over its
+   Zoom in and Zoom out (the two-columns icon of the Text view's
+   Columns, filled while on): it shows the same PDF again in a second
+   viewer beside the first, opened on the page after the one the first
+   shows, each scrolling and zooming by itself with zoom buttons of its
+   own, a handle between them sharing the width (neither under 120 px;
+   a double tap, half each). Off, the first viewer stays where it was
+   read. So that a page that fitted still fits its half, a PDF viewer's
+   zoom now follows its width whenever it's made narrower or wider (the
+   window or a sidebar too; before, it kept its zoom and the page was
+   cut off). In every PDF view (the file screen, the pane beside Cam and
+   the Text view); not kept. In `pdf_page.dart` (`PdfPage`,
+   `PdfZoomButtons`), its tooltips in English, Spanish and Portuguese;
+   tested in `file_previews_test.dart`, and seen in Chromium with a
+   made-up four-page PDF (two viewers on one document, the second
+   opening on the next page, each zooming by itself). See
+   [the file screen](event-screen.md#two-pages).

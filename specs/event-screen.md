@@ -242,9 +242,31 @@ The file is shown whole, as what it is:
   loaded when a PDF is first shown), its pages scrolling down, zoomable:
   by pinching, or with **Zoom in** (+) and **Zoom out** (−) at its bottom
   right, one over the other, each going to the viewer's next zoom step.
-  Every PDF view has them: this screen's, and the PDF pane beside Cam
-  and the Text view. The Text view has its own, on the line of buttons
-  above its text ([zoom](tab-recognition.md#zoom)).
+  <a id="two-pages"></a>Over them, **Two pages** (two columns, as the
+  Text view's Columns; a toggle, filled while on: "Two pages: show this
+  PDF again beside itself" / "Two pages: back to one") shows the same
+  PDF again in a second viewer beside the first, so two of its pages
+  can be read at once: each viewer scrolls and zooms by itself, with
+  Zoom in and Zoom out of its own at its bottom right, and the second
+  opens on the page after the one the first shows (the same one, on the
+  last page). The button stays at the view's bottom right, over the
+  second viewer's zoom buttons. Between the two is a handle
+  (`SplitHandle`, a line with a grip, a resize cursor on a computer):
+  dragged, it shares the width between them, neither under 120 px; a
+  double tap puts it back in half. Turning it off leaves the first
+  viewer where it was read. **A viewer's zoom follows its width**: made
+  narrower or wider (Two pages on or off, the handle dragged, the
+  window resized, a sidebar shown beside it), it keeps showing as much
+  of the page's width as it did, from the same top left, so a page that
+  fitted its viewer still fits its half (`onViewSizeChanged`; one
+  zoomed out as far as it goes stays so). The document is read once for
+  both
+  (`pdfrx` shares it by its source). Not kept: a PDF opens in one
+  viewer, and Two pages on again opens the second anew
+  ([`pdf_page.dart`](../tabcam_app/lib/screens/pdf_page.dart)).
+  Every PDF view has these buttons: this screen's, and the PDF pane
+  beside Cam and the Text view. The Text view has its own zoom, on the
+  line of buttons above its text ([zoom](tab-recognition.md#zoom)).
   A PDF that can't be read says so. When the capture has recordings,
   videos or links, the play-along sidebar is beside it, open, with **Play
   along** (♫) in the app bar, as in [Cam](cam.md#playing-along-with-a-file).

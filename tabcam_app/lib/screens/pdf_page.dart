@@ -91,20 +91,42 @@ class _PdfPageState extends State<PdfPage> {
     });
   }
 
+  /// A viewer made narrower or wider (Two pages on or off, its handle
+  /// dragged, the window, a sidebar beside it) keeps showing as much of
+  /// the page's width as it did, from the same top left: its zoom follows
+  /// its width, so a page that fitted still fits. One zoomed out as far
+  /// as it goes is left to the viewer, which keeps it so.
+  static void _followWidth(Size size, Size? old, PdfViewerController viewer) {
+    if (old == null || old.width <= 0 || size.width == old.width) return;
+    if (!viewer.isReady) return;
+    final zoom = viewer.currentZoom;
+    if (zoom <= viewer.minScale) return;
+    final next = (zoom * size.width / old.width)
+        .clamp(viewer.minScale, max(viewer.minScale, viewer.maxScale))
+        .toDouble();
+    final at = viewer.visibleRect.topLeft;
+    viewer.value = Matrix4.identity()
+      ..translateByDouble(-at.dx * next, -at.dy * next, 0, 1)
+      ..scaleByDouble(next, next, next, 1);
+  }
+
   Widget _viewer(Object source, PdfViewerController controller, int page) {
     if (PdfPage.viewerBuilder case final builder?) {
       return builder(source, controller, page);
     }
+    const params = PdfViewerParams(onViewSizeChanged: _followWidth);
     return switch (source) {
       final String path => PdfViewer.file(
         path,
         controller: controller,
+        params: params,
         initialPageNumber: page,
       ),
       _ => PdfViewer.data(
         source as Uint8List,
         sourceName: widget.page.fileName,
         controller: controller,
+        params: params,
         initialPageNumber: page,
       ),
     };
