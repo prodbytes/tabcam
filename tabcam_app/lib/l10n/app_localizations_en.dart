@@ -2425,6 +2425,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get videoEditDownloadParts => 'The separate files (ZIP)';
+
+  @override
   String get videoEditDownloading => 'Making the file…';
 
   @override

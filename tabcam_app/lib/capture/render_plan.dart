@@ -963,10 +963,41 @@ class RenderPlan {
   /// How long the output is.
   Duration get length => end - start;
 
+  /// Whether the video's own sound is heard in the output.
+  bool get ownHeard => own != null && own!.volume > 0;
+
+  /// Whether the song is heard in the output.
+  bool get songHeard =>
+      song != null && song!.volume > 0 && song!.clips.isNotEmpty;
+
   /// Whether the output has any sound in it.
-  bool get hasSound =>
-      (own != null && own!.volume > 0) ||
-      (song != null && song!.volume > 0 && song!.clips.isNotEmpty);
+  bool get hasSound => ownHeard || songHeard;
+
+  /// This plan with the video's own sound alone in it, the song lane left
+  /// out: one of the files of Download's zip of the edit's parts, as
+  /// [songAlone] is. Each is as it is in the mix (its level, channels,
+  /// balance, instruments and the fades), as long as the kept part, so
+  /// the two played together from their starts are the edit's sound.
+  RenderPlan get ownAlone => _lanes(own, null);
+
+  /// This plan with the song alone in it, placed as the edit places it,
+  /// the video's own sound left out ([ownAlone]).
+  RenderPlan get songAlone => _lanes(null, song);
+
+  RenderPlan _lanes(OwnLane? own, SongLane? song) => RenderPlan(
+    start: start,
+    end: end,
+    input: input,
+    duration: duration,
+    format: format,
+    video: video,
+    own: own,
+    song: song,
+    layers: layers,
+    keepsFormat: keepsFormat,
+    fadeIn: fadeIn,
+    fadeOut: fadeOut,
+  );
 
   /// Whether Download can save [input] as it is: the whole video, its own
   /// sound as it is (its level, channels, balance and instruments) and nothing else (nothing drawn over it, no fades),

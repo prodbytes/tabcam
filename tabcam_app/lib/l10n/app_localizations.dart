@@ -4090,6 +4090,12 @@ abstract class AppLocalizations {
   /// **'The sound only ({format})'**
   String videoEditDownloadSound(String format);
 
+  /// Video edit: Download's menu: a zip of the edit's parts, each a file of its own: the video without sound, and each sound lane (the take or the video's own sound, and the song or track) as a sound file
+  ///
+  /// In en, this message translates to:
+  /// **'The separate files (ZIP)'**
+  String get videoEditDownloadParts;
+
   /// Video edit: while a download is made
   ///
   /// In en, this message translates to:

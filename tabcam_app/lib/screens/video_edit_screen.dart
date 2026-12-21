@@ -284,6 +284,30 @@ class StudioView extends StatefulWidget {
   State<StudioView> createState() => _StudioViewState();
 }
 
+/// A download being made ([_StudioViewState._making]): the [editor]
+/// that makes it, the video's [page] in its capture ([event]), its file
+/// ([input]) and its [name] in the list, and the files rendered for it
+/// so far ([made]).
+class _Making {
+  const _Making({
+    required this.editor,
+    required this.event,
+    required this.page,
+    required this.l10n,
+    required this.input,
+    required this.name,
+    required this.made,
+  });
+
+  final VideoEditing editor;
+  final CaptureEvent event;
+  final EventPage page;
+  final AppLocalizations l10n;
+  final XFile input;
+  final String name;
+  final List<XFile> made;
+}
+
 /// A lane's level: its [volume] (0 to 1; the master's, 0 to 2), whether
 /// it's [muted] (the level kept), the level Unmute puts back after a
 /// slide down to 0% ([unmuted]), and a lane's [stereo] (its channels and
@@ -2686,6 +2710,10 @@ class _StudioViewState extends State<StudioView> {
     };
   }
 
+  /// Whether the edit's parts can be downloaded apart ([_downloadParts]):
+  /// while a lane is heard, as its sound alone.
+  bool get _canDownloadParts => _canDownload(RenderKind.sound);
+
   /// Renders the edit's plan to a file, on the device ([VideoEditor]),
   /// and downloads it: the video as edited, without sound, or its sound
   /// alone, in [_formats]. A plan that's a passthrough (the video as it
@@ -2695,7 +2723,119 @@ class _StudioViewState extends State<StudioView> {
   /// saved, is kept with the page too ([Library.keepRender]): it plays in
   /// the page's place (the file list, the file screen, other devices and
   /// those it's shared with) until the edit changes.
-  Future<void> _download(RenderKind what) async {
+  Future<void> _download(RenderKind what) => _making((job) async {
+    // Each download is named for when it's made, so renders don't clash.
+    final label = timestamped(job.name);
+    final plan = _plan(what, input: job.input);
+    if (plan.passthrough) {
+      await Downloads.saveFile(_library, job.event, job.page, label);
+      return;
+    }
+    final edit = _pageEdit;
+    final title = shownTitle(_planEdit, _captureTitle).join('\n');
+    final out = await _render(job, plan);
+    final format = plan.format;
+    final extension = Media.of(out)?.extension ?? format.extension;
+    final saved = await Downloads.saveBytes(
+      safeFileName(label, extension),
+      await out.readAsBytes(),
+      out.mimeType ?? format.mimeType,
+    );
+    if (saved && what == RenderKind.video) {
+      try {
+        await _library.keepRender(
+          job.event.id,
+          job.page.id,
+          out,
+          extension: extension,
+          edit: edit,
+          title: title,
+        );
+      } on Object catch (e) {
+        // Downloaded all the same: the page plays its edit, as before.
+        debugPrint('TabCam: video edit: the download not kept: $e');
+      }
+    }
+  });
+
+  /// Downloads the edit's parts, each a file of its own, in one zip
+  /// ([zipFiles]), named as the video's download is: the video as edited
+  /// without sound (as [RenderKind.silent] makes it: what's drawn over it
+  /// and its fades included), named as the video is in the list, and each
+  /// lane that's heard as a sound file ([RenderPlan.ownAlone],
+  /// [RenderPlan.songAlone]), its lane's name after the video's ("… -
+  /// Take", "… - Song"). Each is as long as the kept part and as it is in
+  /// the mix, so the three put together from their starts are the video
+  /// Download makes. Nothing is kept with the page.
+  Future<void> _downloadParts() => _making((job) async {
+    final l10n = job.l10n;
+    final sound = _plan(RenderKind.sound, input: job.input);
+    // The video is most of the work (in the browser, as long as it takes
+    // to play); a sound alone is mixed in a moment.
+    final parts = [
+      (_plan(RenderKind.silent, input: job.input), null, 8),
+      if (sound.ownHeard)
+        (
+          sound.ownAlone,
+          _take ? l10n.videoEditLaneTake : l10n.videoEditLaneVideo,
+          1,
+        ),
+      if (sound.songHeard)
+        (
+          sound.songAlone,
+          _take ? l10n.videoEditLaneSong : l10n.videoEditLaneTrack,
+          1,
+        ),
+    ];
+    final all = parts.fold(0, (sum, part) => sum + part.$3);
+    final files = <(String, Uint8List)>[];
+    var done = 0;
+    for (final (plan, lane, share) in parts) {
+      final out = await _render(
+        job,
+        plan,
+        from: done / all,
+        share: share / all,
+      );
+      done += share;
+      files.add((
+        safeFileName(
+          lane == null ? job.name : suffixed(job.name, ' - $lane'),
+          Media.of(out)?.extension ?? plan.format.extension,
+        ),
+        await out.readAsBytes(),
+      ));
+    }
+    await Downloads.saveBytes(
+      safeFileName(timestamped(job.name), 'zip'),
+      zipFiles(files),
+      'application/zip',
+    );
+  });
+
+  /// [plan] made into a file for [job], the progress bar going from
+  /// [from] over [share] of its length meanwhile (a download of several
+  /// files gives each its share).
+  Future<XFile> _render(
+    _Making job,
+    RenderPlan plan, {
+    double from = 0,
+    double share = 1,
+  }) async {
+    final out = await job.editor.render(
+      plan,
+      onProgress: (done) {
+        if (mounted) setState(() => _progress = from + done * share);
+      },
+    );
+    job.made.add(out);
+    return out;
+  }
+
+  /// A download made by [make]: the video paused and the editor busy
+  /// meanwhile ([_busy]), the edit as it is kept first, a failure said,
+  /// and the files rendered for it ([_Making.made]) deleted after.
+  Future<void> _making(Future<void> Function(_Making job) make) async {
     final editor = _editor;
     final event = _library.byId(_eventId);
     final page = _page;
@@ -2713,59 +2853,35 @@ class _StudioViewState extends State<StudioView> {
       _busy = true;
       _progress = null;
     });
-    XFile? made;
+    final made = <XFile>[];
     try {
       // The edit as it is, kept now: the copy kept says what it's made of.
       await _keepNow();
-      final input = await _fileOf(event, page);
-      // Each download is named for when it's made, so renders don't clash.
-      final label = timestamped(fileLabel(l10n, event, page));
-      final plan = _plan(what, input: input);
-      if (plan.passthrough) {
-        await Downloads.saveFile(_library, event, page, label);
-        return;
-      }
-      final edit = _pageEdit;
-      final title = shownTitle(_planEdit, _captureTitle).join('\n');
-      final out = made = await editor.render(
-        plan,
-        onProgress: (done) {
-          if (mounted) setState(() => _progress = done);
-        },
+      await make(
+        _Making(
+          editor: editor,
+          event: event,
+          page: page,
+          l10n: l10n,
+          input: await _fileOf(event, page),
+          name: fileLabel(l10n, event, page),
+          made: made,
+        ),
       );
-      final format = plan.format;
-      final extension = Media.of(out)?.extension ?? format.extension;
-      final saved = await Downloads.saveBytes(
-        safeFileName(label, extension),
-        await out.readAsBytes(),
-        out.mimeType ?? format.mimeType,
-      );
-      if (saved && what == RenderKind.video) {
-        try {
-          await _library.keepRender(
-            event.id,
-            page.id,
-            out,
-            extension: extension,
-            edit: edit,
-            title: title,
-          );
-        } on Object catch (e) {
-          // Downloaded all the same: the page plays its edit, as before.
-          debugPrint('TabCam: video edit: the download not kept: $e');
-        }
-      }
     } on Object catch (e, stack) {
       debugPrint(
         'TabCam: video edit: ${l10n.videoEditCouldntDownload}: $e\n$stack',
       );
       messenger?.show('${l10n.videoEditCouldntDownload}: $e');
     } finally {
-      // The phones' editors write it to a temporary file.
-      if (made != null && !kIsWeb && made.path.isNotEmpty) {
-        unawaited(
-          File(made.path).delete().then((_) {}, onError: (Object _) {}),
-        );
+      // The phones' editors write each to a temporary file.
+      if (!kIsWeb) {
+        for (final file in made) {
+          if (file.path.isEmpty) continue;
+          unawaited(
+            File(file.path).delete().then((_) {}, onError: (Object _) {}),
+          );
+        }
       }
       if (mounted) setState(() => _busy = false);
     }
@@ -3675,8 +3791,8 @@ class _StudioViewState extends State<StudioView> {
 
   /// Download, split: the button downloads the video as edited; its menu
   /// also has it without sound, and its sound alone, each saying its
-  /// format. Without [labels], the button is its icon, named by its
-  /// tooltip.
+  /// format, and its parts apart, in a zip ([_downloadParts]). Without
+  /// [labels], the button is its icon, named by its tooltip.
   Widget _downloadButton(AppLocalizations l10n, {bool labels = true}) {
     const radius = Radius.circular(20);
     const shape = RoundedRectangleBorder(
@@ -3736,6 +3852,12 @@ class _StudioViewState extends State<StudioView> {
                 onPressed: _canDownload(what) ? () => _download(what) : null,
                 child: Text(label),
               ),
+            MenuItemButton(
+              key: const Key('video-edit-download-parts'),
+              leadingIcon: const Icon(Icons.folder_zip_outlined),
+              onPressed: _canDownloadParts ? _downloadParts : null,
+              child: Text(l10n.videoEditDownloadParts),
+            ),
           ],
           builder: (context, menu, _) => FilledButton(
             key: const Key('video-edit-download-more'),
