@@ -5591,7 +5591,25 @@ spec.
 
 ## 2026-12-16
 
-1. **"On the tabs view, text, move the controls (zoom, and notes) to the
+1. **"In the player, show the current playhead a little darker and the
+   repeat section a little lighter."** In the play-along player's
+   progress bar, the part played (up to the playhead; the primary colour,
+   or red while a take records) is mixed 20% toward black, and the
+   repeat section (the band over the bar and the range's line under it,
+   in the secondary colour) is mixed 30% toward white, both still at 75%
+   opacity, so the two read apart where they overlap. In
+   `play_along_sidebar.dart` (`_SectionMark.played`, `band`, `darken`,
+   `lighten`); tested in `backing_section_test.dart`. See
+   [cam](cam.md).
+2. **"No need for a time slider, just + and − to set speed and click on
+   it to reset, in the same line as title and time."** The play-along
+   player's speed moved from its own line under the section to the end
+   of the line with the file's name and where it plays now: **−**, the
+   speed (`0.75×`; a tap on it goes back to 1×) and **+**, each a 5 %
+   step from 0.25× to 1.5×. The speed slider and the **Normal speed**
+   (↺) button are gone. In `play_along_sidebar.dart` (`_SpeedBar`);
+   tested in `backing_speed_test.dart`. See [cam](cam.md#the-speed-buttons).
+3. **"On the tabs view, text, move the controls (zoom, and notes) to the
    top line beside other buttons, remove hand drag."** The Text view's
    Notes, Zoom out, the zoom and Zoom in no longer float over the
    text's bottom right: they're round tonal buttons on the line of
@@ -5609,3 +5627,48 @@ spec.
    (`TextViewControls`, `TextMover`) and `tab_text_view.dart`; tested
    in `text_zoom_test.dart` and `text_app_bar_test.dart`. See
    [tab recognition](tab-recognition.md#zoom).
+
+## 2026-12-17
+
+1. **"In the text view let the numbers / note names switch button have
+   one more state, intervals, that shows the intervals (in Roman
+   numerals so it doesn't mix with fretboard numbers)."** Asked what
+   the intervals count from: "the root note in the beginning of the
+   line, or standard tuning if needed; the chord one, not the tab one"
+   (in a chord, the note on its lowest string is I), spelled `I bII II
+   bIII III IV #IV V bVI VI bVII VII`. The Text view's **Notes** button
+   now cycles frets → notes → intervals → frets (`TabNotation`); the
+   intervals' button shows `IV`. A chord is a phrase's notes in the same
+   columns on two strings or more; a note alone counts from the last
+   chord's root (carried across phrases), or before any chord from the
+   first note. A name wider than its fret takes the dashes after it but
+   leaves one before the next note, and where there isn't room the
+   whole phrase grows by the same dashes on every line, so its columns
+   stay lined up (Notes' names too). In `tab_notes.dart`
+   (`tabIntervals`, `intervalName`, `TabNotation`), `text_zoom.dart`
+   and `tab_text_view.dart`, with the new tooltips in English, Spanish
+   and Portuguese; tested in `tab_notes_test.dart` and
+   `text_zoom_test.dart`. See
+   [tab recognition](tab-recognition.md#intervals).
+
+## 2026-12-21
+
+1. **"In the video editor add an option to download a zip with separate
+   media files (video, recording and backing tracks)."** Download's
+   menu has a fourth item, **The separate files (ZIP)**: one zip of the
+   video as edited without sound (`Made-up riff.mp4`), the video's own
+   sound alone (`Made-up riff - Take.m4a`; "Video sound" on a video
+   that isn't a take) and the song alone, placed as in the edit
+   (`Made-up riff - Song.m4a`; "Track"), each from the kept part's
+   start and as it is in the mix, so together from their starts they're
+   the video Download makes. A lane that isn't heard has no file, and the
+   item is off when neither is; nothing is kept with the page. All made
+   on the device with the renderers Download already uses (a sound
+   plan with one lane: `RenderPlan.ownAlone`, `songAlone`), zipped
+   stored (`zipFiles`, `suffixed` in `download.dart`); in
+   `video_edit_screen.dart` (`_downloadParts`, with `_download` now
+   sharing `_making`), the item's name in English, Spanish and
+   Portuguese; tested in `video_edit_test.dart`,
+   `kept_render_test.dart`, `render_plan_test.dart` and
+   `download_test.dart`. See
+   [video edit](video-edit.md#the-separate-files).

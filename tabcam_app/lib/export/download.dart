@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
@@ -27,14 +28,32 @@ String safeFileName(String name, String extension) {
 String timestamped(String name) {
   final t = Downloads.now();
   String two(int n) => n.toString().padLeft(2, '0');
-  final stamp =
-      '_${t.year}${two(t.month)}${two(t.day)}'
-      '-${two(t.hour)}${two(t.minute)}${two(t.second)}';
+  return suffixed(
+    name,
+    '_${t.year}${two(t.month)}${two(t.day)}'
+    '-${two(t.hour)}${two(t.minute)}${two(t.second)}',
+  );
+}
+
+/// [name] with [suffix] right after it, [name] cut so the suffix still
+/// fits [safeFileName]'s 120 characters: names that differ only in their
+/// suffix stay different.
+String suffixed(String name, String suffix) {
   var base = name.trim();
-  if (base.length > 120 - stamp.length) {
-    base = base.substring(0, 120 - stamp.length).trimRight();
+  if (base.length > 120 - suffix.length) {
+    base = base.substring(0, max(0, 120 - suffix.length)).trimRight();
   }
-  return '$base$stamp';
+  return '$base$suffix';
+}
+
+/// [files] (each its name and what's in it) as one zip, stored as they
+/// are: made of media files, which don't deflate, it's as fast as a copy.
+Uint8List zipFiles(List<(String name, Uint8List bytes)> files) {
+  final archive = Archive();
+  for (final (name, bytes) in files) {
+    archive.add(ArchiveFile.noCompress(name, bytes.length, bytes));
+  }
+  return ZipEncoder().encodeBytes(archive);
 }
 
 /// The extension [page] downloads with: scanned pages kept as `img` are

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -886,6 +887,42 @@ void main() {
         ('Made-up riff_20261117-180509.m4a', 'audio/mp4'),
       ],
     );
+
+    // The separate files: one zip of the video without sound, then each
+    // lane alone, as it is in the mix, named for its lane (the sounds
+    // made first, the video last).
+    await tester.tap(find.byKey(const Key('video-edit-download-more')));
+    await _frames(tester);
+    await tester.tap(find.byKey(const Key('video-edit-download-parts')));
+    await _settle(tester);
+    final parts = editor.rendered.sublist(3);
+    expect(
+      [for (final p in parts) (p.video, p.own, p.song)],
+      [(false, const OwnLane(), null), (false, null, song), (true, null, null)],
+    );
+    expect(parts.map((p) => (p.start, p.end)).toSet(), {
+      (plan.start, plan.end),
+    });
+    expect(parts.map((p) => (p.fadeIn, p.fadeOut)).toSet(), {
+      (plan.fadeIn, plan.fadeOut),
+    });
+    expect(parts.last.layers, plan.layers);
+    final (name, bytes, type) = saved.last;
+    expect(saved, hasLength(4));
+    expect(name, 'Made-up riff_20261117-180509.zip');
+    expect(type, 'application/zip');
+    final zip = ZipDecoder().decodeBytes(bytes);
+    expect(
+      [for (final f in zip.files) f.name],
+      [
+        'Made-up riff.mp4',
+        'Made-up riff - Video sound.m4a',
+        'Made-up riff - Track.m4a',
+      ],
+    );
+    expect([for (final f in zip.files) f.content], everyElement([9, 9, 9]));
+    // Nothing of it is kept with the page: the video made before still is.
+    expect(library.byId(id)!.pages.first.render, isNotNull);
   });
 
   testWidgets('Download\'s menu says each file\'s format: MP4 and M4A, or '
@@ -899,6 +936,7 @@ void main() {
     expect(find.text('The video (MP4)'), findsOneWidget);
     expect(find.text('The video without sound (MP4)'), findsOneWidget);
     expect(find.text('The sound only (M4A)'), findsOneWidget);
+    expect(find.text('The separate files (ZIP)'), findsOneWidget);
 
     // A browser that records WebM and can't make AAC (Firefox).
     VideoEditor.instance = FakeEditor(
@@ -917,6 +955,16 @@ void main() {
     final (name, _, type) = saved.single;
     expect(name, 'Made-up riff_20261117-180509.wav');
     expect(type, 'audio/wav');
+
+    // The zip's files are in the formats made here too.
+    await tester.tap(find.byKey(const Key('video-edit-download-more')));
+    await _frames(tester);
+    await tester.tap(find.byKey(const Key('video-edit-download-parts')));
+    await _settle(tester);
+    expect(
+      [for (final f in ZipDecoder().decodeBytes(saved.last.$2).files) f.name],
+      ['Made-up riff.webm', 'Made-up riff - Video sound.wav'],
+    );
   });
 
   testWidgets('a video as it is, not in the format Download makes, is made '
@@ -1998,13 +2046,11 @@ void main() {
     Future<bool> soundOnly() async {
       await tester.tap(find.byKey(const Key('video-edit-download-more')));
       await _frames(tester);
-      final on =
-          tester
-              .widget<MenuItemButton>(
-                find.byKey(const Key('video-edit-download-sound')),
-              )
-              .onPressed !=
-          null;
+      bool item(String key) =>
+          tester.widget<MenuItemButton>(find.byKey(Key(key))).onPressed != null;
+      final on = item('video-edit-download-sound');
+      // The separate files, as the sound alone: while a lane is heard.
+      expect(item('video-edit-download-parts'), on);
       await tester.tap(find.byKey(const Key('video-edit-download-more')));
       await _frames(tester);
       return on;
@@ -2091,6 +2137,21 @@ void main() {
     await _frames(tester);
     expect(edit()!.toJson()['sound'], 'track');
     expect(await soundOnly(), isTrue);
+
+    // The separate files of a take with its own sound muted: the video
+    // and its song, named as its lane is.
+    await tester.tap(find.byKey(const Key('video-edit-download-more')));
+    await _frames(tester);
+    await tester.tap(find.byKey(const Key('video-edit-download-parts')));
+    await _settle(tester);
+    expect(
+      [for (final p in editor.rendered) (p.video, p.own == null, p.songHeard)],
+      [(false, true, true), (true, true, false)],
+    );
+    expect(
+      [for (final f in ZipDecoder().decodeBytes(saved.single.$2).files) f.name],
+      ['Made-up riff.mp4', 'Made-up riff - Song.m4a'],
+    );
   });
 
   testWidgets('a song picked shorter than the kept part goes at the '

@@ -1276,7 +1276,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Notas: mostrar la nota de cada traste, según la afinación de la cuerda';
 
   @override
-  String get textViewNotesOn => 'Notas: volver a los trastes';
+  String get textViewNotesOn =>
+      'Intervalos: mostrar el intervalo de cada nota desde la raíz de su acorde, en números romanos';
+
+  @override
+  String get textViewIntervalsOn => 'Intervalos: volver a los trastes';
 
   @override
   String get textViewZoomReset => 'Volver al tamaño normal';
@@ -2456,6 +2460,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String videoEditDownloadSound(String format) {
     return 'Solo el sonido ($format)';
   }
+
+  @override
+  String get videoEditDownloadParts => 'Los archivos por separado (ZIP)';
 
   @override
   String get videoEditDownloading => 'Creando el archivo…';

@@ -1274,7 +1274,11 @@ class AppLocalizationsPt extends AppLocalizations {
       'Notas: mostrar a nota de cada casa, pela afinação da corda';
 
   @override
-  String get textViewNotesOn => 'Notas: voltar às casas';
+  String get textViewNotesOn =>
+      'Intervalos: mostrar o intervalo de cada nota a partir da tônica do seu acorde, em algarismos romanos';
+
+  @override
+  String get textViewIntervalsOn => 'Intervalos: voltar às casas';
 
   @override
   String get textViewZoomReset => 'Voltar ao tamanho normal';
@@ -2453,6 +2457,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String videoEditDownloadSound(String format) {
     return 'Só o som ($format)';
   }
+
+  @override
+  String get videoEditDownloadParts => 'Os arquivos separados (ZIP)';
 
   @override
   String get videoEditDownloading => 'Criando o arquivo…';

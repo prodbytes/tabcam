@@ -2068,11 +2068,17 @@ abstract class AppLocalizations {
   /// **'Notes: show each fret\'s note, from the string\'s tuning'**
   String get textViewNotesTip;
 
-  /// Text view: tooltip of Notes, on
+  /// Text view: tooltip of Notes while it shows the notes' names; a tap goes on to their intervals (I, bIII, V…) from each chord's root
   ///
   /// In en, this message translates to:
-  /// **'Notes: back to the frets'**
+  /// **'Intervals: show each note\'s interval from its chord\'s root, in Roman numerals'**
   String get textViewNotesOn;
+
+  /// Text view: tooltip of Notes while it shows the notes' intervals; a tap goes back to the frets
+  ///
+  /// In en, this message translates to:
+  /// **'Intervals: back to the frets'**
+  String get textViewIntervalsOn;
 
   /// Text view: tooltip of the zoom's percentage between Zoom in and Zoom out (shown once zoomed); tapped, the text goes back to 100%
   ///
@@ -4071,6 +4077,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The sound only ({format})'**
   String videoEditDownloadSound(String format);
+
+  /// Video edit: Download's menu: a zip of the edit's parts, each a file of its own: the video without sound, and each sound lane (the take or the video's own sound, and the song or track) as a sound file
+  ///
+  /// In en, this message translates to:
+  /// **'The separate files (ZIP)'**
+  String get videoEditDownloadParts;
 
   /// Video edit: while a download is made
   ///

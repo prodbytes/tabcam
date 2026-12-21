@@ -344,25 +344,45 @@ them beside the title. Without the app bar's buttons (the locked
 preview) they're on the line's right, before Columns. The line takes at
 most half the view's height, and scrolls past it:
 
-- <a id="notes"></a>**Notes** (a note, first), a toggle, filled
-  while on ("Notes: show each fret's note, from the string's tuning" /
-  "Notes: back to the frets"): the tab shows each fret number replaced
-  by the note it sounds, in sharps (`C`, `C#` … `B`), to read, as
-  Columns shows it (the editing tools hide, the text can be selected,
-  not edited; pending edits are saved first). Each string line is tuned
-  by its name at its start (`e|`, `D|`, `Eb|`, `F#|`), else by its place
-  in its phrase in standard tuning, the high E on top (four lines: a
-  bass's G D A E; five, with a low B; seven, a seven-string's low B
-  under the six); more than seven unnamed lines stay as they are. The
-  layout stays as close as it can: a name narrower than its fret is
-  followed by dashes (`12` on the high E: `E-`), a wider one takes the
-  dash after it (`2`: `F#`), and only where there's none does the line
-  grow a character. Only between the line's name and its last bar:
-  techniques (`h`, `p`, `b`, `r`, `/`, `~`) stay, as does a repeat count
-  after the closing bar (`|x3`); a number over 36 isn't a fret. The red
-  notes stay red, on their names. With Columns on too, Notes' text is
-  what's split. Not kept: the view opens with it off
-  ([`tabNotes`](../tabcam_app/lib/screens/tab_notes.dart)).
+- <a id="notes"></a>**Notes** (a note, first): each tap goes on
+  to the next way of showing the tab, **frets → notes → intervals →
+  frets** (tooltips "Notes: show each fret's note, from the string's
+  tuning", then "Intervals: show each note's interval from its chord's
+  root, in Roman numerals", then "Intervals: back to the frets"). Notes
+  and intervals are filled; the intervals' button shows `IV` instead of
+  the note. Both are to read, as Columns shows the tab (the editing
+  tools hide, the text can be selected, not edited; pending edits are
+  saved first).
+  - **Notes**: each fret number is replaced by the note it sounds, in
+    sharps (`C`, `C#` … `B`) ([`tabNotes`](../tabcam_app/lib/screens/tab_notes.dart)).
+  - <a id="intervals"></a>**Intervals**: each fret number is replaced by
+    its note's interval from its chord's root, in Roman numerals so they
+    aren't mistaken for frets: `I`, `bII`, `II`, `bIII`, `III`, `IV`,
+    `#IV`, `V`, `bVI`, `VI`, `bVII`, `VII` (flats but for the tritone).
+    A chord is the notes of a phrase played together (in the same
+    columns, on two strings or more), and its root is the note on its
+    lowest string: in a B major chord (x24442), the B on the fifth
+    string's second fret is `I`, the F#s `V`, the D# `III`. A note
+    played alone counts from the last chord's root, which carries on
+    from phrase to phrase; before the tab's first chord, from the tab's
+    first note (an arpeggio picked from its root reads `I`, `V`, `I`,
+    `III`…) ([`tabIntervals`](../tabcam_app/lib/screens/tab_notes.dart)).
+
+  Each string line is tuned by its name at its start (`e|`, `D|`,
+  `Eb|`, `F#|`), else by its place in its phrase in standard tuning,
+  the high E on top (four lines: a bass's G D A E; five, with a low B;
+  seven, a seven-string's low B under the six); more than seven unnamed
+  lines stay as they are. The layout stays as close as it can: a name
+  narrower than its fret is followed by dashes (`12` on the high E:
+  `E-`); a wider one takes the dashes after it (`2`: `F#`), but leaves
+  one before a note that follows, so two names don't run together
+  (`III-IV`, not `IIIIV`). Where that leaves too little room, the whole
+  phrase grows there, every string line by the same dashes, so its
+  columns stay lined up. Only between the line's name and its last bar:
+  techniques (`h`, `p`, `b`, `r`, `/`, `~`) stay, as does a repeat
+  count after the closing bar (`|x3`); a number over 36 isn't a fret.
+  The red notes stay red, on their names. With Columns on too, the
+  names are what's split. Not kept: the view opens on the frets.
 - **Zoom out** (−) and **Zoom in** (+), in that order: the text's size,
   15 px usually, times 50%, 75%, 100%, 125%, 150%, 200%, 250% or 300%,
   one step each, each off at its end. The zoom shows between them,

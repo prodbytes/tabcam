@@ -927,13 +927,14 @@ view).
   screen's height (on a short screen the video shrinks first, so the
   list under it keeps at least two rows): a video (or a link's page, 16:9) above a progress bar
   to scrub (the part played in the theme's **primary colour**, and in
-  its **red** while a take records; marked where its [phrase passes](#phrase-passes) are, with
+  its **red** while a take records, both a little darker, mixed 20%
+  toward black, so the playhead stands out from the section; marked where its [phrase passes](#phrase-passes) are, with
   the button that clears them at the line's right end), the
   [count-in](#count-in) at the start of the progress bar's line; a recording only that line; under them its icon and
   name in small type, and at the name's right where it plays now
   (m:ss, minutes going on past the hour: 72:05; following it as it
   plays, scrubs or skips; not for a link, whose page keeps its own
-  time), then **|◀** (back to the start, as the **0** key,
+  time) and after it [the speed](#the-speed-buttons), then **|◀** (back to the start, as the **0** key,
   below: the file's or its section's, count-in included; "Back to the
   start (0)"), **«** (10 seconds back, not before the
   start; "Back 10 seconds (←)"), **Play** / **Pause** (Pause while it
@@ -952,6 +953,7 @@ view).
   where it plays now) and, once set, **✕** (play all of it again). While
   **Repeat** is on, and while either end of the range is dragged, the
   section shows over the progress bar too: a band in the secondary colour
+  (a little lighter, mixed 30% toward white, as the range's line is)
   from its start to its end, as high as the bar's line, over the part
   played and under the phrase marks, following a drag (the two
   bars aren't as wide, so the range alone doesn't show where the section
@@ -974,13 +976,14 @@ view).
   it's none. Each file keeps its own while the screen is open
   ([`backing_track.dart`](../tabcam_app/lib/capture/backing_track.dart)).
   The one in the frame is marked in the list.
-- **The speed** (a recording, video or link playing in the app, not a
-  page in a frame): under the section, **Slower** (−) and **Faster**
-  (+) either side of a slider from 0.25× to 1.5× in steps of 5 % (each
-  button one step, greyed out at the ends), the speed after them
-  (`0.75×`, in the primary colour once changed; a tap on it goes back to
-  1×) and **Normal speed** (↺, lit once changed), which goes back to 1×
-  too. The pitch stays, so a part
+- <a id="the-speed-buttons"></a>**The speed** (a recording, video or link playing in the app, not a
+  page in a frame): at the end of the line with the file's name and
+  where it plays now, **Slower** (−) and **Faster** (+) either side of
+  the speed (`0.75×`, in the primary colour once changed; a tap on it,
+  "Normal speed (1×)", goes back to 1×), from 0.25× to 1.5× in steps of
+  5 % (each button one step, greyed out at the ends). No slider and no
+  separate reset button. In a sidebar dragged narrow the name gives way
+  first, then the time and the speed shrink to fit. The pitch stays, so a part
   can be learnt slowly (the players keep the pitch: ExoPlayer, AVPlayer
   and the browsers' `playbackRate`). The speed is kept for the next file
   chosen while the screen is open; a section plays at it too.

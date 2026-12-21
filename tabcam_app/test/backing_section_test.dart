@@ -775,20 +775,24 @@ void main() {
         .colors
         .playedColor;
     final scheme = theme.colorScheme;
-    // See-through, so a section's band over it still shows.
-    expect(played(), scheme.primary.withValues(alpha: 0.75));
+    // A little darker than the theme colour, so the playhead stands out
+    // from the section; see-through, so a section's band over it still
+    // shows.
+    Color darker(Color c) =>
+        Color.lerp(c, Colors.black, 0.2)!.withValues(alpha: 0.75);
+    expect(played(), darker(scheme.primary));
 
     recording.value = true;
     await tester.pump();
     expect(track.recording, isTrue);
-    expect(played(), scheme.error.withValues(alpha: 0.75));
+    expect(played(), darker(scheme.error));
 
     recording.value = false;
     await tester.pump();
-    expect(played(), scheme.primary.withValues(alpha: 0.75));
+    expect(played(), darker(scheme.primary));
 
     // A section (Repeat on): its band over the bar, and its range, in the
-    // secondary colour, as see-through.
+    // secondary colour a little lighter, as see-through.
     await tester.runAsync(
       () => track.setSection(
         const Duration(seconds: 10),
@@ -796,7 +800,11 @@ void main() {
       ),
     );
     await tester.pump();
-    final band = scheme.secondary.withValues(alpha: 0.75);
+    final band = Color.lerp(
+      scheme.secondary,
+      Colors.white,
+      0.3,
+    )!.withValues(alpha: 0.75);
     expect(
       tester
           .widget<ColoredBox>(find.byKey(const Key('cam-along-section-mark')))
