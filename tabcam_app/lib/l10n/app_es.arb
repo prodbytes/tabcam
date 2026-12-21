@@ -326,8 +326,6 @@
   "textViewColumns": "Columnas",
   "textViewColumnsTip": "Columnas: mostrar la tablatura en dos columnas, dividida por la mitad",
   "textViewColumnsOn": "Columnas: volver a una columna, para editar",
-  "textViewDragTip": "Mover la tablatura arrastrándola",
-  "textViewDragOn": "Dejar de mover la tablatura",
   "textViewNotesTip": "Notas: mostrar la nota de cada traste, según la afinación de la cuerda",
   "textViewNotesOn": "Intervalos: mostrar el intervalo de cada nota desde la raíz de su acorde, en números romanos",
   "textViewIntervalsOn": "Intervalos: volver a los trastes",

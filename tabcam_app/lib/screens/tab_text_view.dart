@@ -102,10 +102,10 @@ class TabTextView extends StatefulWidget {
   /// event has no text tab.
   final String? sample;
 
-  /// Where Copy, Fix, Rescan and Verified go: the event screen's app bar
-  /// builds them from it ([TabTextActions.build]), and the line above the
-  /// text has the editing tools alone. Null (the locked preview, tests):
-  /// they're on that line, on its right.
+  /// Where Columns, Copy, Fix, Rescan and Verified go: the event screen's
+  /// app bar builds them from it ([TabTextActions.build]), and the line
+  /// above the text has the editing tools, then Notes and the zoom. Null
+  /// (the locked preview, tests): they're on that line, on its right.
   final TabTextActions? actions;
 
   /// The user just chose to write the tab from scratch: the field takes
@@ -116,10 +116,10 @@ class TabTextView extends StatefulWidget {
   State<TabTextView> createState() => _TabTextViewState();
 }
 
-/// The Text view's Copy, Fix, Rescan and Verified, for the event screen's
-/// app bar: the view shown with it ([TabTextView.actions]) builds them,
-/// and it notifies whenever they change (Verified toggled, Rescan or Fix
-/// working).
+/// The Text view's Columns, Copy, Fix, Rescan and Verified, for the
+/// event screen's app bar: the view shown with it ([TabTextView.actions])
+/// builds them, and it notifies whenever they change (Verified toggled,
+/// Rescan or Fix working).
 class TabTextActions extends ChangeNotifier {
   _TabTextViewState? _view;
 
@@ -187,10 +187,6 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
   /// How large the text shows: its usual size times this ([textZooms]).
   /// Not kept: the view opens at the usual size.
   double _zoom = 1;
-
-  /// Drag to move is on: a drag moves the text instead of editing or
-  /// selecting it ([TextMover]).
-  bool _dragging = false;
 
   final _mover = GlobalKey<TextMoverState>();
 
@@ -942,45 +938,60 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // The editing tools; Copy, Fix, Rescan and Verified on their
-        // right, or in the app bar ([TabTextView.actions]). Part of the
-        // text field's tap region: a press on a button keeps the keyboard
-        // focus, and the cursor, in the text (on a computer a tap outside
-        // the field would unfocus it, and the keys would go nowhere until
-        // the text is clicked again).
-        TextFieldTapRegion(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: widget.actions != null
-                ? (editable && review == null && !_reading
-                      ? _tools(wrap: true)
-                      : const SizedBox.shrink())
-                : Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: editable && review == null && !_reading
-                              ? _tools()
-                              : const SizedBox.shrink(),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        flex: 3,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: _actions(context, compact: false),
+        // The editing tools, then Notes and the zoom (alone while the
+        // text is to read); Columns, Copy, Fix, Rescan and Verified on
+        // their right, or in the app bar ([TabTextView.actions]). Part of
+        // the text field's tap region: a press on a button keeps the
+        // keyboard focus, and the cursor, in the text (on a computer a tap
+        // outside the field would unfocus it, and the keys would go
+        // nowhere until the text is clicked again). Squeezed (a phone's
+        // view beside a sidebar), at most half the height, scrolling.
+        Flexible(
+          child: SingleChildScrollView(
+            child: TextFieldTapRegion(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: widget.actions != null
+                    ? (review != null
+                          ? const SizedBox.shrink()
+                          : editable && !_reading
+                          ? _tools(wrap: true, then: _viewControls())
+                          : Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: _viewControls(),
+                            ))
+                    : Row(
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: editable && review == null && !_reading
+                                  ? _tools()
+                                  : const SizedBox.shrink(),
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            flex: 3,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                spacing: 8,
+                                children: [
+                                  if (review == null) _viewControls(),
+                                  ..._actions(context, compact: false),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+              ),
+            ),
           ),
         ),
         if (_busy) ...[
@@ -1018,53 +1029,47 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
     );
   }
 
-  /// The text (the editor, or the two columns) zoomable and movable
-  /// ([TextMover]), with Drag to move, Zoom in and Zoom out over its
-  /// bottom right ([TextViewControls]), as a PDF's.
-  Widget _zoomable(Widget text) {
-    final across = !_reading
+  /// The text (the editor, or the two columns), zoomed by a pinch or
+  /// Ctrl / ⌘ + the wheel ([TextMover]); its buttons are on the line
+  /// above it ([_viewControls]).
+  Widget _zoomable(Widget text) => TextMover(
+    key: _mover,
+    zoom: _zoom,
+    onZoom: (zoom) => setState(() => _zoom = zoom),
+    down: _reading ? _columnsDown : _down,
+    across: !_reading
         ? [_across]
-        : [_leftAcross, if (_shownSplit() != null) _rightAcross];
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: TextMover(
-            key: _mover,
-            zoom: _zoom,
-            onZoom: (zoom) => setState(() => _zoom = zoom),
-            dragging: _dragging,
-            down: _reading ? _columnsDown : _down,
-            across: across,
-            child: text,
-          ),
-        ),
-        Positioned(
-          right: 8,
-          bottom: 8,
-          // In the text field's tap region: zooming keeps the cursor in
-          // the text.
-          child: TextFieldTapRegion(
-            child: TextViewControls(
-              zoom: _zoom,
-              onZoom: (zoom) => _mover.currentState?.zoomTo(zoom),
-              notation: _notation,
-              onNotation: (notation) {
-                // Pending edits saved first: Notes shows what's saved.
-                _saveSoon?.cancel();
-                _save();
-                FocusScope.of(context).unfocus();
-                setState(() => _notation = notation);
-              },
-              dragging: _dragging,
-              onDragging: (on) {
-                // Moving, not typing: the keyboard goes.
-                if (on) FocusScope.of(context).unfocus();
-                setState(() => _dragging = on);
-              },
-            ),
-          ),
-        ),
-      ],
+        : [_leftAcross, if (_shownSplit() != null) _rightAcross],
+    child: text,
+  );
+
+  /// Notes' next state ([TabNotation]): pending edits saved first, as
+  /// Notes shows what's saved.
+  void _setNotation(TabNotation notation) {
+    _saveSoon?.cancel();
+    _save();
+    FocusScope.of(context).unfocus();
+    setState(() => _notation = notation);
+  }
+
+  /// Notes and the zoom ([TextViewControls]), on the line above the
+  /// text after the editing tools; on a phone closer together, as the
+  /// tools are, each tap area its 40 px button.
+  Widget _viewControls() {
+    final phone = MediaQuery.sizeOf(context).width < 600;
+    return Theme(
+      data: phone
+          ? Theme.of(
+              context,
+            ).copyWith(materialTapTargetSize: MaterialTapTargetSize.shrinkWrap)
+          : Theme.of(context),
+      child: TextViewControls(
+        zoom: _zoom,
+        onZoom: (zoom) => _mover.currentState?.zoomTo(zoom),
+        notation: _notation,
+        onNotation: _setNotation,
+        gap: phone ? 4 : 8,
+      ),
     );
   }
 
@@ -1410,7 +1415,9 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
       ? Wrap(spacing: gap, runSpacing: 4, children: children)
       : Row(mainAxisSize: MainAxisSize.min, spacing: gap, children: children);
 
-  Widget _tools({bool wrap = false}) {
+  /// [then] goes after the last tool as one piece: wrapped, it moves to
+  /// the next line whole.
+  Widget _tools({bool wrap = false, Widget? then}) {
     final enabled = !_busy;
     final scheme = Theme.of(context).colorScheme;
     // On a phone, with the line to themselves, closer together, so as
@@ -1534,6 +1541,7 @@ class _TabTextViewState extends State<TabTextView> implements TabWriter {
             onPressed: enabled ? _newStaff : null,
             icon: const Icon(Icons.playlist_add),
           ),
+          ?then,
         ],
       ),
     );

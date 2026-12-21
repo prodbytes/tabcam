@@ -2062,18 +2062,6 @@ abstract class AppLocalizations {
   /// **'Columns: back to one column, to edit'**
   String get textViewColumnsOn;
 
-  /// Text view: tooltip of the Drag to move button (a hand, at the bottom right with the zoom buttons) while off; on, a drag moves the text instead of editing or selecting it
-  ///
-  /// In en, this message translates to:
-  /// **'Move the tab by dragging it'**
-  String get textViewDragTip;
-
-  /// Text view: tooltip of the Drag to move button while on; tapped, a drag edits or selects the text again
-  ///
-  /// In en, this message translates to:
-  /// **'Stop moving the tab'**
-  String get textViewDragOn;
-
   /// Text view: tooltip of Notes, off
   ///
   /// In en, this message translates to:

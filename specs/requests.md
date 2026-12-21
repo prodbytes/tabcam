@@ -5609,6 +5609,24 @@ spec.
    step from 0.25× to 1.5×. The speed slider and the **Normal speed**
    (↺) button are gone. In `play_along_sidebar.dart` (`_SpeedBar`);
    tested in `backing_speed_test.dart`. See [cam](cam.md#the-speed-buttons).
+3. **"On the tabs view, text, move the controls (zoom, and notes) to the
+   top line beside other buttons, remove hand drag."** The Text view's
+   Notes, Zoom out, the zoom and Zoom in no longer float over the
+   text's bottom right: they're round tonal buttons on the line of
+   buttons above the text, right after the editing tools, as one group
+   (on a phone on a line of their own below the tools; alone on the line
+   while Columns or Notes shows the text to read). Not in the app bar
+   beside Columns: with three more icons the title had no room (22 px on
+   a 390 px phone, and the bar overflowed at 600 px). The zoom's
+   percentage now always shows, `100%` too, so the buttons don't move
+   as it changes. **Drag to move** (the hand) is gone, with its layer
+   over the text and its two strings: a drag edits or selects the text
+   again; a pinch and Ctrl / ⌘ + the wheel still zoom. The line above
+   the text takes at most half the view's height and scrolls past it (a
+   phone's view squeezed beside the dictionary). In `text_zoom.dart`
+   (`TextViewControls`, `TextMover`) and `tab_text_view.dart`; tested
+   in `text_zoom_test.dart` and `text_app_bar_test.dart`. See
+   [tab recognition](tab-recognition.md#zoom).
 
 ## 2026-12-17
 

@@ -1241,12 +1241,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textViewColumnsOn => 'Columns: back to one column, to edit';
 
   @override
-  String get textViewDragTip => 'Move the tab by dragging it';
-
-  @override
-  String get textViewDragOn => 'Stop moving the tab';
-
-  @override
   String get textViewNotesTip =>
       'Notes: show each fret\'s note, from the string\'s tuning';
 

@@ -66,8 +66,9 @@ void main() {
   ) async {
     await _open(tester);
     expect(_editorSize(tester), 15);
-    // No percentage at the usual size.
-    expect(find.byKey(const Key('text-zoom')), findsNothing);
+    // 100% at the usual size: there already, so the buttons don't move.
+    expect(find.text('100%'), findsOneWidget);
+    final zoomInAt = tester.getRect(find.byKey(const Key('text-zoom-in')));
 
     // Scrolled down a way, a button's zoom keeps the top left of what
     // shows where it is.
@@ -78,6 +79,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(_editorSize(tester), 15 * 1.25);
     expect(find.text('125%'), findsOneWidget);
+    expect(
+      tester.getRect(find.byKey(const Key('text-zoom-in'))).left,
+      closeTo(zoomInAt.left, 2),
+    );
     expect(down.pixels, closeTo(250, 0.01));
     expect(_scroll(tester, Axis.horizontal, find.byType(TextField)).pixels, 0);
 
@@ -105,53 +110,47 @@ void main() {
     expect(tester.getSize(find.byType(TextField)).width, 1600 * textZooms.last);
   });
 
-  testWidgets('Drag to move: a drag, a mouse\'s too, moves the text', (
-    tester,
-  ) async {
+  testWidgets('Notes and the zoom are on the line above the text, at its '
+      'right end; no Drag to move: a drag selects the text', (tester) async {
     await _open(tester);
+    final text = tester.getRect(find.byType(TextMover));
+    final notes = tester.getRect(find.byKey(const Key('text-notes')));
+    final zoomOut = tester.getRect(find.byKey(const Key('text-zoom-out')));
+    final zoomIn = tester.getRect(find.byKey(const Key('text-zoom-in')));
+    final overtype = tester.getRect(find.byKey(const Key('text-overtype')));
+    for (final button in [notes, zoomOut, zoomIn]) {
+      expect(button.bottom, lessThanOrEqualTo(text.top));
+      expect(button.center.dy, closeTo(overtype.center.dy, 4));
+      expect(button.left, greaterThan(overtype.right));
+    }
+    // Notes, then Zoom out and Zoom in, before Columns on its right.
+    expect(notes.right, lessThanOrEqualTo(zoomOut.left));
+    expect(zoomOut.right, lessThanOrEqualTo(zoomIn.left));
+    expect(
+      zoomIn.right,
+      lessThanOrEqualTo(
+        tester.getRect(find.byKey(const Key('text-columns'))).left,
+      ),
+    );
+
+    expect(find.byKey(const Key('text-drag')), findsNothing);
+    expect(find.byKey(const Key('text-drag-layer')), findsNothing);
     final editor = find.byType(TextField);
     final down = _scroll(tester, Axis.vertical, editor);
     final across = _scroll(tester, Axis.horizontal, editor);
-    final middle = tester.getCenter(find.byType(TabTextView));
-
-    // Off, nothing is over the text: a drag edits or selects it.
-    expect(find.byKey(const Key('text-drag-layer')), findsNothing);
-
-    await tester.tap(find.byKey(const Key('text-drag')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('text-drag-layer')), findsOneWidget);
-    expect(find.byTooltip('Stop moving the tab'), findsOneWidget);
-
+    final from = text.topLeft + const Offset(60, 40);
     await tester.dragFrom(
-      middle,
-      const Offset(-200, -250),
+      from,
+      const Offset(150, 0),
       kind: PointerDeviceKind.mouse,
-    );
-    await tester.pumpAndSettle();
-    expect(down.pixels, greaterThan(150));
-    expect(across.pixels, greaterThan(150));
-
-    // Dragged back past the start, it stops there.
-    await tester.dragFrom(
-      middle,
-      const Offset(600, 600),
-      kind: PointerDeviceKind.touch,
     );
     await tester.pumpAndSettle();
     expect(down.pixels, 0);
     expect(across.pixels, 0);
-
-    // The wheel still scrolls over the layer.
-    final mouse = TestPointer(1, PointerDeviceKind.mouse);
-    await tester.sendEventToBinding(mouse.hover(middle));
-    await tester.sendEventToBinding(mouse.scroll(const Offset(0, 120)));
-    await tester.pump();
-    expect(down.pixels, 120);
-
-    // Off again: the layer goes, the text is edited as before.
-    await tester.tap(find.byKey(const Key('text-drag')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('text-drag-layer')), findsNothing);
+    expect(
+      tester.widget<TextField>(editor).controller!.selection.isCollapsed,
+      isFalse,
+    );
   });
 
   testWidgets('Ctrl + the wheel zooms about the pointer, and doesn\'t scroll', (
@@ -196,7 +195,7 @@ void main() {
     expect(_editorSize(tester), closeTo(30, 0.01));
   });
 
-  testWidgets('Columns zoom and move too', (tester) async {
+  testWidgets('Columns zoom too', (tester) async {
     await _open(tester);
     await tester.tap(find.byKey(const Key('text-columns')));
     await tester.pumpAndSettle();
@@ -218,44 +217,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(size(left), 15 * 1.25);
     expect(size(right), 15 * 1.25);
-
-    await tester.tap(find.byKey(const Key('text-drag')));
-    await tester.pumpAndSettle();
-    final down = _scroll(tester, Axis.vertical, left);
-    final leftAcross = _scroll(
-      tester,
-      Axis.horizontal,
-      find.descendant(of: left, matching: find.byType(RichText)),
-    );
-    final rightAcross = _scroll(
-      tester,
-      Axis.horizontal,
-      find.descendant(of: right, matching: find.byType(RichText)),
-    );
-    // A drag on the right column moves it sideways, and both down.
-    final onRight =
-        tester.getTopLeft(find.byType(TabTextView)) + const Offset(750, 400);
-    await tester.dragFrom(
-      onRight,
-      const Offset(-200, -200),
-      kind: PointerDeviceKind.mouse,
-    );
-    await tester.pumpAndSettle();
-    expect(down.pixels, greaterThan(150));
-    expect(rightAcross.pixels, greaterThan(150));
-    expect(leftAcross.pixels, 0);
   });
 
-  testWidgets('Notes, over Drag to move: the tab to read, each fret its '
-      'note where it was; again, its interval; again, the editor', (
-    tester,
-  ) async {
+  testWidgets('Notes: the tab to read, each fret its note where it was; '
+      'again, its interval; again, the editor', (tester) async {
     await _open(tester);
     final notes = find.byKey(const Key('text-notes'));
-    expect(
-      tester.getRect(notes).bottom,
-      lessThanOrEqualTo(tester.getRect(find.byKey(const Key('text-drag'))).top),
-    );
     expect(
       tester.widget<IconButton>(notes).tooltip,
       "Notes: show each fret's note, from the string's tuning",
@@ -282,6 +249,8 @@ void main() {
       "Intervals: show each note's interval from its chord's root, in "
       'Roman numerals',
     );
+    // Still on the line above the text, with the zoom, while it reads.
+    expect(find.byKey(const Key('text-zoom-in')), findsOneWidget);
 
     // Again: the intervals, each chord's from the note on its lowest
     // string, in Roman numerals.

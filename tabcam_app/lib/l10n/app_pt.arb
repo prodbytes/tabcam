@@ -326,8 +326,6 @@
   "textViewColumns": "Colunas",
   "textViewColumnsTip": "Colunas: mostrar a tablatura em duas colunas, dividida ao meio",
   "textViewColumnsOn": "Colunas: voltar a uma coluna, para editar",
-  "textViewDragTip": "Mover a tablatura arrastando",
-  "textViewDragOn": "Parar de mover a tablatura",
   "textViewNotesTip": "Notas: mostrar a nota de cada casa, pela afinação da corda",
   "textViewNotesOn": "Intervalos: mostrar o intervalo de cada nota a partir da tônica do seu acorde, em algarismos romanos",
   "textViewIntervalsOn": "Intervalos: voltar às casas",
