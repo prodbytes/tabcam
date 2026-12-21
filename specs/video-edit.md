@@ -842,8 +842,9 @@ song, **Add a song**.
   their names as tooltips under it (⟲ and ⤓), both shrinking to fit
   rather than crowd out the file's name, at the largest text sizes too. Pressed, it downloads **the video** as edited, both lanes
   mixed; its arrow opens a menu of **The video (MP4)**, **The video
-  without sound (MP4)** and **The sound only (M4A)** (both lanes mixed;
-  off when neither lane is heard): **the whole video as an MP4** (H.264
+  without sound (MP4)**, **The sound only (M4A)** (both lanes mixed;
+  off when neither lane is heard) and **The separate files (ZIP)**
+  ([below](#the-separate-files)): **the whole video as an MP4** (H.264
   and AAC), **its sound alone as an M4A** (AAC, `audio/mp4`).
   Each item says the format it makes here (the editor's `formats()`):
   MP4 and M4A on Android, iOS and the browsers that make them (Chrome,
@@ -880,8 +881,42 @@ song, **Add a song**.
   Download all stay instant, the file as it is. **The video made is
   kept** with the page once it's saved, and plays in the video's place
   until the edit changes ([the kept download](#the-kept-download)); the
-  video without sound, the sound only, a video downloaded as it is and
-  a download cancelled keep nothing.
+  video without sound, the sound only, the separate files, a video
+  downloaded as it is and a download cancelled keep nothing.
+- <a id="the-separate-files"></a>**The separate files (ZIP)**, the
+  menu's last item (a zipped folder icon): the edit's parts, each a file
+  of its own, in one zip, to be put together again in another editor.
+  In it:
+  - **the video** as edited, without sound, as the menu's second item
+    makes it (the kept part, with what's drawn over it, the watermark as
+    this user's download has it, and its fades), named as the video is
+    in the list: `Made-up riff.mp4`;
+  - **the video's own sound** alone (a take's recording), as a sound
+    file named for its lane after the video's name:
+    `Made-up riff - Take.m4a` on a take, `Made-up riff - Video
+    sound.m4a` on any other video;
+  - **the song** alone (the backing track), placed as the edit places
+    it, silent where it doesn't play: `Made-up riff - Song.m4a` on a
+    take, `Made-up riff - Track.m4a` on any other video.
+
+  Each sound is its lane as it is in the mix: its level through the
+  master's, its channels, balance and instruments, and the fades. All
+  three start where the kept part does (a song that comes in later is
+  silent until then) and run to its end (on Android and iOS a sound
+  file ends where its sound does, as The sound only's), so laid
+  together from their starts they're the video Download makes. A lane
+  that isn't heard (it
+  or the master muted, or at 0%; no song) has no file; with neither
+  heard the item is off, as The sound only is. The files are in the
+  formats made here (a `.webm` and `.wav`s where the browser makes
+  those), the lanes' names in the app's language; a long name is cut,
+  never the lane's. The zip is named as the video's download is,
+  `Made-up riff_20261117-180509.zip`, and stores the files as they are
+  (media doesn't deflate), all made on the device as the other
+  downloads are: the sounds first, each mixed in a moment, then the
+  video, the progress bar going through them all. Nothing of it is
+  kept with the page ([`_downloadParts`](../tabcam_app/lib/screens/video_edit_screen.dart),
+  `zipFiles` in [`download.dart`](../tabcam_app/lib/export/download.dart)).
 
 ### How the edit is stored
 
@@ -978,8 +1013,8 @@ that's made), on the device (in memory on the web) and, signed in,
 like a page's file. A change still waiting to be kept (the edit is kept
 a moment after it's made) is kept first, so the render says what it was
 made from. Nothing is kept for the video without sound, the sound only,
-a video downloaded as it is (its own file plays already) or a download
-cancelled.
+the separate files, a video downloaded as it is (its own file plays
+already) or a download cancelled.
 
 **It plays in the video's place**: the [file
 screen](event-screen.md#file-screen)'s player and the file list's play
@@ -1216,7 +1251,7 @@ never stored. It says:
   the sound only;
 - the **fades** (`fadeIn`, `fadeOut`, [fades](#fades)): the edit's (3 s
   each by default), each at most half the kept part; the same in all
-  three of Download's plans;
+  of Download's plans;
 - whether it's a **passthrough**: the whole video, its own sound at
   100% and as recorded (its channels and balance, its instruments not
   changed), no song, nothing drawn over it, no fades, and the input already in the
@@ -1224,10 +1259,16 @@ never stored. It says:
   then does Download save the file as it is; everything else is
   rendered.
 
-Download's three items are three plans of the same edit: **the video**;
+Download's items are plans of the same edit: **the video**;
 **the video without sound** (the same plan with neither lane: only the
 sound is dropped, the layers kept); **the sound only** (no picture,
-both lanes mixed, no layers).
+both lanes mixed, no layers); and, for [the separate
+files](#the-separate-files), the video without sound and the sound
+only's plan once per lane heard, with that lane alone (`ownAlone`,
+`songAlone`: the plan the sound only would have with the other lane
+muted, so the two sounds add up to the mix; checked in
+`test/render_plan_test.dart`, and their sum against the mix, to the
+sample, in the browser: `test/web_video_editor_test.dart`).
 The preview's plan (`preview: true`) leaves the files out and keeps a
 lane that isn't heard at level 0, so muting and unmuting only change a
 level and move nothing (what moves sound, the plan's `timeline`: the

@@ -664,6 +664,7 @@
   "videoEditDownloadVideo": "O vídeo ({format})",
   "videoEditDownloadSilent": "O vídeo sem som ({format})",
   "videoEditDownloadSound": "Só o som ({format})",
+  "videoEditDownloadParts": "Os arquivos separados (ZIP)",
   "videoEditDownloading": "Criando o arquivo…",
   "videoEditCouldntDownload": "Não deu para criar o arquivo",
   "videoEditOnTheVideo": "No vídeo",

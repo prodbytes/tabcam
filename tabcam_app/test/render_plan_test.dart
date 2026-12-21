@@ -192,6 +192,54 @@ void main() {
       expect(p.passthrough, isFalse);
     });
 
+    test('each lane alone: the sound\'s parts, as they are in the mix', () {
+      // Kept 3–9 s; the video's own sound at 60%, a song from 1 s in, at
+      // half the level, through a master at 150%.
+      final edit = PageEdit(
+        start: s(3),
+        end: s(9),
+        ownVolume: 0.6,
+        song: SongMode.manual,
+        trackId: 'k1',
+        offset: s(1),
+        trackVolume: 0.5,
+        masterVolume: 1.5,
+        fadeIn: s(1),
+        fadeOut: s(2),
+      );
+      RenderPlan sound(PageEdit edit) =>
+          plan(edit, songLength: s(30), kind: RenderKind.sound);
+      final p = sound(edit);
+      expect((p.ownHeard, p.songHeard), (true, true));
+      final own = p.ownAlone;
+      final song = p.songAlone;
+      // Each is the sound alone of the edit with the other lane muted.
+      expect(own, sound(edit.copyWith(songMuted: true)));
+      expect(song, sound(edit.copyWith(ownMuted: true)));
+      expect((own.own, own.song), (p.own, null));
+      expect((song.own, song.song), (null, p.song));
+      expect(own.own!.volume, closeTo(0.9, 1e-9));
+      expect(song.song!.volume, closeTo(0.75, 1e-9));
+      expect(song.song!.clips, [SongClip(at: s(1), from: s(0), to: s(5))]);
+      for (final part in [own, song]) {
+        // As long as the kept part, fading as it does, a sound file of
+        // the same video.
+        expect(part.video, isFalse);
+        expect(part.format, EditFormat.m4a);
+        expect(part.input, video);
+        expect((part.start, part.end), (s(3), s(9)));
+        expect((part.fadeIn, part.fadeOut), (s(1), s(2)));
+        expect(part.hasSound, isTrue);
+      }
+      // A lane that isn't heard has no part: muted, it's left out.
+      final muted = plan(
+        PageEdit(start: s(3), end: s(9), ownMuted: true),
+        kind: RenderKind.sound,
+      );
+      expect((muted.ownHeard, muted.songHeard), (false, false));
+      expect(muted.ownAlone.hasSound, isFalse);
+    });
+
     test('no edit: the whole video as it is, fading in and out over 3 s', () {
       final p = plan(null);
       expect(p.start, Duration.zero);

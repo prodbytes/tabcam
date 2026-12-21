@@ -5632,3 +5632,25 @@ spec.
    and Portuguese; tested in `tab_notes_test.dart` and
    `text_zoom_test.dart`. See
    [tab recognition](tab-recognition.md#intervals).
+
+## 2026-12-21
+
+1. **"In the video editor add an option to download a zip with separate
+   media files (video, recording and backing tracks)."** Download's
+   menu has a fourth item, **The separate files (ZIP)**: one zip of the
+   video as edited without sound (`Made-up riff.mp4`), the video's own
+   sound alone (`Made-up riff - Take.m4a`; "Video sound" on a video
+   that isn't a take) and the song alone, placed as in the edit
+   (`Made-up riff - Song.m4a`; "Track"), each from the kept part's
+   start and as it is in the mix, so together from their starts they're
+   the video Download makes. A lane that isn't heard has no file, and the
+   item is off when neither is; nothing is kept with the page. All made
+   on the device with the renderers Download already uses (a sound
+   plan with one lane: `RenderPlan.ownAlone`, `songAlone`), zipped
+   stored (`zipFiles`, `suffixed` in `download.dart`); in
+   `video_edit_screen.dart` (`_downloadParts`, with `_download` now
+   sharing `_making`), the item's name in English, Spanish and
+   Portuguese; tested in `video_edit_test.dart`,
+   `kept_render_test.dart`, `render_plan_test.dart` and
+   `download_test.dart`. See
+   [video edit](video-edit.md#the-separate-files).

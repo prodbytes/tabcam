@@ -134,8 +134,10 @@ review notes ([app stores](app-stores.md)).
   left, a small watermark that only Premium removes, and fades in from
   and out to black, both sounds with them (3 s each by default, adjustable). The edit is kept with the video (older apps still
   read its sound) and played as it says, no file made; Download makes
-  one on the device: the video or the video without sound (MP4), or
-  the sound only (M4A; WebM and WAV where a browser can't make those).
+  one on the device: the video or the video without sound (MP4), the
+  sound only (M4A; WebM and WAV where a browser can't make those), or
+  the separate files (a zip of the video without sound and each sound
+  lane as a file of its own).
 - [Instruments (stem separation)](stems.md): in the video editor, each
   sound lane can be split into its instruments (Vocals, Drums, Bass,
   Other), each with a level and a Mute of its own, from the lane's

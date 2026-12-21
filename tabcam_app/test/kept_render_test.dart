@@ -459,8 +459,8 @@ void main() {
       expect(platform.seeks, contains(s(2)));
     });
 
-    testWidgets('a download cancelled, the sound alone or the video as it '
-        'is keeps nothing', (tester) async {
+    testWidgets('a download cancelled, the sound alone, the separate files or '
+        'the video as it is keeps nothing', (tester) async {
       tall(tester);
       final (library, id) = (await tester.runAsync(
         () => _capture(video: 'webm'),
@@ -473,6 +473,9 @@ void main() {
       saving = true;
       await download(tester, library, id, key: 'video-edit-download-sound');
       expect(saved, hasLength(1));
+      expect(_page(library, id).render, isNull);
+      await download(tester, library, id, key: 'video-edit-download-parts');
+      expect(saved, hasLength(2));
       expect(_page(library, id).render, isNull);
 
       // An MP4 as it is (no watermark, title nor fades: a capture with

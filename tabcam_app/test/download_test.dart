@@ -43,6 +43,33 @@ void main() {
     expect(long.length, 124);
   });
 
+  test('a name with a suffix is cut so the suffix fits', () {
+    expect(suffixed(' Made-up riff ', ' - Take'), 'Made-up riff - Take');
+    final take = safeFileName(suffixed('a' * 200, ' - Take'), 'm4a');
+    final song = safeFileName(suffixed('a' * 200, ' - Song'), 'm4a');
+    expect(take, endsWith('a - Take.m4a'));
+    expect(take.length, 124);
+    expect(song, isNot(take));
+  });
+
+  test('files zipped as they are, in the order given', () {
+    final video = Uint8List.fromList(List.generate(4000, (i) => i % 7));
+    final sound = Uint8List.fromList([4, 5, 6]);
+    final bytes = zipFiles([
+      ('Made-up riff.mp4', video),
+      ('Made-up riff - Take.m4a', sound),
+    ]);
+    final zip = ZipDecoder().decodeBytes(bytes);
+    expect(
+      [for (final f in zip.files) f.name],
+      ['Made-up riff.mp4', 'Made-up riff - Take.m4a'],
+    );
+    expect(zip.files[0].content, video);
+    expect(zip.files[1].content, sound);
+    // Stored, not deflated: what repeats is as long in the zip.
+    expect(bytes.length, greaterThan(video.length + sound.length));
+  });
+
   late Library library;
   late String id;
   final saved = <(String, Uint8List, String)>[];

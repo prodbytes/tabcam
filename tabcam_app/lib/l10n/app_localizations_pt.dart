@@ -2465,6 +2465,9 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get videoEditDownloadParts => 'Os arquivos separados (ZIP)';
+
+  @override
   String get videoEditDownloading => 'Criando o arquivo…';
 
   @override
