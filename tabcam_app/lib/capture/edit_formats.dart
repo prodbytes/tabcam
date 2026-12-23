@@ -119,3 +119,24 @@ enum WebSoundWay {
   /// The format it makes.
   EditFormat get format => this == wav ? EditFormat.wav : EditFormat.m4a;
 }
+
+/// How the browser's editor makes the video, best first.
+enum WebVideoWay {
+  /// Each frame the video shows encoded with its own time (WebCodecs'
+  /// VideoEncoder, H.264), the sound mixed offline and encoded apart
+  /// (the AudioEncoder, AAC), both written to an MP4 here (`mp4Bytes`):
+  /// picture and sound are in step by the times in the file, whatever
+  /// the device was busy with while it was made.
+  encoder,
+
+  /// The video played into a canvas and recorded with the mix as they
+  /// play (MediaRecorder): where either encoder is missing, for a video
+  /// whose own sound won't decode or is too long to decode whole, and
+  /// for a kept part too long to mix at the encoder's rate.
+  recorder;
+
+  /// The best way where the VideoEncoder makes H.264 and the
+  /// AudioEncoder AAC ([encoders]).
+  static WebVideoWay best({required bool encoders}) =>
+      encoders ? WebVideoWay.encoder : WebVideoWay.recorder;
+}

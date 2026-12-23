@@ -12,6 +12,7 @@ import 'package:web/web.dart' as web;
 import 'edit_formats.dart';
 import 'edit_layers.dart';
 import 'm4a.dart';
+import 'mp4.dart';
 import 'stem_split.dart';
 import 'video_edit.dart';
 import 'webm_times.dart';
@@ -50,11 +51,21 @@ class WebVideoEditor implements VideoEditing {
   /// recorded in, as it plays.
   WebVideoEditor({
     @visibleForTesting this.soundWay,
+    @visibleForTesting this.videoWay,
     @visibleForTesting this.soundContext,
     @visibleForTesting this.streamedOver = _streamedOver,
   });
 
   final WebSoundWay? soundWay;
+
+  /// For tests: makes the video that way, whatever the browser can.
+  final WebVideoWay? videoWay;
+
+  /// What the last video made was made of, for tests and the log: the
+  /// way it went, the frames encoded, and the frames the video showed
+  /// that weren't caught (the page too busy to see them go by).
+  @visibleForTesting
+  ({WebVideoWay way, int frames, int missed})? lastVideo;
   final web.AudioContext Function()? soundContext;
 
   /// A video longer than this has its own sound streamed as it plays, in
@@ -77,10 +88,74 @@ class WebVideoEditor implements VideoEditing {
   Future<EditFormats> formats() => _formats ??= () async {
     final type = videoRecorderType((t) => web.MediaRecorder.isTypeSupported(t));
     return EditFormats(
-      video: type == null ? EditFormat.webm : EditFormat.recorded(type),
+      video: await _videoWay() == WebVideoWay.encoder
+          ? EditFormat.mp4
+          : type == null
+          ? EditFormat.webm
+          : EditFormat.recorded(type),
       sound: (await _soundWay(2)).format,
     );
   }();
+
+  /// How the video is made here: with the encoders where the browser has
+  /// both (H.264, checked for a 720p frame, and AAC) and tells each
+  /// frame the video shows (requestVideoFrameCallback).
+  Future<WebVideoWay> _videoWay() async =>
+      videoWay ??
+      WebVideoWay.best(
+        encoders:
+            _hasFrameCallback &&
+            await _canEncode(2) &&
+            await _h264(1280, 720) != null,
+      );
+
+  static bool get _hasFrameCallback =>
+      web.window.has('HTMLVideoElement') &&
+      web.window
+          .getProperty<JSObject>('HTMLVideoElement'.toJS)
+          .getProperty<JSObject>('prototype'.toJS)
+          .has('requestVideoFrameCallback');
+
+  /// The H.264 the VideoEncoder makes of a [width] by [height] frame
+  /// here: the Baseline profile (its frames are encoded in the order
+  /// they show, which the MP4 written here counts on), at the first
+  /// level that fits the frame, as length-prefixed NAL units; null when
+  /// it makes none.
+  static Future<web.VideoEncoderConfig?> _h264(int width, int height) async {
+    if (!web.window.has('VideoEncoder') || !web.window.has('VideoFrame')) {
+      return null;
+    }
+    final pixels = width * height;
+    // Levels 3.1 (720p), 4.0 (1080p), 5.1 (4K) and 5.2.
+    final levels = [
+      if (pixels <= 1280 * 720) '1F',
+      if (pixels <= 2048 * 1088) '28',
+      if (pixels <= 4096 * 2304) '33',
+      '34',
+    ];
+    for (final codec in [
+      for (final level in levels) 'avc1.42E0$level',
+      for (final level in levels) 'avc1.4200$level',
+    ]) {
+      final config = web.VideoEncoderConfig(
+        codec: codec,
+        width: width,
+        height: height,
+        // About a tenth of a bit a pixel at 30 frames a second: 2.8
+        // Mbit/s for 720p, 6.2 for 1080p.
+        bitrate: (pixels * 3).clamp(1000000, 16000000),
+        framerate: 30,
+        avc: web.AvcEncoderConfig(format: 'avc'),
+      );
+      try {
+        final support = await web.VideoEncoder.isConfigSupported(config).toDart;
+        if (support.supported) return config;
+      } on Object {
+        // Not this one.
+      }
+    }
+    return null;
+  }
 
   /// How the sound alone, with [channels], is made here.
   Future<WebSoundWay> _soundWay(int channels) async =>
@@ -123,6 +198,25 @@ class WebVideoEditor implements VideoEditing {
       throw UnsupportedError('A song at another speed can\'t be rendered yet');
     }
     if (!plan.video) return _sound(video, plan, onProgress);
+    // Told at most four times a second: each call may rebuild the screen,
+    // and a busy page misses frames.
+    final told = Stopwatch();
+    void progress(double done) {
+      if (onProgress == null) return;
+      if (told.isRunning && told.elapsedMilliseconds < 250 && done < 1) return;
+      told
+        ..reset()
+        ..start();
+      onProgress(done);
+    }
+
+    if (await _videoWay() == WebVideoWay.encoder) {
+      try {
+        return await _encoded(video, plan, progress);
+      } on _NotEncoded catch (e) {
+        debugPrint('TabCam: video edit: recorded as it plays: ${e.why}');
+      }
+    }
     final urls = <String>[];
     final elements = <web.HTMLMediaElement>[];
     final bitmaps = <web.ImageBitmap>[];
@@ -253,40 +347,13 @@ class WebVideoEditor implements VideoEditing {
       double? began;
       void tick(num _) {
         if (done.isCompleted) return;
-        context.drawImage(player, 0, 0, canvas.width, canvas.height);
         final at = player.currentTime;
         final out = Duration(milliseconds: ((at - start) * 1000).round());
-        for (final layer in plan.layers) {
-          final alpha = layer.alphaAt(out);
-          if (alpha <= 0) continue;
-          final bitmap = bitmaps[looks[layer.look]!];
-          final rect = layer.rectIn(
-            frameSize,
-            Size(bitmap.width.toDouble(), bitmap.height.toDouble()),
-          );
-          context.globalAlpha = alpha;
-          context.drawImage(
-            bitmap,
-            rect.left,
-            rect.top,
-            rect.width,
-            rect.height,
-          );
-          context.globalAlpha = 1;
-        }
-        // The fades: the picture, with what's drawn over it, from and to
-        // black.
-        final black = fades.blackAt(out);
-        if (fades.any && black > 0) {
-          context.globalAlpha = black;
-          context.fillStyle = 'black'.toJS;
-          context.fillRect(0, 0, canvas.width, canvas.height);
-          context.globalAlpha = 1;
-        }
+        _paint(context, player, plan, bitmaps, looks, frameSize, out);
         if (streamedGain != null && own != null) {
           streamedGain.gain.value = own.volume * fades.levelAt(out);
         }
-        onProgress?.call(((at - start) / clip).clamp(0, 1).toDouble());
+        progress(((at - start) / clip).clamp(0, 1).toDouble());
         if (began != null && graph != null) {
           // The video follows the sound's clock: a little slower or
           // faster while it's more than 40 ms off, back to its speed once
@@ -318,6 +385,7 @@ class WebVideoEditor implements VideoEditing {
       player.pause();
       if (recorder.state != 'inactive') recorder.stop();
       await stopped.future;
+      lastVideo = (way: WebVideoWay.recorder, frames: 0, missed: 0);
 
       // Named by what was recorded: MP4, or WebM where it can't be.
       final format = EditFormat.recorded(type ?? recorder.mimeType);
@@ -346,6 +414,316 @@ class WebVideoEditor implements VideoEditing {
       if (audio != null) unawaited(audio.close().toDart);
     }
   }
+
+  /// The frame [player] shows, on [context]'s canvas ([frameSize]), as
+  /// the plan has it [out] into the kept part: the picture, the layers
+  /// showing then over it (each look's bitmap where its anchor puts it,
+  /// as opaque as it is then), and the fades' black over it all.
+  static void _paint(
+    web.CanvasRenderingContext2D context,
+    web.HTMLVideoElement player,
+    RenderPlan plan,
+    List<web.ImageBitmap> bitmaps,
+    Map<LayerLook, int> looks,
+    Size frameSize,
+    Duration out,
+  ) {
+    context.drawImage(player, 0, 0, frameSize.width, frameSize.height);
+    for (final layer in plan.layers) {
+      final alpha = layer.alphaAt(out);
+      if (alpha <= 0) continue;
+      final bitmap = bitmaps[looks[layer.look]!];
+      final rect = layer.rectIn(
+        frameSize,
+        Size(bitmap.width.toDouble(), bitmap.height.toDouble()),
+      );
+      context.globalAlpha = alpha;
+      context.drawImage(bitmap, rect.left, rect.top, rect.width, rect.height);
+      context.globalAlpha = 1;
+    }
+    final fades = plan.fades;
+    final black = fades.blackAt(out);
+    if (fades.any && black > 0) {
+      context.globalAlpha = black;
+      context.fillStyle = 'black'.toJS;
+      context.fillRect(0, 0, frameSize.width, frameSize.height);
+      context.globalAlpha = 1;
+    }
+  }
+
+  /// The plan's video made with the encoders ([WebVideoWay.encoder]):
+  /// **every frame at its own time**. The sound first, as the sound
+  /// alone is made: both lanes decoded and mixed offline, exact to the
+  /// sample ([_mixdown]), and encoded as AAC ([_encode]). Then the kept
+  /// part plays, hidden and muted, and each frame the video shows
+  /// (requestVideoFrameCallback tells each one, with its time in the
+  /// video) is drawn on a canvas with what the plan draws over it
+  /// ([_paint]) and encoded as H.264 **with that time**, less the kept
+  /// part's start; and both are written to an MP4 ([mp4Bytes]). Nothing
+  /// is recorded as it plays, so nothing depends on when a frame was
+  /// drawn: a page too busy to draw one leaves that frame out (the one
+  /// before shows that much longer; counted in [lastVideo]), and never
+  /// moves the picture against the sound. While the page is hidden (no
+  /// frame is told then) or the encoder has more than a few frames
+  /// waiting, the video waits, paused.
+  ///
+  /// Throws [_NotEncoded] where it can't be made this way, before
+  /// anything is encoded: the caller then records it as it plays.
+  Future<XFile> _encoded(
+    XFile video,
+    RenderPlan plan,
+    void Function(double done) progress,
+  ) async {
+    if (plan.length > _longest) {
+      throw const _NotEncoded('the kept part is too long to mix whole');
+    }
+    final urls = <String>[];
+    final elements = <web.HTMLMediaElement>[];
+    final bitmaps = <web.ImageBitmap>[];
+    web.VideoEncoder? encoder;
+    Timer? watch;
+    try {
+      final player = await _load(video, urls, elements) as web.HTMLVideoElement;
+      final total = player.duration;
+      final start = plan.start.inMilliseconds / 1000;
+      final end = (plan.end.inMilliseconds / 1000).clamp(start, total);
+      final clip = end - start;
+      if (clip <= 0) throw StateError('nothing to keep');
+      // H.264 frames have even sides.
+      final width = player.videoWidth & ~1;
+      final height = player.videoHeight & ~1;
+      final config = width < 2 || height < 2
+          ? null
+          : await _h264(width, height);
+      if (config == null) {
+        throw const _NotEncoded('no H.264 encoder for this frame');
+      }
+
+      // The sound: both lanes mixed offline, then AAC.
+      Mp4Sound? sound;
+      if (plan.hasSound) {
+        final own = plan.own;
+        final whole = Duration(milliseconds: (total * 1000).round());
+        _Sound? ownSound;
+        if (own != null && own.volume > 0) {
+          if (whole > streamedOver) {
+            throw const _NotEncoded('the video is too long to decode whole');
+          }
+          try {
+            ownSound = await _decode(video, whole);
+          } on Object catch (e) {
+            throw _NotEncoded('the video\'s own sound doesn\'t decode: $e');
+          }
+        }
+        final mixed = await _mixdown(
+          plan,
+          ownSound,
+          await _songSound(plan),
+          _rate,
+        );
+        if (mixed != null) {
+          final samples = [
+            for (var c = 0; c < mixed.numberOfChannels; c++)
+              mixed.getChannelData(c).toDart,
+          ];
+          if (!await _canEncode(samples.length)) {
+            throw const _NotEncoded('no AAC encoder for this sound');
+          }
+          final (frames, description) = await _encode(samples, _rate);
+          sound = Mp4Sound(
+            frames: frames,
+            sampleRate: _rate,
+            channels: samples.length,
+            config: description,
+            priming: await _priming(samples.length, description),
+            length: mixed.length,
+          );
+        }
+      }
+
+      final canvas =
+          web.document.createElement('canvas') as web.HTMLCanvasElement
+            ..width = width
+            ..height = height;
+      final context = canvas.getContext('2d') as web.CanvasRenderingContext2D;
+      for (final png in await layerImages(plan)) {
+        bitmaps.add(await _bitmap(png));
+      }
+      final frameSize = Size(width.toDouble(), height.toDouble());
+      final looks = {for (final (i, look) in plan.looks.indexed) look: i};
+
+      final frames = <Mp4Frame>[];
+      Uint8List? description;
+      Object? failed;
+      final done = Completer<void>();
+      final made = encoder = web.VideoEncoder(
+        web.VideoEncoderInit(
+          output: ((web.EncodedVideoChunk chunk, JSObject? metadata) {
+            final bytes = JSUint8Array.withLength(chunk.byteLength);
+            chunk.copyTo(bytes);
+            frames.add((
+              bytes: Uint8List.fromList(bytes.toDart),
+              micros: chunk.timestamp,
+              key: chunk.type == 'key',
+            ));
+            final config = metadata?.getProperty<JSObject?>(
+              'decoderConfig'.toJS,
+            );
+            final told = config?.getProperty<JSObject?>('description'.toJS);
+            if (description == null && told != null) {
+              description = _bytesOf(told);
+            }
+          }).toJS,
+          error: ((JSAny? e) {
+            failed ??= e ?? 'the encoder failed';
+            if (!done.isCompleted) done.complete();
+          }).toJS,
+        ),
+      );
+      made.configure(config);
+
+      player.muted = true;
+      await _seek(player, start);
+
+      // The time of the last frame encoded, and of the last key frame.
+      int? last;
+      int? lastKey;
+      var (encoded, missed) = (0, 0);
+      int? presented;
+      void encode(double mediaTime) {
+        // The frame showing as the kept part starts is its first, at 0,
+        // whenever in the video it began.
+        final seconds = max(0.0, mediaTime - start);
+        final micros = (seconds * 1e6).round();
+        if (last case final was? when micros <= was) return;
+        final out = Duration(microseconds: micros);
+        _paint(context, player, plan, bitmaps, looks, frameSize, out);
+        final frame = web.VideoFrame(
+          canvas,
+          web.VideoFrameInit(timestamp: micros),
+        );
+        // A key frame every two seconds, to seek to.
+        final key = lastKey == null || micros - lastKey! >= _keyEvery;
+        made.encode(frame, web.VideoEncoderEncodeOptions(keyFrame: key));
+        frame.close();
+        last = micros;
+        if (key) lastKey = micros;
+        encoded++;
+        progress((seconds / clip).clamp(0, 1).toDouble());
+      }
+
+      // Waiting, paused: the page hidden (no frame is told then), or the
+      // encoder behind.
+      var held = false;
+      void hold() {
+        if (done.isCompleted) return;
+        final hidden = web.document.visibilityState == 'hidden';
+        final wait = hidden || made.encodeQueueSize > (held ? 2 : _queue);
+        if (wait == held) return;
+        held = wait;
+        if (wait) {
+          player.pause();
+        } else {
+          unawaited(player.play().toDart.then<void>((_) {}, onError: (_) {}));
+        }
+      }
+
+      void finish() {
+        if (!done.isCompleted) done.complete();
+      }
+
+      late final JSFunction onFrame;
+      onFrame = ((num _, _FrameTold told) {
+        if (done.isCompleted) return;
+        final at = told.mediaTime.toDouble();
+        if (at >= end - _endSlack) {
+          finish();
+          return;
+        }
+        // The frames shown since the last one told that went by untold.
+        final count = told.presentedFrames;
+        if (presented case final was? when count > was + 1) {
+          missed += count - was - 1;
+        }
+        presented = count;
+        try {
+          encode(at);
+        } on Object catch (e) {
+          failed ??= e;
+          finish();
+          return;
+        }
+        hold();
+        _FrameCallbacks(player).requestVideoFrameCallback(onFrame);
+      }).toJS;
+
+      encode(start);
+      _FrameCallbacks(player).requestVideoFrameCallback(onFrame);
+      player.onended = ((web.Event _) => finish()).toJS;
+      await player.play().toDart;
+      // The end, should no frame be told at it; and what holds it back.
+      watch = Timer.periodic(const Duration(milliseconds: 50), (_) {
+        if (player.ended || player.currentTime >= end) {
+          finish();
+        } else {
+          hold();
+        }
+      });
+      await done.future;
+      watch.cancel();
+      player.pause();
+      if (failed == null) await made.flush().toDart;
+      if (failed != null) throw StateError('H.264: $failed');
+      final avc = description;
+      if (avc == null || frames.isEmpty) {
+        throw StateError('H.264: the encoder made nothing');
+      }
+      lastVideo = (way: WebVideoWay.encoder, frames: encoded, missed: missed);
+      debugPrint(
+        'TabCam: video edit: $encoded frames encoded, $missed not caught',
+      );
+      progress(1);
+      final bytes = mp4Bytes(
+        Mp4Picture(
+          frames: frames,
+          width: width,
+          height: height,
+          config: avc,
+          micros: (clip * 1e6).round(),
+        ),
+        sound: sound,
+      );
+      return XFile.fromData(
+        bytes,
+        name: 'edit.${EditFormat.mp4.extension}',
+        mimeType: EditFormat.mp4.mimeType,
+      );
+    } finally {
+      watch?.cancel();
+      if (encoder != null && encoder.state != 'closed') encoder.close();
+      for (final bitmap in bitmaps) {
+        bitmap.close();
+      }
+      for (final element in elements) {
+        element.pause();
+        element.removeAttribute('src');
+      }
+      for (final url in urls) {
+        web.URL.revokeObjectURL(url);
+      }
+    }
+  }
+
+  /// A key frame at least this often, in millionths of a second.
+  static const _keyEvery = 2000000;
+
+  /// The most frames the encoder may have waiting before the video
+  /// waits for it.
+  static const _queue = 8;
+
+  /// A frame told this close to the kept part's end, in seconds, is past
+  /// it (a time's rounding).
+  static const _endSlack = 0.0005;
 
   /// [png] as a bitmap to draw.
   static Future<web.ImageBitmap> _bitmap(Uint8List png) => web.window
@@ -959,6 +1337,24 @@ class WebVideoEditor implements VideoEditing {
       element.onseeked = null;
     }
   }
+}
+
+/// Why a video isn't made with the encoders ([WebVideoEditor._encoded]),
+/// told before anything is encoded.
+class _NotEncoded implements Exception {
+  const _NotEncoded(this.why);
+  final String why;
+}
+
+/// What requestVideoFrameCallback tells of the frame shown: its time in
+/// the video, and how many the video has shown.
+extension type _FrameTold._(JSObject _) implements JSObject {
+  external num get mediaTime;
+  external int get presentedFrames;
+}
+
+extension type _FrameCallbacks(web.HTMLVideoElement _) implements JSObject {
+  external int requestVideoFrameCallback(JSFunction callback);
 }
 
 // WebCodecs' audio encoding, which package:web doesn't have yet.
