@@ -628,7 +628,7 @@ abstract class AppLocalizations {
   /// **'\"{name}\" is its only file, so the capture goes with it, to Deleted on the Profile tab: you can restore it there until you purge.'**
   String eventDeleteLastFile(String name);
 
-  /// Event app bar tooltip, rename dialog title, and the file screen tool (beside Delete) that renames the file
+  /// Event app bar tooltip, rename dialog title, the file screen tool (beside Delete) that renames the file, and the video editor's app bar button and menu item that rename the video or take edited
   ///
   /// In en, this message translates to:
   /// **'Rename'**

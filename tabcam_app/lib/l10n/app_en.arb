@@ -455,7 +455,7 @@
   },
   "eventRename": "Rename",
   "@eventRename": {
-    "description": "Event app bar tooltip, rename dialog title, and the file screen tool (beside Delete) that renames the file"
+    "description": "Event app bar tooltip, rename dialog title, the file screen tool (beside Delete) that renames the file, and the video editor's app bar button and menu item that rename the video or take edited"
   },
   "eventClone": "Clone",
   "@eventClone": {

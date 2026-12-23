@@ -52,6 +52,7 @@ import 'edited_playback.dart';
 import 'file_screen.dart';
 import 'media_url.dart';
 import 'premium_card.dart';
+import 'rename_dialog.dart';
 import 'share_sheet.dart';
 import 'video_page.dart' show mediaLength, openPlayer, pageFile;
 import 'keys_help.dart';
@@ -2867,7 +2868,8 @@ class _StudioViewState extends State<StudioView> {
           page: page,
           l10n: l10n,
           input: await _fileOf(event, page),
-          name: fileLabel(l10n, event, page),
+          // As it's named now (renamed since it opened, say).
+          name: fileLabel(l10n, event, _pageIn(event) ?? page),
           made: made,
         ),
       );
@@ -3110,18 +3112,44 @@ class _StudioViewState extends State<StudioView> {
     );
   }
 
-  /// The app bar with a page in the main row: the file's name; Reset,
-  /// Download and the Download settings once it's open; Dictionary,
-  /// Metronome, Play along (in Cam's view), Share, the keys' help and
-  /// About the edit (on a phone, all but the keys' help in a menu,
-  /// [_moreMenu], with Rec over this first, [_recOver]); Back to the
-  /// camera, in Cam's view ([_backButton]).
-  PreferredSizeWidget _editAppBar(AppLocalizations l10n, CaptureEvent? event) {
+  /// The main row's page as [event] has it now: [_page] is as it was when
+  /// it was put there (renamed since, its edit kept since).
+  EventPage? _pageIn(CaptureEvent? event) {
     final page = _page;
+    if (page == null || event == null) return page;
+    return event.allPages.where((p) => p.id == page.id).firstOrNull ?? page;
+  }
+
+  /// **Rename**, in the app bar: asks for the name of the main row's file
+  /// ([page] of [event]) and keeps it, as the file screen's Rename does
+  /// ([renamePage]: emptied, the file has its default name again). The
+  /// keys are the view's again after it.
+  Future<void> _rename(CaptureEvent event, EventPage page) async {
+    await renamePage(
+      context,
+      _library,
+      event,
+      page,
+      fileLabel(context.l10n, event, page),
+    );
+    if (!mounted) return;
+    setState(() {});
+    _keys.requestFocus();
+  }
+
+  /// The app bar with a page in the main row: the file's name, which a
+  /// tap renames; Reset, Download and the Download settings once it's
+  /// open; Dictionary, Metronome, Play along (in Cam's view), Rename
+  /// ([_rename]), Share, the keys' help and About the edit (on a phone,
+  /// all but the keys' help in a menu, [_moreMenu], with Rec over this
+  /// first, [_recOver]); Back to the camera, in Cam's view
+  /// ([_backButton]).
+  PreferredSizeWidget _editAppBar(AppLocalizations l10n, CaptureEvent? event) {
+    final page = _pageIn(event);
     final ready = _video != null && _error == null;
     final along = _setup?.gate == null ? _along : null;
-    // On a phone, Dictionary, Metronome, Share and About go in a menu, so
-    // the file's name keeps some room.
+    // On a phone, Dictionary, Metronome, Rename, Share and About go in a
+    // menu, so the file's name keeps some room.
     final menu = _phone;
     // Share: the link to this file's edit view.
     final share = event == null || page == null || _busy
@@ -3133,16 +3161,31 @@ class _StudioViewState extends State<StudioView> {
             file: page,
             edit: true,
           );
+    // Rename: the file's name, where the file screen's Rename is (the
+    // capture's own file, not read only); not during a download.
+    final rename =
+        event == null ||
+            page == null ||
+            _busy ||
+            event.readOnly ||
+            !event.pages.contains(page)
+        ? null
+        : () => unawaited(_rename(event, page));
     void about() => Messenger.maybeOf(context)?.show(l10n.videoEditKept);
     return AppBar(
       leading: _backButton(),
-      title: Text(
-        event == null
-            ? ''
-            : page == null
-            ? event.title
-            : fileLabel(l10n, event, page),
-        overflow: TextOverflow.ellipsis,
+      // Tapping the name renames the file, as on its file screen.
+      title: InkWell(
+        key: const Key('video-edit-name'),
+        onTap: rename,
+        child: Text(
+          event == null
+              ? ''
+              : page == null
+              ? event.title
+              : fileLabel(l10n, event, page),
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       actions: [
         if (ready) ...[
@@ -3169,6 +3212,12 @@ class _StudioViewState extends State<StudioView> {
               onPressed: _keys.requestFocus,
             ),
           IconButton(
+            key: const Key('video-edit-rename'),
+            tooltip: l10n.eventRename,
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: rename,
+          ),
+          IconButton(
             key: const Key('video-edit-share'),
             tooltip: l10n.eventShare,
             icon: const Icon(Icons.link),
@@ -3182,6 +3231,7 @@ class _StudioViewState extends State<StudioView> {
         if (menu)
           _moreMenu(
             l10n,
+            rename: rename,
             share: share,
             about: about,
             along: along,
@@ -3395,8 +3445,8 @@ class _StudioViewState extends State<StudioView> {
     );
   }
 
-  /// How wide the screen is before Dictionary, Metronome, Share and
-  /// About leave the app bar's menu ([_moreMenu]) for buttons of their
+  /// How wide the screen is before Dictionary, Metronome, Rename, Share
+  /// and About leave the app bar's menu ([_moreMenu]) for buttons of their
   /// own, and Rec over this goes in the transport ([_transport]).
   static const _menuBelow = 600.0;
 
@@ -3407,10 +3457,12 @@ class _StudioViewState extends State<StudioView> {
   /// ([_recOver]: on a phone the transport has no room for it beside the
   /// trims), then Dictionary and Metronome (their sidebars shown or
   /// hidden), in Cam's view Play along ([along]'s sidebar, where the
-  /// capture has something to list), Share ([share]; off without the
-  /// capture, or during a download) and About the edit ([about]).
+  /// capture has something to list), Rename ([rename]) and Share
+  /// ([share]), both off without the capture or during a download, and
+  /// About the edit ([about]).
   Widget _moreMenu(
     AppLocalizations l10n, {
+    required VoidCallback? rename,
     required VoidCallback? share,
     required VoidCallback about,
     PlayAlong? along,
@@ -3474,6 +3526,12 @@ class _StudioViewState extends State<StudioView> {
               _keys.requestFocus();
             },
           ),
+        item(
+          'video-edit-rename',
+          Icons.edit_outlined,
+          l10n.eventRename,
+          rename,
+        ),
         item('video-edit-share', Icons.link, l10n.eventShare, share),
         item(
           'video-edit-about',

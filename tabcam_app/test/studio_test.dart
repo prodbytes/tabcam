@@ -250,9 +250,12 @@ void main() {
   EventPage pageOf(Library library, String id, String pageId) =>
       library.byId(id)!.pages.firstWhere((p) => p.id == pageId);
 
-  /// The app bar's title.
-  String? titleShown(WidgetTester tester) =>
-      (tester.widget<AppBar>(find.byType(AppBar)).title as Text).data;
+  /// The app bar's title: the capture's name with the camera in the main
+  /// row, a file's (which a tap renames) with a page there.
+  String? titleShown(WidgetTester tester) {
+    final title = tester.widget<AppBar>(find.byType(AppBar)).title;
+    return ((title is InkWell ? title.child : title) as Text?)?.data;
+  }
 
   group('the main row switched', () {
     testWidgets('from A to B: A\'s change still waiting is kept with A, B '
