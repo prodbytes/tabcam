@@ -2448,9 +2448,14 @@ class _StudioViewState extends State<StudioView> {
     ];
   }
 
+  /// The most of the capture's recordings Auto-align tries as guides.
+  static const _guidesTried = 6;
+
   /// Auto-align, the magic button: lines the song up with the take by
   /// their sounds, around where the Song lane has it now, or, where the
-  /// song isn't in the take's sound (headphones), by the rhythm
+  /// song isn't in the take's sound (headphones), by a guide (another
+  /// of the capture's recordings, as long as the song, that the take's
+  /// notes are on: the part played) or by the rhythm
   /// ([SongSync.align]); a take not measured yet is measured first, as
   /// it is when the editor opens it ([_measureSong]). What's found moves
   /// the song as the delay control does ([_moveTrack]: a song lined up by
@@ -2489,6 +2494,14 @@ class _StudioViewState extends State<StudioView> {
       // Moved from where it was as the listening began (the song may be
       // nudged meanwhile).
       final from = _offset;
+      // The guides to try, should the song not be in the take's sound
+      // (headphones): the capture's other recordings; the one as long
+      // as the song that the take's notes are on is taken
+      // ([SongSync.align]).
+      final guides = [
+        for (final p in event.pages)
+          if (p.isAudio && p.id != _trackId && p.id != page.id) p,
+      ].take(_guidesTried).toList();
       final SongAlign? found;
       try {
         found = await SongSync.align(
@@ -2496,6 +2509,8 @@ class _StudioViewState extends State<StudioView> {
           song: song,
           reader: reader,
           clips: _laneClips,
+          guides: [for (final p in guides) () => _fileOf(event, p)],
+          songLength: _trackLength > Duration.zero ? _trackLength : null,
           progress: (done, of) {
             if (_still(forgotten)) {
               setState(
@@ -2521,7 +2536,17 @@ class _StudioViewState extends State<StudioView> {
         _moveTrack(from + Duration(milliseconds: ms) - _offset);
         final by = ms.abs();
         final later = ms > 0;
+        final guide = switch (found.guide) {
+          final i? when i < guides.length => fileLabel(l10n, event, guides[i]),
+          _ => '',
+        };
         said = switch (found) {
+          SongAlign(from: AlignFrom.guide) when ms == 0 =>
+            l10n.videoEditAlignedGuideSame(guide),
+          SongAlign(from: AlignFrom.guide) =>
+            later
+                ? l10n.videoEditAlignedGuideLater(guide, by)
+                : l10n.videoEditAlignedGuideEarlier(guide, by),
           SongAlign(from: AlignFrom.rhythm) when ms == 0 =>
             l10n.videoEditAlignedRhythmSame,
           SongAlign(from: AlignFrom.rhythm) =>

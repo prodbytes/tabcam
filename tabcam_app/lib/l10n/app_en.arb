@@ -4029,7 +4029,7 @@
   "@videoEditAutoAlign": {
     "description": "Video edit: the button under the song's details that lines the song up with the take (the track with the video) by their sounds, or by the rhythm"
   },
-  "videoEditAutoAlignTip": "Find where the song lines up with the take, by their sounds, or by the rhythm with headphones",
+  "videoEditAutoAlignTip": "Find where the song lines up with the take: by their sounds, or with headphones by a recording of the part you play, or by the rhythm",
   "@videoEditAutoAlignTip": {
     "description": "Video edit, a take: the Auto-align button's tooltip"
   },
@@ -4120,6 +4120,39 @@
   "videoEditAlignedRhythmSame": "Lined up by the rhythm: it was there already (it could be a beat off)",
   "@videoEditAlignedRhythmSame": {
     "description": "Video edit: the playing's rhythm matched the song's where it already was"
+  },
+  "videoEditAlignedGuideLater": "Lined up by your playing, against “{guide}”: moved {ms} ms later",
+  "@videoEditAlignedGuideLater": {
+    "description": "Video edit: the song isn't in the take's sound (headphones); the notes played in the take matched those of another recording of the capture, as long as the song (the part played, on the song's times), and the song was moved that many milliseconds later. {guide} is that recording's name",
+    "placeholders": {
+      "guide": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "videoEditAlignedGuideEarlier": "Lined up by your playing, against “{guide}”: moved {ms} ms earlier",
+  "@videoEditAlignedGuideEarlier": {
+    "description": "Video edit: as videoEditAlignedGuideLater, moved earlier",
+    "placeholders": {
+      "guide": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "videoEditAlignedGuideSame": "Lined up by your playing, against “{guide}”: it was there already",
+  "@videoEditAlignedGuideSame": {
+    "description": "Video edit: the notes played in the take matched the guide recording's where the song already was",
+    "placeholders": {
+      "guide": {
+        "type": "String"
+      }
+    }
   },
   "videoEditAlignNotFound": "The song wasn't found in the take's sound, nor by the rhythm: zoom in and drag it under the take, or nudge it by ear",
   "@videoEditAlignNotFound": {

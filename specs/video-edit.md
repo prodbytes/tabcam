@@ -802,8 +802,9 @@ song, **Add a song**.
   marks](#the-songs-marks)), greyed once that's the part kept.
   <a id="auto-align"></a>Beside it, for any song in the Song lane (lined
   up by itself, placed by hand, or a track on another video),
-  **Auto-align** (a wand; "Find where the song lines up with the take,
-  by their sounds, or by the rhythm with headphones"; on another video
+  **Auto-align** (a wand; "Find where the song lines up with the take:
+  by their sounds, or with headphones by a recording of the part you
+  play, or by the rhythm"; on another video
   "Find where the track lines up with the video, by their sounds, or by
   the rhythm") moves the song to where the take's sound has it
   ([how](#a-takes-song-lined-up)). While it listens it's greyed, a
@@ -812,8 +813,11 @@ song, **Add a song**.
   sound: moved 300 ms later" (or "earlier"), "Lined up by the sound:
   it was there already", "Lined up by the sound, roughly: moved 120 ms
   later; its parts disagree by 60 ms" (the song's parts found more
-  than 30 ms apart), "Lined up by the rhythm: moved 180 ms later (it
-  could be a beat off)" (headphones), "Found by its sound in the take,
+  than 30 ms apart), "Lined up by your playing, against “Guitar part”:
+  moved 240 ms later" (headphones, and the capture has a recording of
+  the part played: [a guide](#by-a-guide), named), "Lined up by the
+  rhythm: moved 180 ms later (it could be a beat off)" (headphones,
+  and no guide), "Found by its sound in the take,
   and lined up there" (a take not measured yet, measured first), "The
   song wasn't found in the take's sound, nor by the rhythm: zoom in and
   drag it under the take, or nudge it by ear" (on another video "The
@@ -1146,8 +1150,56 @@ the song up by itself (`LoggedSong`, [`render_plan.dart`](../tabcam_app/lib/capt
   move. Its parts (the clips, and the windows clear on their own within
   0.25 s of it) more than 30 ms apart, it says so ("roughly"); where
   the windows are clear on their own but their sum isn't (they disagree
-  a little), their middle one is taken. **Not in the take's sound**
-  (headphones): **by the rhythm**, the guitar's onsets against the
+  a little), their middle one is taken.
+  <a id="by-a-guide"></a>**Not in the take's sound** (headphones, or an
+  instrument plugged in: nothing of the song is recorded, so nothing in
+  the take says where it was heard): first **by a guide**, a recording
+  of the part played that's on the song's own times. The capture's
+  other recordings are tried (its sound files but the song and the one
+  edited, the first six; each opened only as it's tried, so none is
+  read for a song found in the take's sound, and one that can't be
+  opened or read is passed over), and one is a guide when it's **as long as the
+  song** (within 150 ms, by what there is of it from 2 s before the
+  song's end: the song without a part and that part alone, exported
+  together, are as long to the sample, and little else is) and **the
+  take's notes are on its notes**. The notes (`SongSync.notes`), of
+  the take around the song's longest clip (up to 6 minutes of it, 2 s
+  more either side) and of the guide along that clip: each one's
+  **attack** (above 150 Hz, the loudness over 4 ms every half
+  millisecond; where it rises by two fifths or more over 10 ms above
+  all it was in the 12.5 ms before, so a low note's ringing isn't
+  counted again; at the steepest step of that rise, none within 50 ms
+  of another, none 30 dB under the loudest) and its **pitch** (the
+  80 ms from 10 ms after it, by their autocorrelation: the shortest
+  period, 80 Hz to 1 kHz, nine tenths as alike as the best; none for a
+  chord, a drum or noise). Matched (`noteAlign`): every take's note and
+  guide's note of the same pitch, in any octave (within half a
+  semitone), no more than 2 s from where the lane has them, says how
+  much later the take would be; where most agree (within 28 ms,
+  counted every 4) is the place, the pitches making it stand out where
+  a rhythm alone repeats every beat. Then each guide's note is paired
+  with the take's nearest same note within 80 ms of the place, and the
+  middle one of how late those are (of the ones within 45 ms of it) is
+  the move: the player's own timing, tens of ms either way a note, is
+  averaged out. It counts with 16 notes or more paired, a quarter of
+  the guide's, the place 1.4 times as good as the next best 80 ms or
+  more away, and the take's thirds within 30 ms of the whole; the
+  first guide that counts is taken, and named in what's said. **On a
+  real take** (the web's, a guitar plugged in and so alone in its
+  sound, the song in Bluetooth headphones, the capture holding the
+  song without the guitar, the guitar alone and the whole mix): the
+  guitar's recording counted, 28 notes, 68% of its own, a lead of 1.7
+  to 1.9, the take's thirds within 4 ms, and the same place to the
+  millisecond with the lane started anywhere 1.2 s either side: **247
+  ms later** than the log had the song (the browser had told 242 ms
+  for the headphones: [about all of it, not
+  counted](cam.md#bluetooth-measured)); the whole mix (5
+  notes) and the song itself (none) didn't count, and neither the
+  sound nor the rhythm found anything there. Counting softer attacks
+  too (a rise of a fifth, or an eighth) paired two and three times the
+  notes and moved the answer by 6 to 8 ms, so it's **good to about a
+  hundredth of a second**, as the playing is. **Without a guide: by
+  the rhythm**, the guitar's onsets against the
   song's (`SongSync.onsets`: each hundredth of a second, how much
   louder it gets, less its mean over the second around, scaled to unit
   length; `onsetAlign`: their correlation added up over the windows,
@@ -1185,7 +1237,9 @@ the song up by itself (`LoggedSong`, [`render_plan.dart`](../tabcam_app/lib/capt
   take's song moved 300 ms off put back where its sound is (still lined
   up, the edit none again, Download's clip there, the log's `sync`
   unchanged) and "already there" the second time, a headphones take
-  lined up by the rhythm within 25 ms of 180 ms, a take not measured
+  lined up by the rhythm within 25 ms of 180 ms, one whose capture has
+  a recording of the part (and a voice memo, passed over) lined up by
+  the playing within 6 ms of 240 ms and saying its name, a take not measured
   yet measured first, a track placed by hand on another video moved
   283 ms, hiss not found and files unread said so (the song unmoved),
   greyed with its progress while it listens, and not offered without
@@ -1193,7 +1247,19 @@ the song up by itself (`LoggedSong`, [`render_plan.dart`](../tabcam_app/lib/capt
   off and not by the sound 2.5 s off, a long clip's four windows and
   two clips' each, halves 60 ms apart said rough, the rhythm 180 and
   ±420 ms off found (not a beat off), guitars in other tempos and hiss
-  not, the onsets and their alignment. How the song is found is checked with
+  not, the onsets and their alignment; by a guide, the part played up
+  to 20 ms off each note found within 5 ms from 0, 240, −420, 900 and
+  −1500 ms off, another of the song's parts on the same rhythm and a
+  recording of another length (only its end read), one that can't be
+  opened and one that can't be read passed over for the next, none of them the part going on to the rhythm, a guitar playing
+  something else not found, no guide read when the song's in the
+  take's sound or its length isn't known; plucked notes' attacks within
+  4 ms and pitches within a third of a semitone, once each however
+  long a low one rings, none in silence and no pitch for hiss or a
+  burst of noise, the same note in any octave; and notes alone, a line
+  played up to 25 ms off each, one in ten missed, octaves up now and
+  then, found within 6 ms, other notes on the same times and a dozen
+  notes not counting. How the song is found is checked with
   [Cam's log](cam.md#the-song-found-in-the-takes-sound). **Not yet on a
   phone**: how close the line-up is there once measured (in Chrome, a
   song played into a video recorded as a take is was found about a
@@ -1215,7 +1281,10 @@ the song up by itself (`LoggedSong`, [`render_plan.dart`](../tabcam_app/lib/capt
   Not yet on a phone either: how long Auto-align takes on a phone (8 reads of 12 s and 8 s
   of sound for a long take), its thresholds on real speaker takes 2 s
   off, and the rhythm's on real headphones takes (a full song's onsets
-  against a guitar's, and how often it's a beat off).
+  against a guitar's, and how often it's a beat off). The guide's way
+  is measured on the one real take above: not yet on a take with
+  chords (which have no one pitch, so only their single notes pair), a
+  guitar recorded by a microphone, or a guide played by someone else.
 
 ### The render plan
 

@@ -857,6 +857,285 @@ void main() {
       });
     });
 
+    group('headphones, with a guide (a recording of the part played, as '
+        'long as the song)', () {
+      // The song (the backing track), the guitar's part as recorded for
+      // it, and the guitar played along in the take: the part's notes,
+      // each up to 20 ms off its beat.
+      final song = riffOn(30, 22, grid: 11);
+      final part = riffOn(30, 21, grid: 11);
+      // Another of the song's parts: its rhythm, other notes.
+      final bass = riffOn(30, 23, grid: 11);
+      Float32List guitar(int late) => mixed([
+        placed(riffOn(30, 21, grid: 11, jitterMs: 20), 5200 + late),
+        hiss(40 * rate, 13, 0.01),
+      ]);
+
+      Future<SongAlign?> guided(
+        FakeReader reader,
+        List<String> guides, {
+        Duration? length = const Duration(seconds: 30),
+      }) => SongSync.align(
+        take: XFile('take'),
+        song: XFile('song'),
+        reader: reader,
+        clips: const [lane],
+        guides: [
+          for (final g in guides)
+            () async => g == 'lost' ? throw StateError('lost') : XFile(g),
+        ],
+        songLength: length,
+      );
+
+      test('the take\'s notes on the guide\'s: found to a few ms, wherever '
+          'the lane has the song', () async {
+        for (final late in [0, 240, -420, 900, -1500]) {
+          final found = (await guided(
+            FakeReader({'take': guitar(late), 'song': song, 'part': part}),
+            ['part'],
+          ))!;
+          expect(found.from, AlignFrom.guide, reason: '$late: $found');
+          expect(found.guide, 0);
+          expect(found.ms, closeTo(late, 5), reason: '$late');
+          expect(found.rough, isFalse);
+        }
+      });
+
+      test('another of the song\'s parts, a recording of another length, '
+          'one that can\'t be opened or read: not it, and the next is '
+          'tried', () async {
+        final reader = FakeReader({
+          'take': guitar(240),
+          'song': song,
+          'bass': bass,
+          'other': riffOn(34, 21, grid: 11),
+          'part': part,
+        });
+        final found = (await guided(reader, [
+          'bass',
+          'other',
+          'lost',
+          'gone',
+          'part',
+        ]))!;
+        expect(found.from, AlignFrom.guide);
+        expect(found.guide, 4);
+        expect(found.ms, closeTo(240, 5));
+        // The one of another length: only its end was read.
+        expect(reader.asked.where((a) => a.$1 == 'other'), [
+          ('other', const Duration(seconds: 28), const Duration(seconds: 4)),
+        ]);
+        // The take, read once for them all.
+        expect(
+          reader.asked.where(
+            (a) => a.$1 == 'take' && a.$3 > const Duration(seconds: 30),
+          ),
+          hasLength(1),
+        );
+
+        // None of them the part: by the rhythm, as without.
+        final none = (await guided(
+          FakeReader({'take': guitar(180), 'song': song, 'bass': bass}),
+          ['bass'],
+        ))!;
+        expect(none.from, AlignFrom.rhythm);
+        expect(none.ms, closeTo(180, 25));
+      });
+
+      test('a guitar playing something else: not found', () async {
+        final found = (await guided(
+          FakeReader({
+            'take': mixed([
+              placed(riffOn(30, 31, grid: 41, bpm: 103, jitterMs: 15), 5200),
+              hiss(40 * rate, 13, 0.01),
+            ]),
+            'song': song,
+            'part': part,
+          }),
+          ['part'],
+        ))!;
+        expect(found.found, isFalse, reason: '$found');
+      });
+
+      test('the song in the take\'s sound: by the sound, no guide '
+          'read', () async {
+        final reader = FakeReader({
+          'take': take(late: 83),
+          'song': riff(30, 11),
+          'part': part,
+        });
+        final found = (await guided(reader, ['part']))!;
+        expect((found.from, found.ms), (AlignFrom.sound, 83));
+        expect(reader.asked.where((a) => a.$1 == 'part'), isEmpty);
+      });
+
+      test('the song\'s length not known: no guide tried', () async {
+        final reader = FakeReader({
+          'take': guitar(180),
+          'song': song,
+          'part': part,
+        });
+        final found = (await guided(reader, ['part'], length: null))!;
+        expect(found.from, AlignFrom.rhythm);
+        expect(reader.asked.where((a) => a.$1 == 'part'), isEmpty);
+      });
+    });
+
+    group('notes: each one\'s attack and pitch', () {
+      /// Plucked notes, (ms, Hz) each, dying away.
+      Float32List plucked(List<(int, double)> notes, {double seconds = 6}) {
+        final out = Float32List((seconds * rate).round());
+        for (final (at, f) in notes) {
+          final start = at * rate ~/ 1000;
+          for (var i = 0; start + i < out.length && i < rate; i++) {
+            final t = i / rate;
+            out[start + i] +=
+                0.3 *
+                exp(-6 * t) *
+                (sin(2 * pi * f * t) +
+                    0.5 * sin(2 * pi * 2 * f * t) +
+                    0.25 * sin(2 * pi * 3 * f * t));
+          }
+        }
+        return out;
+      }
+
+      double semitones(double hz) => 69 + 12 * log(hz / 440) / ln2;
+
+      test('where each starts, to a few ms, and what it is; once each, '
+          'however long a low one rings', () {
+        const played = [
+          (500, 110.0),
+          (1130, 164.8),
+          (1700, 220.0),
+          (2015, 146.8),
+          (2900, 392.0),
+          (3333, 246.9),
+          (4100, 130.8),
+          (4750, 329.6),
+        ];
+        final found = SongSync.notes(plucked(played));
+        expect(found, hasLength(played.length));
+        for (final (i, (at, hz)) in played.indexed) {
+          expect(found[i].ms, closeTo(at, 4), reason: '$at');
+          expect(found[i].pitch, closeTo(semitones(hz), 0.3), reason: '$hz');
+        }
+      });
+
+      test('silence, or too little: none; hiss, or a burst of noise, has '
+          'no pitch', () {
+        expect(SongSync.notes(Float32List(4 * rate)), isEmpty);
+        expect(SongSync.notes(Float32List(10)), isEmpty);
+        expect(
+          SongSync.notes(hiss(4 * rate, 3, 0.2)).where((n) => !n.pitch.isNaN),
+          isEmpty,
+        );
+        final burst = Float32List(2 * rate);
+        final random = Random(5);
+        for (var i = 0; i < rate ~/ 4; i++) {
+          burst[rate + i] = (random.nextDouble() * 2 - 1) * exp(-20 * i / rate);
+        }
+        final found = SongSync.notes(burst);
+        expect(found.first.ms, closeTo(1000, 4));
+        expect(found.where((n) => !n.pitch.isNaN), isEmpty);
+      });
+
+      test('the same note, in any octave', () {
+        expect(SongSync.sameNote(57, 57.4), isTrue);
+        expect(SongSync.sameNote(57, 69.3), isTrue);
+        expect(SongSync.sameNote(57, 44.6), isTrue);
+        expect(SongSync.sameNote(57, 58), isFalse);
+        expect(SongSync.sameNote(57, 64), isFalse);
+        expect(SongSync.sameNote(57, double.nan), isFalse);
+      });
+    });
+
+    group('noteAlign: a guide\'s notes found in a take\'s', () {
+      // A made-up line: a note every 250 to 600 ms, of twelve pitches.
+      List<PlayedNote> line(int seed, {int count = 60}) {
+        final random = Random(seed);
+        var at = 0.0;
+        return [
+          for (var i = 0; i < count; i++)
+            (
+              ms: at += 250 + random.nextInt(350),
+              pitch: 45.0 + random.nextInt(12),
+            ),
+        ];
+      }
+
+      // As a person plays it: [late] ms on, each note up to 25 ms either
+      // way, an octave up now and then, one in ten missed.
+      List<PlayedNote> playedFrom(List<PlayedNote> guide, double late) {
+        final random = Random(9);
+        return [
+          for (final n in guide)
+            if (random.nextInt(10) > 0)
+              (
+                ms: n.ms + late + random.nextInt(51) - 25,
+                pitch: n.pitch + (random.nextInt(6) == 0 ? 12 : 0),
+              ),
+        ];
+      }
+
+      test('later by what the take is, the players\' own timing averaged '
+          'out', () {
+        final guide = line(1);
+        for (final late in [0.0, 241.0, -730.0, 1900.0]) {
+          final found = SongSync.noteAlign(
+            playedFrom(guide, 3000 + late),
+            guide,
+            expected: 3000,
+            reach: 2000,
+          )!;
+          expect(found.clear, isTrue, reason: '$late: $found');
+          expect(found.ms, closeTo(late, 6), reason: '$late');
+          expect(found.notes, greaterThan(45));
+          expect(found.share, greaterThan(0.75));
+          expect(found.lead, greaterThan(2));
+        }
+      });
+
+      test('other notes on the same times, too few notes, or none with a '
+          'pitch: not clear, or none', () {
+        final guide = line(1);
+        // The same rhythm in other notes: where they happen to agree.
+        final others = [
+          for (final (i, n) in line(2).indexed)
+            (ms: guide[i].ms + 3200, pitch: n.pitch),
+        ];
+        final wrong = SongSync.noteAlign(
+          others,
+          guide,
+          expected: 3000,
+          reach: 2000,
+        );
+        expect(wrong?.clear ?? false, isFalse, reason: '$wrong');
+        // A few notes only, however well they sit.
+        final few = SongSync.noteAlign(
+          playedFrom(guide.sublist(0, 12), 3100),
+          guide.sublist(0, 12),
+          expected: 3000,
+          reach: 2000,
+        )!;
+        expect(few.ms, closeTo(100, 10));
+        expect(few.clear, isFalse);
+        expect(
+          SongSync.noteAlign(
+            [for (final n in guide) (ms: n.ms + 3000, pitch: double.nan)],
+            guide,
+            expected: 3000,
+            reach: 2000,
+          ),
+          isNull,
+        );
+        expect(
+          SongSync.noteAlign(const [], guide, expected: 3000, reach: 2000),
+          isNull,
+        );
+      });
+    });
+
     test('nothing that can be read, or no clip long enough: null', () async {
       expect(
         await align(take(), song, reader: FakeReader({'song': song})),

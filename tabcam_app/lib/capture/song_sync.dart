@@ -205,7 +205,10 @@ abstract final class SongSync {
   /// does (each clip of [shortest] or more a segment, the [most] longest,
   /// up to [windows] windows of [window] along each, the correlations
   /// added up, the drift taken out), [reach] either way of the lane; where
-  /// the song isn't in the take's sound (headphones), by the rhythm: the
+  /// the song isn't in the take's sound (headphones), by a guide: one
+  /// of [guides] (each opened only when tried) that's as long as the
+  /// song ([songLength]) and whose notes the take's are on
+  /// ([noteAlign]); else by the rhythm: the
   /// take's onsets against the song's ([onsetAlign]), near the lane's
   /// place. [progress] is told the windows read, of how many. Null when
   /// nothing could be read; else what was found ([SongAlign.found]), its
@@ -216,6 +219,8 @@ abstract final class SongSync {
     required SoundReader reader,
     required List<LaneClip> clips,
     Duration reach = alignReach,
+    List<Future<XFile> Function()> guides = const [],
+    Duration? songLength,
     void Function(int done, int of)? progress,
   }) async {
     final segments = [...clips]
@@ -317,8 +322,30 @@ abstract final class SongSync {
         lead: lead,
       );
     }
-    // Not in the take's sound: by the rhythm, the guitar's onsets
-    // against the song's, near where the lane has it.
+    // Not in the take's sound: by a guide, a recording of the part
+    // played, on the song's own times.
+    if (segments.isNotEmpty && songLength != null) {
+      final g = await _byGuide(
+        take: take,
+        guides: guides,
+        songLength: songLength,
+        reader: reader,
+        clip: segments.first,
+        reach: reachMs,
+      );
+      if (g != null) {
+        return SongAlign(
+          from: AlignFrom.guide,
+          ms: g.offset.ms,
+          spreadMs: g.offset.spreadMs,
+          score: g.offset.notes.toDouble(),
+          lead: g.offset.lead,
+          guide: g.guide,
+        );
+      }
+    }
+    // Nor by a guide: by the rhythm, the guitar's onsets against the
+    // song's, near where the lane has it.
     final r = onsetAlign(
       rhythm,
       reach: reachMs ~/ 10,
@@ -357,6 +384,357 @@ abstract final class SongSync {
             expected: (w.expected / per).round(),
           ),
       ],
+    );
+  }
+
+  /// The most of a take's song clip looked at for its notes
+  /// ([_byGuide]).
+  static const Duration guideMost = Duration(minutes: 6);
+
+  /// How far a guide's length may be from the song's, in ms, to be one
+  /// of its arrangement (a decoder's padding is some tens of ms):
+  /// recordings exported together, the song without a part and that
+  /// part alone, are as long to the sample.
+  static const int guideSameMs = 150;
+
+  /// What a match by a guide must come to, to count
+  /// ([GuideOffset.clear]): at least [guideNotes] of the take's notes
+  /// on the guide's, [guideShare] of the guide's; the place
+  /// [guideLead] times as good as the next best a twelfth of a second
+  /// or more away; and the take's thirds within [guideAgreeMs] of the
+  /// whole. Set on a real take (a guitar plugged in, the song in
+  /// Bluetooth headphones, the capture's recording of the guitar part
+  /// as its guide): 28 notes, 68% of the guide's, a lead of 1.7 to
+  /// 1.9 and the same answer to the millisecond wherever the lane was
+  /// within 1.2 s, its thirds within 4 ms; against the whole mix 5
+  /// notes, against the backing track none. The answer is as good as
+  /// the playing: counting softer attacks too ([notes]) moved it up
+  /// to 8 ms, so it's told to about a hundredth of a second.
+  static const int guideNotes = 16;
+  static const double guideShare = 0.25;
+  static const double guideLead = 1.4;
+  static const int guideAgreeMs = 30;
+
+  /// The song lined up **by a guide**: one of [guides], a recording as
+  /// long as the song ([guideSameMs]: the same arrangement, on the
+  /// same times) of the part played in the take, whose notes the
+  /// take's are matched to ([noteAlign]) along [clip], the song's
+  /// longest, [reach] ms either way of where the lane has it. The
+  /// first guide that matches clearly, and which it was; null when
+  /// none does (or none could be read).
+  static Future<({GuideOffset offset, int guide})?> _byGuide({
+    required XFile take,
+    required List<Future<XFile> Function()> guides,
+    required Duration songLength,
+    required SoundReader reader,
+    required LaneClip clip,
+    required int reach,
+  }) async {
+    if (guides.isEmpty) return null;
+    final length = min(clip.lengthMs, guideMost.inMilliseconds);
+    final from = max(0, clip.fileMs - reach);
+    Float32List? heard;
+    const tail = 2000;
+    for (final (i, open) in guides.indexed) {
+      // Opened only now, when it's tried: none is, for a song found in
+      // the take's sound.
+      final XFile guide;
+      try {
+        guide = await open();
+      } on Object catch (e) {
+        debugPrint('TabCam: align: guide ${i + 1} not opened: $e');
+        continue;
+      }
+      // As long as the song: what there is of it from 2 s before the
+      // song's end.
+      final before = max(0, songLength.inMilliseconds - tail);
+      final end = await reader.samples(
+        guide,
+        from: Duration(milliseconds: before),
+        length: const Duration(milliseconds: 2 * tail),
+        rate: rate,
+      );
+      if (end == null) continue;
+      final guideMs = before + end.length * 1000 ~/ rate;
+      if ((guideMs - songLength.inMilliseconds).abs() > guideSameMs) continue;
+      final played = await reader.samples(
+        guide,
+        from: Duration(milliseconds: clip.songMs),
+        length: Duration(milliseconds: length),
+        rate: rate,
+      );
+      heard ??= await reader.samples(
+        take,
+        from: Duration(milliseconds: from),
+        length: Duration(milliseconds: clip.fileMs + length + reach - from),
+        rate: rate,
+      );
+      if (heard == null) return null;
+      if (played == null) continue;
+      final of = (
+        heard: heard,
+        played: played,
+        expected: (clip.fileMs - from).toDouble(),
+        reach: reach,
+      );
+      final found = inline ? _guided(of) : await compute(_guided, of);
+      debugPrint('TabCam: align: by guide ${i + 1}: $found');
+      if (found != null && found.clear) return (offset: found, guide: i);
+    }
+    return null;
+  }
+
+  static GuideOffset? _guided(
+    ({Float32List heard, Float32List played, double expected, int reach}) of,
+  ) => noteAlign(
+    notes(of.heard),
+    notes(of.played),
+    expected: of.expected,
+    reach: of.reach,
+  );
+
+  /// The notes played in [samples]: each one's **attack**, where the
+  /// sound rises fastest (its loudness over 4 ms, every half
+  /// millisecond, above 150 Hz; a rise of two fifths or more over 10 ms,
+  /// above all it was in the 12.5 ms before those, no two within 50 ms,
+  /// and none more than 30 dB under the loudest), and its **pitch**
+  /// ([pitchOf]) as it rings after. A plucked string's attack is a few
+  /// ms long, so its time is told to a millisecond or two. Soft
+  /// attacks (a note slurred from the last, a recording with its
+  /// attacks pressed down) aren't counted: on the real take
+  /// ([guideNotes]) a rise of a fifth counted twice the notes, less
+  /// clearly placed.
+  static List<PlayedNote> notes(
+    Float32List samples, {
+    int rate = SongSync.rate,
+  }) {
+    final n = samples.length;
+    final hop = max(1, rate ~/ 2000);
+    final win = max(2, rate ~/ 250);
+    if (n < win + hop * 64) return const [];
+    // Above 150 Hz (a one-pole high-pass, twice): hum and thumps out.
+    final y = Float64List(n);
+    final a = exp(-2 * pi * 150 / rate);
+    var (x1, y1, x2, y2) = (0.0, 0.0, 0.0, 0.0);
+    for (var i = 0; i < n; i++) {
+      final s = samples[i];
+      final o1 = a * (y1 + s - x1);
+      x1 = s;
+      y1 = o1;
+      final o2 = a * (y2 + o1 - x2);
+      x2 = o1;
+      y2 = o2;
+      y[i] = o2;
+    }
+    final sums = Float64List(n + 1);
+    for (var i = 0; i < n; i++) {
+      sums[i + 1] = sums[i] + y[i] * y[i];
+    }
+    final count = (n - win) ~/ hop;
+    final level = Float64List(count);
+    var loudest = 0.0;
+    for (var i = 0; i < count; i++) {
+      level[i] = sqrt(max(0, sums[i * hop + win] - sums[i * hop]) / win);
+      if (level[i] > loudest) loudest = level[i];
+    }
+    if (loudest <= 0) return const [];
+    for (var i = 0; i < count; i++) {
+      level[i] = log(level[i] + 1e-4 * loudest);
+    }
+    // 10 ms, and 50 ms, in hops; and 12.5 ms, the longest period of a
+    // note looked for ([pitchOf]): a low note's loudness, over a window
+    // shorter than its period, goes up and down with each one, and a
+    // rise counts from the most it was in the period before.
+    const over = 20;
+    const apart = 100;
+    const period = 25;
+    double rise(int i) {
+      var before = level[i - over];
+      for (var j = max(0, i - over - period); j < i - over; j++) {
+        if (level[j] > before) before = level[j];
+      }
+      return level[i] - before;
+    }
+
+    final found = <({double ms, double pitch, double peak})>[];
+    var top = double.negativeInfinity;
+    for (var i = over + 1; i < count - 1;) {
+      final d = rise(i);
+      if (d > 0.35 && d >= rise(i - 1) && d >= rise(i + 1)) {
+        // Where it rises fastest, in the 20 ms up to here.
+        var at = max(1, i - 2 * over);
+        for (var j = at; j <= i; j++) {
+          if (level[j + 1] - level[j] > level[at + 1] - level[at]) at = j;
+        }
+        var peak = level[i];
+        for (var j = i; j < min(count, i + 60); j++) {
+          if (level[j] > peak) peak = level[j];
+        }
+        final sample = at * hop + win ~/ 2;
+        found.add((
+          ms: sample * 1000 / rate,
+          pitch: pitchOf(y, sample, rate: rate),
+          peak: peak,
+        ));
+        if (peak > top) top = peak;
+        i += apart;
+      } else {
+        i++;
+      }
+    }
+    return [
+      for (final f in found)
+        if (f.peak > top - 3.5) (ms: f.ms, pitch: f.pitch),
+    ];
+  }
+
+  /// The pitch of the note that rings in [sound] from [at] (a sample):
+  /// in semitones (MIDI's: 69 is A at 440 Hz), from the 80 ms starting
+  /// 10 ms after it, by their autocorrelation: the shortest period
+  /// (80 Hz to 1 kHz) nine tenths as alike as the best, told between
+  /// samples by a parabola. NaN when nothing repeats well enough (a
+  /// drum, a chord, noise) or the sound ends first.
+  static double pitchOf(Float64List sound, int at, {int rate = SongSync.rate}) {
+    final from = at + rate ~/ 100;
+    final length = rate * 8 ~/ 100;
+    final (lo, hi) = (rate ~/ 1000, rate ~/ 80);
+    if (from < 0 || from + length > sound.length || lo < 2) return double.nan;
+    var mean = 0.0;
+    for (var i = from; i < from + length; i++) {
+      mean += sound[i];
+    }
+    mean /= length;
+    // How alike it is to itself each lag later, lo − 1 to hi + 1.
+    final alike = Float64List(hi - lo + 3);
+    var best = 0.0;
+    for (var lag = lo - 1; lag <= hi + 1; lag++) {
+      var (dot, a, b) = (0.0, 0.0, 0.0);
+      for (var i = from; i < from + length - lag; i++) {
+        final (u, v) = (sound[i] - mean, sound[i + lag] - mean);
+        dot += u * v;
+        a += u * u;
+        b += v * v;
+      }
+      final r = a > 0 && b > 0 ? dot / sqrt(a * b) : 0.0;
+      alike[lag - lo + 1] = r;
+      if (lag >= lo && lag <= hi && r > best) best = r;
+    }
+    if (best < 0.5) return double.nan;
+    for (var i = 1; i < alike.length - 1; i++) {
+      final (p, q, r) = (alike[i - 1], alike[i], alike[i + 1]);
+      if (q < 0.9 * best || q < p || q < r) continue;
+      final bend = p - 2 * q + r;
+      final lag = lo - 1 + i + (bend < 0 ? 0.5 * (p - r) / bend : 0.0);
+      return 69 + 12 * log(rate / lag / 440) / ln2;
+    }
+    return double.nan;
+  }
+
+  /// Whether two pitches ([pitchOf]) are the same note, in any octave
+  /// (an octave is easily told wrong): within half a semitone.
+  static bool sameNote(double a, double b) {
+    if (a.isNaN || b.isNaN) return false;
+    final apart = ((a - b) % 12 + 12) % 12;
+    return apart <= 0.5 || apart >= 11.5;
+  }
+
+  /// Where the [guide]'s notes are in the [take]'s ([notes]): the part
+  /// played in the take is the guide's, so its notes are the guide's
+  /// notes, each a little early or late as a person plays them, all
+  /// later by what's looked for. A guide's note is expected
+  /// [expected] ms later in the take; every pair of the same note
+  /// ([sameNote]) within [reach] ms of that says how much later it'd
+  /// be, and where most agree (within 28 ms, counted every 4) is the
+  /// place: the pitches make it stand out, where the rhythm alone
+  /// repeats every beat. Then each guide's note is paired with the
+  /// take's nearest same note within 80 ms of the place, and the
+  /// middle one of how late those are (of the ones within 45 ms of it)
+  /// is the answer: a player's own timing, some tens of ms either way
+  /// a note, is averaged out over them. Null when no two notes pair.
+  static GuideOffset? noteAlign(
+    List<PlayedNote> take,
+    List<PlayedNote> guide, {
+    required double expected,
+    required int reach,
+  }) {
+    const bin = 4;
+    final counts = Float64List(2 * reach ~/ bin + 1);
+    var pitched = 0;
+    for (final g in guide) {
+      if (g.pitch.isNaN) continue;
+      pitched++;
+      for (final t in take) {
+        final d = t.ms - g.ms - expected;
+        if (d.abs() > reach || !sameNote(t.pitch, g.pitch)) continue;
+        counts[((d + reach) / bin).round().clamp(0, counts.length - 1)]++;
+      }
+    }
+    if (pitched == 0) return null;
+    // Over 7 bins: 28 ms.
+    double around(int i) {
+      var sum = 0.0;
+      for (var j = max(0, i - 3); j <= min(counts.length - 1, i + 3); j++) {
+        sum += counts[j];
+      }
+      return sum;
+    }
+
+    var best = 0;
+    var most = 0.0;
+    for (var i = 0; i < counts.length; i++) {
+      final c = around(i);
+      if (c > most) (best, most) = (i, c);
+    }
+    if (most < 2) return null;
+    var next = 0.0;
+    for (var i = 0; i < counts.length; i++) {
+      if ((i - best).abs() * bin >= 80) next = max(next, around(i));
+    }
+    final place = best * bin - reach + expected;
+    // Each guide's note with the take's nearest same note.
+    final late = <({double at, double ms})>[];
+    for (final g in guide) {
+      if (g.pitch.isNaN) continue;
+      double? nearest;
+      for (final t in take) {
+        final d = t.ms - g.ms - place;
+        if (d.abs() > 80 || !sameNote(t.pitch, g.pitch)) continue;
+        if (nearest == null || d.abs() < nearest.abs()) nearest = d;
+      }
+      if (nearest != null) late.add((at: g.ms, ms: nearest));
+    }
+    if (late.length < 2) return null;
+    double middle(Iterable<double> values) {
+      final sorted = [...values]..sort();
+      final n = sorted.length;
+      return n.isOdd
+          ? sorted[n ~/ 2]
+          : (sorted[n ~/ 2 - 1] + sorted[n ~/ 2]) / 2;
+    }
+
+    final rough = middle(late.map((l) => l.ms));
+    final core = [
+      for (final l in late)
+        if ((l.ms - rough).abs() <= 45) l,
+    ]..sort((a, b) => a.at.compareTo(b.at));
+    if (core.length < 2) return null;
+    final by = middle(core.map((l) => l.ms));
+    // How far the take's thirds are from the whole.
+    var spread = 0.0;
+    for (var k = 0; k < 3; k++) {
+      final part = core.sublist(
+        core.length * k ~/ 3,
+        core.length * (k + 1) ~/ 3,
+      );
+      if (part.isEmpty) continue;
+      spread = max(spread, (middle(part.map((l) => l.ms)) - by).abs());
+    }
+    return GuideOffset(
+      ms: (place + by - expected).round(),
+      notes: core.length,
+      share: core.length / pitched,
+      lead: next <= 0 ? double.infinity : most / next,
+      spreadMs: spread.round(),
     );
   }
 
@@ -835,10 +1213,57 @@ typedef LaneClip = ({int fileMs, int songMs, int lengthMs});
 /// take's ([expected], in frames).
 typedef OnsetWindow = ({Float32List heard, Float32List played, int expected});
 
+/// A note heard in a sound ([SongSync.notes]): when its attack is (ms
+/// from the sound's start) and its pitch (semitones, 69 the A at
+/// 440 Hz; NaN when it has none to tell).
+typedef PlayedNote = ({double ms, double pitch});
+
+/// Where a guide's notes were found in the take's
+/// ([SongSync.noteAlign]): [ms] later than expected; how many of the
+/// take's notes are on the guide's ([notes]), what share of the
+/// guide's that is ([share]), how many times better the place is than
+/// the next best ([lead]), and how far the take's thirds are from the
+/// whole ([spreadMs]).
+@immutable
+class GuideOffset {
+  const GuideOffset({
+    required this.ms,
+    required this.notes,
+    required this.share,
+    required this.lead,
+    required this.spreadMs,
+  });
+
+  final int ms;
+  final int notes;
+  final double share;
+  final double lead;
+  final int spreadMs;
+
+  /// Whether it counts ([SongSync.guideNotes] and the rest).
+  bool get clear =>
+      notes >= SongSync.guideNotes &&
+      share >= SongSync.guideShare &&
+      lead >= SongSync.guideLead &&
+      spreadMs <= SongSync.guideAgreeMs;
+
+  @override
+  String toString() =>
+      'GuideOffset($ms ms, $notes notes, '
+      '${(share * 100).round()}% of the guide\'s, '
+      'lead ${lead.toStringAsFixed(2)}, spread $spreadMs ms)';
+}
+
 /// How Auto-align found the song ([SongAlign.from]).
 enum AlignFrom {
   /// The song heard in the take's sound.
   sound,
+
+  /// The take's notes on a guide's: a recording of the part played, as
+  /// long as the song (the same arrangement), so where the take's notes
+  /// are against the guide's is where the take is against the song.
+  /// Good to the player's own timing, averaged over the notes.
+  guide,
 
   /// The take's onsets matching the song's: the guitar played in time
   /// with it, heard in headphones. It could be a beat off.
@@ -854,6 +1279,7 @@ class SongAlign {
     this.spreadMs = 0,
     this.score = 0,
     this.lead = 0,
+    this.guide,
   });
 
   /// How it was found; null: it wasn't (neither by the sound nor by the
@@ -872,6 +1298,10 @@ class SongAlign {
   /// (the sound's [SoundOffset] or the rhythm's [OnsetOffset]).
   final double score;
   final double lead;
+
+  /// Which of the guides it was found by ([AlignFrom.guide]): its place
+  /// in the list given.
+  final int? guide;
 
   bool get found => from != null;
 
