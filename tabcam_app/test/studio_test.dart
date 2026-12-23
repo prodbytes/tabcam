@@ -1618,6 +1618,277 @@ void main() {
       });
     });
 
+    group('one view: the controls and the editor\'s line', () {
+      /// The button inside a control of the controls' row.
+      IconButton control(WidgetTester tester, String key) =>
+          tester.widget<IconButton>(
+            find
+                .descendant(
+                  of: find.byKey(Key(key)),
+                  matching: find.byType(IconButton),
+                )
+                .first,
+          );
+      IconButton button(WidgetTester tester, String key) =>
+          tester.widget<IconButton>(find.byKey(Key(key)));
+      String text(WidgetTester tester, String key) =>
+          tester.widget<Text>(find.byKey(Key(key))).data!;
+      Rect rect(WidgetTester tester, String key) =>
+          tester.getRect(find.byKey(Key(key)));
+
+      /// A time as the line shows it: m:ss.t.
+      String clock(Duration d) {
+        final tenths = d.inMilliseconds ~/ 100;
+        final seconds = ((tenths ~/ 10) % 60).toString().padLeft(2, '0');
+        return '${tenths ~/ 600}:$seconds.${tenths % 10}';
+      }
+
+      testWidgets('with the camera, the editor\'s line is the song\'s: its '
+          'time, Back to the start, no end to go to, and Start here and End '
+          'here set its section; on one row with the controls in a wide '
+          'view', (tester) async {
+        // Wide enough beside the sidebar (840 for the dock).
+        tester.view
+          ..physicalSize = const Size(1600, 1000)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final (library, id, _, _) = await camCapture(tester);
+        await tester.pumpWidget(cam(library, id));
+        await camFrames(tester);
+        expect(find.byKey(const Key('cam-play')), findsOneWidget);
+        // One row: the time and the seeks left of the controls, the trims
+        // right of them.
+        final rec = rect(tester, 'cam-rec');
+        for (final key in ['video-edit-time', 'video-edit-to-start']) {
+          expect(rect(tester, key).right, lessThanOrEqualTo(rec.left));
+          expect(
+            rect(tester, key).center.dy,
+            inInclusiveRange(rec.top, rec.bottom),
+            reason: key,
+          );
+        }
+        expect(
+          rect(tester, 'video-edit-start-here').left,
+          greaterThanOrEqualTo(rect(tester, 'cam-auto-pass').right),
+        );
+        expect(text(tester, 'video-edit-time'), '0:00.0');
+        expect(find.byKey(const Key('video-edit-times')), findsNothing);
+        expect(
+          button(tester, 'video-edit-to-start').tooltip,
+          'Back to the start (0)',
+        );
+        expect(button(tester, 'video-edit-to-end').onPressed, isNull);
+        // (The sidebar's player has buttons that say the same.)
+        for (final (key, tip) in [
+          ('video-edit-start-here', 'Start the section here'),
+          ('video-edit-end-here', 'End the section here'),
+        ]) {
+          // As an icon, the tooltip is the button's; named, it's around
+          // it.
+          final of = find.byKey(Key(key));
+          final said = find.byTooltip(tip);
+          expect(
+            find.descendant(of: of, matching: said).evaluate().length +
+                find.ancestor(of: of, matching: said).evaluate().length,
+            1,
+            reason: key,
+          );
+        }
+
+        // The song plays on 7 s: the line's time follows it.
+        await tester.tap(play);
+        await camFrames(tester);
+        await playOn(tester, 7);
+        await tester.tap(play);
+        await camFrames(tester);
+        expect(video.playing, isEmpty);
+        final at = video.position;
+        expect(at, greaterThan(s(6)));
+        expect(text(tester, 'video-edit-time'), clock(at));
+
+        // Start here: the section starts there; End here, 5 s on, ends
+        // it; the line says which part plays.
+        await tester.tap(find.byKey(const Key('video-edit-start-here')));
+        await camFrames(tester);
+        expect(text(tester, 'video-edit-times'), startsWith('Section '));
+        await tester.tap(play);
+        await camFrames(tester);
+        await playOn(tester, 5);
+        await tester.tap(play);
+        await camFrames(tester);
+        final end = video.position;
+        await tester.tap(find.byKey(const Key('video-edit-end-here')));
+        await camFrames(tester);
+        expect(
+          text(tester, 'video-edit-times'),
+          'Section ${clock(at)}–${clock(end)}',
+        );
+
+        // Back to the start: the section's.
+        video.seeks.clear();
+        await tester.tap(find.byKey(const Key('video-edit-to-start')));
+        await camFrames(tester);
+        expect(video.seeks.last, at);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('with the camera in a view under 840 wide, the line is '
+          'under the controls', (tester) async {
+        tester.view
+          ..physicalSize = const Size(800, 1000)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final (library, id, _, _) = await camCapture(tester);
+        await tester.pumpWidget(cam(library, id));
+        await camFrames(tester);
+        final rec = rect(tester, 'cam-rec');
+        for (final key in [
+          'video-edit-time',
+          'video-edit-to-start',
+          'video-edit-to-end',
+          'video-edit-start-here',
+          'video-edit-end-here',
+        ]) {
+          expect(
+            rect(tester, key).top,
+            greaterThanOrEqualTo(rec.bottom),
+            reason: key,
+          );
+        }
+        expect(
+          rect(tester, 'video-edit-to-start').bottom,
+          lessThanOrEqualTo(rect(tester, 'video-edit-ruler').top),
+        );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('with a take in the viewer (its Edit in Cam): the same '
+          'controls; Play plays and pauses the take, Redo and New take are '
+          'off, the line is the take\'s; Back, and they\'re the camera\'s '
+          'again', (tester) async {
+        wide(tester);
+        final (library, id, _, takeId) = await camCapture(tester, take: true);
+        await tester.pumpWidget(cam(library, id));
+        await camFrames(tester);
+        const controls = [
+          'cam-rec',
+          'cam-redo',
+          'cam-new-take',
+          'cam-tab',
+          'cam-auto-pass',
+        ];
+        final before = {
+          for (final key in [...controls, 'video-edit-to-start'])
+            key: rect(tester, key),
+        };
+        final playAt = rect(tester, 'cam-play');
+
+        await editTake(tester, takeId!);
+        expect(find.byKey(const Key('video-edit-take-bar')), findsOneWidget);
+        // Where they were, Play the editor's in the camera's Play's place.
+        for (final key in controls) {
+          expect(rect(tester, key).left, before[key]!.left, reason: key);
+        }
+        expect(rect(tester, 'video-edit-play').left, playAt.left);
+        expect(
+          rect(tester, 'video-edit-to-start').left,
+          before['video-edit-to-start']!.left,
+        );
+        expect(find.byKey(const Key('cam-play')), findsNothing);
+        expect(control(tester, 'cam-redo').onPressed, isNull);
+        expect(control(tester, 'cam-new-take').onPressed, isNull);
+        expect(control(tester, 'cam-rec').tooltip, 'Rec over this');
+        expect(control(tester, 'video-edit-play').tooltip, 'Play (space)');
+        expect(
+          button(tester, 'video-edit-to-start').tooltip,
+          'To the start (Home)',
+        );
+        expect(button(tester, 'video-edit-to-end').onPressed, isNotNull);
+        expect(text(tester, 'video-edit-times'), startsWith('Keep '));
+
+        await tester.tap(find.byKey(const Key('video-edit-play')));
+        await camFrames(tester);
+        expect(video.playing, isNotEmpty);
+        expect(control(tester, 'video-edit-play').tooltip, 'Pause (space)');
+        expect(find.text('Pause'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('video-edit-play')));
+        await camFrames(tester);
+        expect(video.playing, isEmpty);
+        expect(control(tester, 'video-edit-play').tooltip, 'Play (space)');
+
+        await tester.pageBack();
+        await camFrames(tester);
+        await camFrames(tester);
+        expect(find.byKey(const Key('cam-play')), findsOneWidget);
+        expect(find.byKey(const Key('video-edit-play')), findsNothing);
+        expect(control(tester, 'cam-rec').tooltip, 'Rec (.)');
+        expect(
+          button(tester, 'video-edit-to-start').tooltip,
+          'Back to the start (0)',
+        );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('a video opened to edit: Auto-pass is Cam\'s setting, kept '
+          'on the device before there\'s a camera, and the camera that Rec '
+          'brings has it so', (tester) async {
+        wide(tester);
+        final (library, id, _, takeId) = await camCapture(tester, take: true);
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: VideoEditScreen(
+              library: library,
+              eventId: id,
+              page: pageOf(library, id, takeId!),
+              pickFile: () async => null,
+              recSetup: CamSetup(
+                cameras: () async => [_front],
+                headTracking: (_, _) => null,
+                takeRecorder: () => null,
+                pdfView: (_, _, _) => const SizedBox(key: Key('fake-pdf')),
+                now: () => PlayAlongScreen.now(),
+                takeName: takeName,
+              ),
+            ),
+          ),
+        );
+        await camFrames(tester);
+        await camFrames(tester);
+        expect(find.byKey(const Key('video-edit-take-bar')), findsOneWidget);
+        expect(camera.opened, isEmpty);
+        expect(
+          control(tester, 'cam-auto-pass').tooltip,
+          startsWith('Auto-pass on'),
+        );
+        await tester.tap(find.byKey(const Key('cam-auto-pass')));
+        await camFrames(tester);
+        expect(
+          control(tester, 'cam-auto-pass').tooltip,
+          startsWith('Auto-pass off'),
+        );
+        late bool keptOn;
+        await tester.runAsync(
+          () async => keptOn = await CamSession.keptAutoPass(library),
+        );
+        expect(keptOn, isFalse);
+        expect(camera.opened, isEmpty);
+
+        // Rec over this: the camera, Auto-pass off as it was set.
+        await tester.tap(find.byKey(const Key('cam-rec')));
+        await camFrames(tester);
+        await camFrames(tester);
+        expect(camera.opened, ['front']);
+        expect(find.byKey(const Key('cam-play')), findsOneWidget);
+        expect(
+          control(tester, 'cam-auto-pass').tooltip,
+          startsWith('Auto-pass off'),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    });
+
     group('Rec over this', () {
       // The controls' Rec, with a video in the viewer.
       final camButton = find.byKey(const Key('cam-rec'));

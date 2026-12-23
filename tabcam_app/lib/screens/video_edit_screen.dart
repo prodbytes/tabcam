@@ -2988,6 +2988,10 @@ class _StudioViewState extends State<StudioView> {
   /// way (a tiny window).
   static const _viewerLeast = 96.0;
 
+  /// What the viewer keeps with a video before the controls give their
+  /// row up for the editor's line alone ([_body]; a phone on its side).
+  static const _viewerRoomy = 200.0;
+
   /// To the start / To the end: this close to the kept part's end counts
   /// as there (the next press goes on to the video's end).
   static const _near = Duration(milliseconds: 50);
@@ -3533,14 +3537,15 @@ class _StudioViewState extends State<StudioView> {
   /// the viewer more room) and, with a video, the cut's steps. The Download settings are in the
   /// sidebar beside it all ([_beside], [_downloadTab]). What gives way
   /// in a window too short for it all goes by what's in the viewer:
-  /// - **A video**: the cut's steps first. Where the rows wouldn't fit
-  ///   under the controls, the controls are the editor's line alone, with
-  ///   Play and Rec in it ([_transport], compact), which gives the rows
-  ///   and the cut's steps their room back; in a window too short even
-  ///   for that, the cut's steps, then the rows, then the line (the
-  ///   viewer keeps [_viewerLeast]). While the on-screen keyboard is open
-  ///   (the title typed in the sidebar), the whole dock gives its room to
-  ///   the viewer.
+  /// - **A video**: where the controls, the line, the rows and the cut's
+  ///   steps don't all fit under a viewer with room to watch in
+  ///   ([_viewerRoomy]; [_viewerLeast] where the controls and the line
+  ///   share a row), the controls are the editor's line alone, with Play
+  ///   and Rec in it ([_transport], compact); in a window too short even
+  ///   for that, the cut's steps give way, then the rows, then the line
+  ///   (the viewer keeps [_viewerLeast]). While the on-screen keyboard is
+  ///   open (the title typed in the sidebar), the whole dock gives its
+  ///   room to the viewer.
   /// - **The camera**: the controls always show, and the tab's phrase
   ///   wherever it fits, the camera taking the room that's left; then the
   ///   rows and, with them, the editor's line ([_camDock]).
@@ -3573,20 +3578,22 @@ class _StudioViewState extends State<StudioView> {
           // On the controls' row in a wide view, the line takes no room.
           final oneRow = _oneRow(width);
           final line = oneRow ? 0.0 : _transportHeight;
+          // What the viewer keeps under the whole dock: room to watch
+          // the video in, where the controls have a row of their own.
+          final least = oneRow ? _viewerLeast : _viewerRoomy;
           if (keyboard) {
             dock = null;
-          } else if (room >= dockHeight + line + _viewerLeast) {
+          } else if (room >= dockHeight + _cutStepsHeight + line + least) {
             dock = _dock(
               l10n,
               oneRow: oneRow,
               transport: true,
               rows: rows,
-              steps:
-                  room >= dockHeight + _cutStepsHeight + line + _viewerLeast,
+              steps: true,
             );
           } else {
-            // Too short for the controls and the rows: the line alone,
-            // Play and Rec in it, then the rows, then the cut's steps.
+            // Too short for it all: the line alone, Play and Rec in it;
+            // then the cut's steps give way, then the rows.
             bool fits(double dock) =>
                 height >= dock + inset + _transportHeight + 1 + _viewerLeast;
             final showDock = fits(dockHeight);
