@@ -843,13 +843,13 @@
   "@camStop": {
     "description": "Cam: stop recording or playing"
   },
-  "camRecKey": "Rec (.)",
+  "camRecKey": "Rec (+ or .)",
   "@camRecKey": {
-    "description": "Cam: the Rec button's tooltip; the 1 key does it too"
+    "description": "Cam: the Rec button's tooltip; the + key does it too, and the . key starts a take with the song from its start"
   },
-  "camStopKey": "Stop · new take (/ or ,) · redo (.)",
+  "camStopKey": "Stop (+) · new take (/ or ,) · redo (.)",
   "@camStopKey": {
-    "description": "Cam: the Stop button's tooltip while recording; the 1 key does it too, the / key saves the take and starts a new one, and the . key throws the take away and starts it again"
+    "description": "Cam: the Stop button's tooltip while recording; the + key does it too, the / key saves the take and starts a new one, and the . key throws the take away and starts it again"
   },
   "camRedo": "Redo",
   "@camRedo": {
@@ -3850,6 +3850,10 @@
   "keysTakes": "Takes",
   "@keysTakes": {
     "description": "Keyboard shortcuts, Cam: the section on recording takes"
+  },
+  "keysRec": "Start a take; recording, stop and save it",
+  "@keysRec": {
+    "description": "Keyboard shortcuts, Cam: what the + key does (Rec / Stop)"
   },
   "keysRetake": "Start a take with the song from its start; recording, throw the take away and record it again",
   "@keysRetake": {

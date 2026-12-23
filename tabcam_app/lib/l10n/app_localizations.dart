@@ -1060,16 +1060,16 @@ abstract class AppLocalizations {
   /// **'Stop'**
   String get camStop;
 
-  /// Cam: the Rec button's tooltip; the 1 key does it too
+  /// Cam: the Rec button's tooltip; the + key does it too, and the . key starts a take with the song from its start
   ///
   /// In en, this message translates to:
-  /// **'Rec (.)'**
+  /// **'Rec (+ or .)'**
   String get camRecKey;
 
-  /// Cam: the Stop button's tooltip while recording; the 1 key does it too, the / key saves the take and starts a new one, and the . key throws the take away and starts it again
+  /// Cam: the Stop button's tooltip while recording; the + key does it too, the / key saves the take and starts a new one, and the . key throws the take away and starts it again
   ///
   /// In en, this message translates to:
-  /// **'Stop · new take (/ or ,) · redo (.)'**
+  /// **'Stop (+) · new take (/ or ,) · redo (.)'**
   String get camStopKey;
 
   /// Cam: the Redo button's label (the . key): the take recording thrown away, recorded again from the start
@@ -4737,6 +4737,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Takes'**
   String get keysTakes;
+
+  /// Keyboard shortcuts, Cam: what the + key does (Rec / Stop)
+  ///
+  /// In en, this message translates to:
+  /// **'Start a take; recording, stop and save it'**
+  String get keysRec;
 
   /// Keyboard shortcuts, Cam: what the . key does
   ///

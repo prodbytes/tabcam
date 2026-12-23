@@ -150,7 +150,7 @@ the take edited shows neither Edit nor Delete there, and its song,
 deleted there, leaves the Song row first, as **Remove** does (its player
 let go of, the edit no longer naming it). The keys are the
 editor's: the space bar plays the preview and ← and → move it, while
-Cam's keys and the play-along's own (/, ., 1, 0) do nothing ([keyboard
+Cam's keys and the play-along's own (+, /, ., 1, 0) do nothing ([keyboard
 shortcuts](keyboard-shortcuts.md)). The camera stays open behind it,
 hidden, its head gestures paused (no frame goes to them; Cam's
 `CamSession.setAway`), and the metronome plays on. Another take's Edit
@@ -196,8 +196,8 @@ has, no lock shows, and the card checks first. With it:
   it); the main row names it as it loads, and the play-along sidebar
   opens on it, its mini player showing its picture.
   Cam's controls, keys and app bar are the view's from then on, as in
-  Cam: **Rec** (or **/**) counts in and plays it with the take from
-  where it is (**.**, from its start), its parts played show on the
+  Cam: **Rec** (or **+**) counts in and plays it with the take from
+  where it is (**/** and **.**, from its start), its parts played show on the
   take's row under it, and after Stop the take's row offers **Play the
   take** and **Edit the take** ([the take's row](cam.md#the-takes-row)).
 - **It plays raw**: the video's file as it is, from where it was, with

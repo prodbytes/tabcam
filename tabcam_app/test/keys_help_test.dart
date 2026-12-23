@@ -112,6 +112,8 @@ void main() {
       'Turning the tab',
       'Next phrase (a page-turner pedal too)',
       'Takes',
+      '+',
+      'Start a take; recording, stop and save it',
       'Play or pause the song',
       'Show or hide these shortcuts',
     ]) {

@@ -1,15 +1,16 @@
 # Keyboard shortcuts
 
 **Every button that has a key names it in its tooltip**, after what it
-does: "Rec (.)", "Redo (.): …", "New take (/ or ,): …", "Previous
+does: "Rec (+ or .)", "Stop (+) · new take (/ or ,) · redo (.)", "Redo
+(.): …", "New take (/ or ,): …", "Previous
 phrase (↑)", "Next phrase (↓)", "Back to the start (0)", "Back 10
 seconds (←)", "Play (space)", "Forward 10 seconds (→)", "To the start
 (Home)", "To the end (End)", the Text view's "Select all (⌘A)" and
 "Select the phrase; again, the next one too (⌘L)", "Keyboard shortcuts
 (H)". A key that's the button's only some of the time (the space bar
 plays Cam's main-row song only while the sidebar shows) is named only
-then. Buttons with no key (Tab, Auto-pass, the microphone's menu,
-Stop's own beyond the take keys) say what they do alone.
+then. Buttons with no key (Tab, Auto-pass, the microphone's menu) say
+what they do alone.
 
 The screens with keys show what they are: a **keyboard button** (a
 keyboard icon, "Keyboard shortcuts (H)") in the app bar, or the **H**
@@ -35,8 +36,8 @@ signed-in users', as the dictionary and the metronome are
 row: with the camera, Cam's (the tab, the takes) and the play-along
 player's (Space, 1, 0, ←, →, while its sidebar shows); with a take
 edited in the camera's place, the editor's alone: the space bar plays
-the take's preview, ← and → move it, and /, ., 1, 0 and the tab's keys
-do nothing, the play-along sidebar showing or not. Back at the camera,
+the take's preview, ← and → move it, and +, /, ., 1, 0 and the tab's
+keys do nothing, the play-along sidebar showing or not. Back at the camera,
 Cam's keys are back. The keyboard button and **H** show the list of
 the keys that work then: Cam's, or the video editor's.
 
@@ -60,7 +61,9 @@ section, each key in a box as on the keyboard, then what it does:
   - *Turning the tab*: **Any key**, **↓**: next phrase (a page-turner
     pedal too); **↑**, **Backspace**, **Page Up**: previous phrase (←
     too, with nothing playing along).
-  - *Takes*: **.** starts a take with the song from its start;
+  - *Takes*: **+** starts a take; recording, stops and saves it (Rec
+    and Stop: [Cam](cam.md#rec-key)). **.** starts a take with the song
+    from its start;
     recording, throws the take away and records it again. **/** and
     **,** start a take with the song from its start; recording, save
     the take and start the next, the song from its start again. Every

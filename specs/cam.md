@@ -80,7 +80,8 @@ the view shows it with the widgets in
   shrunk to fit the viewer's width (a long staff reads best with the
   phone turned sideways), with its number under it ("2 / 14"). A
   capture with no text tab yet says to read it first.
-- **Moving along the tab**: any key (but **/**, **,** and **.**, which are
+- **Moving along the tab**: any key (but **+**, which is
+  [Rec's](#rec-key), **/**, **,** and **.**, which are
   [a new take](#new-take-key), **H**, which shows the
   [keyboard shortcuts](keyboard-shortcuts.md), and the space bar, **1**, 0, ← and →
   while a file [plays along](#playing-along-with-a-file)) goes to the
@@ -142,18 +143,28 @@ the view shows it with the widgets in
 - **Rec** records video and sound (`camera`, `ResolutionPreset.high`)
   from the phrase showing, until **Stop**, the sound first
   ([Recording comes first](#recording-comes-first)).
-  <a id="rec-key"></a>Rec has no key of its own: **.**, **/** and **,**
+  <a id="rec-key"></a>**+** is Rec's key, and Stop's: it starts a take
+  as the button does (the sidebar's song from where it is, after its
+  [count-in](#count-in)), and, while one records, stops and saves it
+  (`CamSession.key`, `rec`). It's the **+** of the main keyboard, with
+  Shift or without (the **=** key, where Shift types + on it, as on US,
+  British and Brazilian keyboards), the keypad's **+**, and a + typed by
+  any other key (a layout with a + key of its own). It acts on the key
+  down only (held, it doesn't start a take again once the first is
+  saved), does nothing while Rec can't be pressed, and with Ctrl, ⌘ or
+  Alt (the browser's zoom) it turns the tab as any key. Until 2026-12-23
+  Rec had no key of its own. **.**, **/** and **,**
   start a take with the sidebar's song back at its start
-  ([a new take](#new-take-key)); Stop is the button (or /, , and .,
-  which start the next take). **1** is the
+  ([a new take](#new-take-key)), and, recording, start the next
+  take. **1** is the
   song's play / pause, as the space bar
   ([the keys in every screen](#keys-in-every-screen)); until 2026-11-17
   it was Rec / Stop. Either, pausing the song while a take records,
-  stops the take too ([below](#space-stops-take)). The button's tooltip names the keys: "Rec (.)",
-  and "Stop · new take (/ or ,) · redo (.)" while recording, in English,
+  stops the take too ([below](#space-stops-take)). The button's tooltip names the keys: "Rec (+ or .)",
+  and "Stop (+) · new take (/ or ,) · redo (.)" while recording, in English,
   Spanish and Portuguese. The take is then added to
   the capture as a video, at the end of its files, named by **the time
-  it started** (Rec, / or . pressed), in hours and minutes, 24-hour:
+  it started** (Rec, +, / or . pressed), in hours and minutes, 24-hour:
   "Take 14:32" (Spanish "Toma 14:32"; `takeName`). The date isn't in the
   name: the sidebar lists the takes under their day. Takes started in
   the same minute share the name, nothing more is added (until
@@ -209,8 +220,8 @@ the view shows it with the widgets in
   only (held, they don't repeat), do nothing while Rec can't be pressed,
   and with Ctrl, ⌘ or Alt they turn the tab as any key. While the take
   is saved (or thrown away) for the next, Rec, Play, the camera switch,
-  /, . and going back do nothing, so a second press can't start or stop
-  another take (the camera records one at a time). Nor do Rec, / and .
+  +, /, . and going back do nothing, so a second press can't start or stop
+  another take (the camera records one at a time). Nor do Rec, +, / and .
   while a take starts (until the camera records), so pressing again at
   once doesn't start a second recording alongside it. If the next take
   can't start after /, the one saved is kept and a message says why.

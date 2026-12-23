@@ -5691,3 +5691,20 @@ spec.
    made-up four-page PDF (two viewers on one document, the second
    opening on the next page, each zooming by itself). See
    [the file screen](event-screen.md#two-pages).
+
+## 2026-12-23
+
+1. **"In the recorder make the + be a shortcut for toggle recording
+   'stop' and 'start'."** In Cam, **+** is now Rec's key and Stop's: it
+   starts a take as the Rec button does (the sidebar's song from where
+   it is, after its count-in) and, while one records, stops and saves
+   it. The main keyboard's + with Shift or without (the = key), the
+   keypad's +, and a + any other key types; on the key down only, not
+   while Rec can't be pressed, and with Ctrl, ⌘ or Alt it's left to the
+   browser's zoom. It no longer turns the tab. Rec's tooltip is "Rec (+
+   or .)", Stop's "Stop (+) · new take (/ or ,) · redo (.)", and the
+   keyboard shortcuts' *Takes* list starts with **+**, in English,
+   Spanish and Portuguese. In `cam_session.dart` (`key`, `_recKeys`)
+   and `keys_help.dart`; tested in `play_along_test.dart` and
+   `keys_help_test.dart`. See [cam](cam.md#rec-key) and
+   [keyboard shortcuts](keyboard-shortcuts.md).

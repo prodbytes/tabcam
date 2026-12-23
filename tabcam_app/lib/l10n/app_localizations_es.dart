@@ -628,10 +628,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get camStop => 'Detener';
 
   @override
-  String get camRecKey => 'Grabar (.)';
+  String get camRecKey => 'Grabar (+ o .)';
 
   @override
-  String get camStopKey => 'Detener · nueva toma (/ o ,) · repetir (.)';
+  String get camStopKey => 'Detener (+) · nueva toma (/ o ,) · repetir (.)';
 
   @override
   String get camRedo => 'Repetir';
@@ -2848,6 +2848,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get keysTakes => 'Tomas';
+
+  @override
+  String get keysRec => 'Empezar una toma; grabando, detenerla y guardarla';
 
   @override
   String get keysRetake =>
