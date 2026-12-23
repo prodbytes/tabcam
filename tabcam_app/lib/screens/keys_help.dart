@@ -178,6 +178,7 @@ class _KeysHelp extends StatelessWidget {
         (
           l10n.keysTakes,
           [
+            (['+'], l10n.keysRec),
             (['.'], l10n.keysRetake),
             (['/', ','], l10n.keysCut),
           ],

@@ -997,6 +997,13 @@ class CamSession extends ChangeNotifier {
       if (event is KeyDownEvent && canRec) unawaited(nextTake());
       return KeyEventResult.handled;
     }
+    // + is Rec's key: it starts a take (the song from where it is), or,
+    // recording, stops and saves it. A key down, and nothing while Rec
+    // can't be pressed, as the button.
+    if (_alone(event, _recKeys) || (event.character == '+' && _alone(event))) {
+      if (event is KeyDownEvent && canRec) unawaited(rec());
+      return KeyEventResult.handled;
+    }
     // Space, 1, 0, ← and →, while the sidebar shows, are the backing
     // track's (play / pause, back to its start, « and »): [PlayAlongKeys]
     // gets them first. With no track showing, ← turns the tab back.
@@ -1025,16 +1032,28 @@ class CamSession extends ChangeNotifier {
     LogicalKeyboardKey.comma,
   };
 
-  /// Whether [event] is one of [keys] (or of the [physical] keys) pressed
-  /// alone (with Ctrl, ⌘ or Alt it's another shortcut's, the browser's,
-  /// and turns the tab as any key).
+  /// Rec's keys (Rec / Stop): +, on the main keyboard or the keypad, and
+  /// the key it's on where Shift types it (=, on US, British and
+  /// Brazilian keyboards: some systems name the key, not what Shift makes
+  /// of it), so + works with Shift or without. A + typed by another key
+  /// (a layout with one of its own) is Rec's by its character.
+  static final _recKeys = {
+    LogicalKeyboardKey.add,
+    LogicalKeyboardKey.numpadAdd,
+    LogicalKeyboardKey.equal,
+  };
+
+  /// Whether [event] is one of [keys] (or of the [physical] keys; with
+  /// neither given, any key) pressed alone (with Ctrl, ⌘ or Alt it's
+  /// another shortcut's, the browser's, and turns the tab as any key).
   static bool _alone(
-    KeyEvent event,
-    Set<LogicalKeyboardKey> keys, [
+    KeyEvent event, [
+    Set<LogicalKeyboardKey>? keys,
     Set<PhysicalKeyboardKey> physical = const {},
   ]) {
     final keyboard = HardwareKeyboard.instance;
-    return (keys.contains(event.logicalKey) ||
+    return (keys == null ||
+            keys.contains(event.logicalKey) ||
             physical.contains(event.physicalKey)) &&
         !keyboard.isControlPressed &&
         !keyboard.isMetaPressed &&

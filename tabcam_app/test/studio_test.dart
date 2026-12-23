@@ -830,11 +830,11 @@ void main() {
       await camFrames(tester);
       expect(camera.recording, isTrue);
       await tester.tap(find.byKey(const Key('cam-rec')).first);
-      for (var i = 0; i < 50 && rec(tester).tooltip != 'Rec (.)'; i++) {
+      for (var i = 0; i < 50 && rec(tester).tooltip != 'Rec (+ or .)'; i++) {
         await camFrames(tester);
       }
       expect(camera.recording, isFalse);
-      expect(rec(tester).tooltip, 'Rec (.)');
+      expect(rec(tester).tooltip, 'Rec (+ or .)');
     });
 
     testWidgets('editing a take, the camera stays open, its head gestures '
@@ -1201,7 +1201,8 @@ void main() {
     Future<void> stop(WidgetTester tester) async {
       await pressRec(tester);
       bool saved() =>
-          rec(tester).tooltip == 'Rec (.)' && rec(tester).onPressed != null;
+          rec(tester).tooltip == 'Rec (+ or .)' &&
+          rec(tester).onPressed != null;
       for (var i = 0; i < 50 && !saved(); i++) {
         await camFrames(tester);
       }

@@ -224,7 +224,7 @@ B|--13-12-|
 ''';
 
 /// Rec's tooltip while recording.
-const _stopKeys = 'Stop · new take (/ or ,) · redo (.)';
+const _stopKeys = 'Stop (+) · new take (/ or ,) · redo (.)';
 
 /// The bar's Stop (Rec's, [_stopKeys], or Play's), not the sidebar's: a
 /// take opens the sidebar, whose frame has a Stop too.
@@ -333,7 +333,7 @@ void main() {
         )
         .first;
     final button = tester.widget<IconButton>(rec);
-    return button.tooltip == 'Rec (.)' && button.onPressed != null;
+    return button.tooltip == 'Rec (+ or .)' && button.onPressed != null;
   }
 
   String shown(WidgetTester tester) =>
@@ -571,7 +571,7 @@ void main() {
       isNull,
     );
 
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     expect(camera.recording, isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
@@ -623,7 +623,7 @@ void main() {
     expect(log.song, isEmpty);
 
     // A second take, a minute later: Take 10:01.
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     await tester.tap(_camStop);
     await until(tester, () => recReady(tester));
@@ -656,7 +656,7 @@ void main() {
       ),
     );
     await frames(tester);
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
     await tester.pump();
@@ -692,7 +692,7 @@ void main() {
     expect(saved, isNotEmpty);
 
     // The next take, too: only what it showed.
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     await tester.tap(_camStop);
     await until(tester, () => recReady(tester));
@@ -718,7 +718,7 @@ void main() {
       ),
     );
     await frames(tester);
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     await tester.tap(_camStop);
     await until(tester, () => recReady(tester));
@@ -949,7 +949,7 @@ B|--5--8--|
       ),
     );
     await frames(tester);
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     await tester.tap(find.byTooltip('Next phrase (↓)'));
     await tester.pump();
@@ -1023,7 +1023,7 @@ B|--5--8--|
       expect(audio, ['prepare']);
       expect(TakePriority.recording.value, isFalse);
 
-      await tester.tap(find.byTooltip('Rec (.)'));
+      await tester.tap(find.byTooltip('Rec (+ or .)'));
       await frames(tester);
       expect(camera.recording, isTrue);
       // What the song plays through, asked as the take's clock starts.
@@ -1122,7 +1122,7 @@ B|--5--8--|
             .then((bytes) => bytes!);
 
     Future<void> take(WidgetTester tester) async {
-      await tester.tap(find.byTooltip('Rec (.)'));
+      await tester.tap(find.byTooltip('Rec (+ or .)'));
       await frames(tester);
       await tester.tap(_camStop);
       await frames(tester);
@@ -1263,7 +1263,7 @@ B|--5--8--|
 
     // Recording, 1 pausing the song stops the take too, saved as Stop
     // saves it.
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     expect(camera.recording, isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
@@ -1384,7 +1384,7 @@ B|--5--8--|
 
     // Rec plays the song along; space pauses it and stops the take, which
     // is kept.
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     await countedIn(tester);
     expect(camera.recording, isTrue);
@@ -1407,7 +1407,7 @@ B|--5--8--|
     expect(video.playing, isEmpty);
 
     // The sidebar's own Pause, while a take records: the take records on.
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     await countedIn(tester);
     expect(camera.recording, isTrue);
@@ -1499,6 +1499,113 @@ B|--5--8--|
     expect(pages().last.title, 'Take 10:02');
   });
 
+  testWidgets('+ is Rec\'s key: it starts a take and, recording, stops and '
+      'saves it (the main keyboard\'s, with Shift or without, the '
+      'keypad\'s, or a + another key types); held, it doesn\'t repeat; it '
+      'doesn\'t turn the tab', (tester) async {
+    final (library, id) = await capture(tester, tab: _tab);
+    await tester.pumpWidget(
+      app(
+        PlayAlongScreen(
+          library: library,
+          eventId: id,
+          cameras: () async => [_front],
+          headTracking: (_, _) => null,
+          takeRecorder: () => null,
+        ),
+      ),
+    );
+    await frames(tester);
+    List<EventPage> pages() => library.byId(id)!.pages;
+    String? tip() => tester
+        .widget<IconButton>(
+          find.descendant(
+            of: find.byKey(const Key('cam-rec')),
+            matching: find.byType(IconButton),
+          ),
+        )
+        .tooltip;
+    expect(tip(), 'Rec (+ or .)');
+
+    // (+ is Shift's on the = key here, as on a US keyboard.)
+    // Not recording: + starts a take, as Rec; the tab stays.
+    await tester.sendKeyEvent(
+      LogicalKeyboardKey.add,
+      physicalKey: PhysicalKeyboardKey.equal,
+    );
+    await frames(tester);
+    expect(camera.recording, isTrue);
+    expect(camera.starts, 1);
+    expect(pages(), hasLength(1));
+    expect(find.text('1 / 3'), findsOneWidget);
+    expect(tip(), _stopKeys);
+
+    // Recording: + stops and saves it, as Stop; held, nothing more (no
+    // take started again).
+    await tester.sendKeyDownEvent(
+      LogicalKeyboardKey.add,
+      physicalKey: PhysicalKeyboardKey.equal,
+    );
+    for (var i = 0; i < 3; i++) {
+      await tester.sendKeyRepeatEvent(
+        LogicalKeyboardKey.add,
+        physicalKey: PhysicalKeyboardKey.equal,
+      );
+      await frames(tester);
+    }
+    await until(tester, () => recReady(tester));
+    await tester.sendKeyRepeatEvent(
+      LogicalKeyboardKey.add,
+      physicalKey: PhysicalKeyboardKey.equal,
+    );
+    await tester.sendKeyUpEvent(
+      LogicalKeyboardKey.add,
+      physicalKey: PhysicalKeyboardKey.equal,
+    );
+    await frames(tester);
+    expect(camera.recording, isFalse);
+    expect(camera.starts, 1);
+    expect(camera.recordings, 1);
+    expect(pages(), hasLength(2));
+    expect(pages().last.title, 'Take 10:00');
+    expect(find.text('1 / 3'), findsOneWidget);
+
+    // The keypad's + starts the next; the + key without Shift (=) stops
+    // it.
+    await tester.sendKeyEvent(LogicalKeyboardKey.numpadAdd);
+    await frames(tester);
+    expect(camera.recording, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.equal);
+    await until(tester, () => recReady(tester));
+    expect(pages(), hasLength(3));
+
+    // A + another key types (a layout with a key of its own): Rec's too.
+    await tester.sendKeyEvent(LogicalKeyboardKey.bracketRight, character: '+');
+    await frames(tester);
+    expect(camera.recording, isTrue);
+    expect(camera.starts, 3);
+
+    // Ctrl + + is the browser's zoom, no Stop: it turns the tab as any
+    // key.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(
+      LogicalKeyboardKey.add,
+      physicalKey: PhysicalKeyboardKey.equal,
+    );
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await frames(tester);
+    expect(camera.recording, isTrue);
+    expect(find.text('2 / 3'), findsOneWidget);
+
+    await tester.sendKeyEvent(
+      LogicalKeyboardKey.add,
+      physicalKey: PhysicalKeyboardKey.equal,
+    );
+    await until(tester, () => recReady(tester));
+    expect(camera.recording, isFalse);
+    expect(pages(), hasLength(4));
+  });
+
   testWidgets('. throws the take away and starts a new one (the main '
       'keyboard\'s or the keypad\'s): only the last is kept; held, it '
       'doesn\'t repeat; not recording, it starts a take; it doesn\'t turn '
@@ -1582,7 +1689,7 @@ B|--5--8--|
     await frames(tester);
     List<EventPage> pages() => library.byId(id)!.pages;
 
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     expect(camera.recording, isTrue);
 
@@ -1651,7 +1758,7 @@ B|--5--8--|
     await tester.sendKeyEvent(LogicalKeyboardKey.period);
     await tester.sendKeyEvent(LogicalKeyboardKey.slash);
     await tester.sendKeyEvent(LogicalKeyboardKey.numpadDecimal);
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     expect(camera.starts, 1);
 
@@ -1732,7 +1839,7 @@ B|--5--8--|
       ),
     );
     await frames(tester);
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     expect(camera.recording, isTrue);
 
@@ -1812,7 +1919,7 @@ B|--5--8--|
     expect(find.text('2 / 3'), findsOneWidget);
 
     // Recording, the frames still go to it.
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     expect(camera.streaming, isTrue);
     heads!.onGesture(HeadGesture.next);
@@ -1834,7 +1941,7 @@ B|--5--8--|
 
     // Off, a take streams no frames either (on iOS each would be copied
     // on the queue that writes the take's sound).
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     expect(camera.recording, isTrue);
     expect(camera.streaming, isFalse);
@@ -1870,7 +1977,7 @@ B|--5--8--|
     expect(camera.streaming, isFalse);
     expect(heads!.active, isTrue);
 
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     expect(camera.recording, isTrue);
     heads!.onGesture(HeadGesture.next);
@@ -1915,7 +2022,7 @@ B|--5--8--|
       final recorder = FakeTakeRecorder()..sound = false;
       final (library, id) = await open(tester, recorder);
       expect(recorder.prepared, 1);
-      await tester.tap(find.byTooltip('Rec (.)'));
+      await tester.tap(find.byTooltip('Rec (+ or .)'));
       await frames(tester);
       expect(recorder.started, 0);
       expect(camera.starts, 0);
@@ -1931,7 +2038,7 @@ B|--5--8--|
       final recorder = FakeTakeRecorder()
         ..startError = StateError('the camera isn\'t showing yet');
       final (library, id) = await open(tester, recorder);
-      await tester.tap(find.byTooltip('Rec (.)'));
+      await tester.tap(find.byTooltip('Rec (+ or .)'));
       await frames(tester);
       expect(recorder.lent, 1);
       expect(camera.recording, isTrue);
@@ -1951,7 +2058,7 @@ B|--5--8--|
         'its log says, its lag the recorder\'s', (tester) async {
       final recorder = FakeTakeRecorder()..sinceStart = 86.6;
       final (library, id) = await open(tester, recorder);
-      await tester.tap(find.byTooltip('Rec (.)'));
+      await tester.tap(find.byTooltip('Rec (+ or .)'));
       await frames(tester);
       expect(recorder.started, 1);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
@@ -1977,7 +2084,7 @@ B|--5--8--|
         );
       final (library, id) = await open(tester, recorder);
       Future<TakeLog> take() async {
-        await tester.tap(find.byTooltip('Rec (.)'));
+        await tester.tap(find.byTooltip('Rec (+ or .)'));
         await frames(tester);
         await tester.tap(_camStop);
         await until(tester, () => recReady(tester));
@@ -2006,7 +2113,7 @@ B|--5--8--|
         ..startError = StateError('no recorder')
         ..lends = false;
       final (library, id) = await open(tester, recorder);
-      await tester.tap(find.byTooltip('Rec (.)'));
+      await tester.tap(find.byTooltip('Rec (+ or .)'));
       await frames(tester);
       expect(recorder.lent, 1);
       expect(camera.starts, 0);
@@ -2135,7 +2242,7 @@ B|--5--8--|
       await frames(tester);
 
       expect(arrow(tester).onPressed, isNotNull);
-      await tester.tap(find.byTooltip('Rec (.)'));
+      await tester.tap(find.byTooltip('Rec (+ or .)'));
       await frames(tester);
       expect(recorder.started, 1);
       expect(arrow(tester).onPressed, isNull);
@@ -2158,7 +2265,7 @@ B|--5--8--|
       await frames(tester);
       // -6 dBFS: the greens and yellows, no red.
       expect(litSegments(tester), 10);
-      await tester.tap(find.byTooltip('Rec (.)'));
+      await tester.tap(find.byTooltip('Rec (+ or .)'));
       await frames(tester);
       recorder.level = 1;
       await frames(tester);
@@ -2239,7 +2346,7 @@ B|--5--8--|
       expect(await kept(), {'autoPass': true});
 
       // A take keeps the volume it started with.
-      await tester.tap(find.byTooltip('Rec (.)'));
+      await tester.tap(find.byTooltip('Rec (+ or .)'));
       await frames(tester);
       expect(again.started, 1);
       await tester.tap(find.byKey(const Key('cam-rec-gain')));
@@ -2506,7 +2613,7 @@ B|--5--8--|
         expect(methods(), ['prepare']);
         expect(camera.settings.single!.enableAudio, isFalse);
 
-        await tester.tap(find.byTooltip('Rec (.)'));
+        await tester.tap(find.byTooltip('Rec (+ or .)'));
         await frames(tester);
         expect(camera.recording, isTrue);
         // The sound started before the camera; the camera's start told
@@ -2591,7 +2698,7 @@ B|--5--8--|
         await tester.pumpWidget(app(cam(library, id)));
         await frames(tester);
         expect(outputCalls, isEmpty);
-        await tester.tap(find.byTooltip('Rec (.)'));
+        await tester.tap(find.byTooltip('Rec (+ or .)'));
         await frames(tester);
         // Once the camera records, as the take's clock starts.
         expect(outputCalls, [(1, true)]);
@@ -2624,7 +2731,7 @@ B|--5--8--|
         final (library, id) = await capture(tester, tab: _tab);
         await tester.pumpWidget(app(cam(library, id)));
         await frames(tester);
-        await tester.tap(find.byTooltip('Rec (.)'));
+        await tester.tap(find.byTooltip('Rec (+ or .)'));
         await frames(tester);
         await tester.tap(_camStop);
         await until(tester, () => recReady(tester));
@@ -2645,7 +2752,7 @@ B|--5--8--|
         final (library, id) = await capture(tester, tab: _tab);
         await tester.pumpWidget(app(cam(library, id)));
         await frames(tester);
-        await tester.tap(find.byTooltip('Rec (.)'));
+        await tester.tap(find.byTooltip('Rec (+ or .)'));
         await frames(tester);
         await tester.tap(_camStop);
         await until(tester, () => recReady(tester));
@@ -2666,7 +2773,7 @@ B|--5--8--|
       await tester.pumpWidget(app(cam(library, id)));
       await frames(tester);
       expect(camera.settings.single!.enableAudio, isTrue);
-      await tester.tap(find.byTooltip('Rec (.)'));
+      await tester.tap(find.byTooltip('Rec (+ or .)'));
       await frames(tester);
       expect(camera.recording, isTrue);
       await tester.tap(_camStop);
@@ -2701,7 +2808,7 @@ B|--5--8--|
         {'ask': false, 'device': null},
       ]);
       expect(calls.last, ('prepare', 0, false));
-      await tester.tap(find.byTooltip('Rec (.)'));
+      await tester.tap(find.byTooltip('Rec (+ or .)'));
       await frames(tester);
       expect(camera.recording, isTrue);
       await tester.tap(_camStop);
@@ -2737,7 +2844,7 @@ B|--5--8--|
       await tester.pumpWidget(app(cam(library, id)));
       await frames(tester);
       expect(camera.settings.single!.enableAudio, isTrue);
-      await tester.tap(find.byTooltip('Rec (.)'));
+      await tester.tap(find.byTooltip('Rec (+ or .)'));
       await frames(tester);
       expect(camera.recording, isTrue);
       await tester.tap(_camStop);
@@ -2756,7 +2863,7 @@ B|--5--8--|
       final (library, id) = await capture(tester, tab: _tab);
       await tester.pumpWidget(app(cam(library, id)));
       await frames(tester);
-      await tester.tap(find.byTooltip('Rec (.)'));
+      await tester.tap(find.byTooltip('Rec (+ or .)'));
       await frames(tester);
       expect(camera.starts, 0);
       expect(camera.recording, isFalse);
@@ -2780,7 +2887,7 @@ B|--5--8--|
       await tester.pumpWidget(app(cam(library, id)));
       await frames(tester);
       camera.startError = CameraException('busy', 'The camera is busy');
-      await tester.tap(find.byTooltip('Rec (.)'));
+      await tester.tap(find.byTooltip('Rec (+ or .)'));
       await frames(tester);
       expect(methods(), ['prepare', 'start', 'cancel']);
       expect(camera.recording, isFalse);
@@ -2797,7 +2904,7 @@ B|--5--8--|
       final (library, id) = await capture(tester, tab: _tab);
       await tester.pumpWidget(app(cam(library, id)));
       await frames(tester);
-      await tester.tap(find.byTooltip('Rec (.)'));
+      await tester.tap(find.byTooltip('Rec (+ or .)'));
       await frames(tester);
       await tester.tap(_camStop);
       await until(tester, () => recReady(tester));
@@ -2826,7 +2933,7 @@ B|--5--8--|
       final (library, id) = await capture(tester, tab: _tab);
       await tester.pumpWidget(app(cam(library, id)));
       await frames(tester);
-      await tester.tap(find.byTooltip('Rec (.)'));
+      await tester.tap(find.byTooltip('Rec (+ or .)'));
       await frames(tester);
       await tester.tap(_camStop);
       await until(tester, () => recReady(tester));
@@ -2872,7 +2979,7 @@ B|--5--8--|
     await frames(tester);
     await tester.tap(find.byKey(const Key('cam')));
     await frames(tester);
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     await tester.tap(_camStop);
     await until(tester, () => recReady(tester));
@@ -3405,7 +3512,7 @@ B|--5--8--|
     // Loaded in the frame, not playing: Rec plays it, after the take's
     // count-in (the count-in switched off or not).
     expect(video.playing, isEmpty);
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     expect(video.playing, isEmpty);
     await countedIn(tester);
@@ -3429,7 +3536,7 @@ B|--5--8--|
     expect(first.single.to, greaterThan(first.single.at));
     // Somewhere along it as the next take starts.
     video.position = const Duration(seconds: 5);
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     expect(video.playing, hasLength(1));
     await tester.tap(_camStop);
@@ -3443,7 +3550,7 @@ B|--5--8--|
     await tester.tap(find.byKey(const Key('cam-along')));
     await frames(tester);
     expect(video.playing, isEmpty);
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     expect(video.playing, isEmpty);
     await tester.tap(_camStop);
@@ -3714,7 +3821,7 @@ B|--5--8--|
       Icons.keyboard_arrow_down,
     );
     // The takes'.
-    expect(tip('cam-rec'), 'Rec (.)');
+    expect(tip('cam-rec'), 'Rec (+ or .)');
     expect(
       tip('cam-new-take'),
       'New take (/ or ,): record a take with the song from its start, its '
@@ -3771,7 +3878,7 @@ B|--5--8--|
     video.position = Duration.zero;
     await tester.tap(find.byKey(const Key('cam-along-toggle')));
     await frames(tester);
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     await at(10);
     await pass();
@@ -3913,7 +4020,7 @@ B|--5--8--|
     video.position = Duration.zero;
     await tester.tap(find.byKey(const Key('cam-along-toggle')));
     await frames(tester);
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     await at(9);
     expect(find.text('1 / 3'), findsOneWidget);
@@ -3939,7 +4046,7 @@ B|--5--8--|
 
     // Another take: two turns back with it off, then it's switched on
     // (the tab goes where the song's pass shows) and a turn then is noted.
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     await at(30);
     await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
@@ -4016,7 +4123,7 @@ B|--5--8--|
     final clear = find.byKey(const Key('cam-along-phrases-clear'));
     video.position = Duration.zero;
     // Rec starts the song too.
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     await countedIn(tester);
     expect(marks, findsNothing);
@@ -4096,7 +4203,7 @@ B|--5--8--|
     video.position = Duration.zero;
     await tester.tap(find.byKey(const Key('cam-along-toggle')));
     await frames(tester);
-    await tester.tap(find.byTooltip('Rec (.)'));
+    await tester.tap(find.byTooltip('Rec (+ or .)'));
     await frames(tester);
     await at(10);
     await pass();
