@@ -622,9 +622,9 @@ void main() {
   });
 
   for (final locale in const [Locale('en'), Locale('es'), Locale('pt')]) {
-    testWidgets('on a small phone at the largest text, ⋮ holds Rec over '
-        'this, Dictionary, Metronome, Share and About; the rest fits the app '
-        'bar: '
+    testWidgets('on a small phone at the largest text, ⋮ holds Dictionary, '
+        'Metronome, Share and About (Rec is among the controls); the rest '
+        'fits the app bar: '
         '${locale.languageCode}', (tester) async {
       sized(tester, const Size(360, 740), text: 2);
       final (library, id) = await capture(tester);
@@ -650,7 +650,6 @@ void main() {
         );
       }
       for (final key in [
-        'video-edit-cam',
         'dictionary',
         'metronome',
         'video-edit-share',
@@ -658,12 +657,14 @@ void main() {
       ]) {
         expect(find.byKey(Key(key)), findsNothing, reason: key);
       }
+      // Rec is among the controls, under the viewer, not in the menu.
+      expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+      expect(find.byKey(const Key('video-edit-cam')), findsNothing);
 
       await tester.tap(find.byKey(const Key('video-edit-more')));
       await frames(tester);
       expect(tester.takeException(), isNull);
       for (final key in [
-        'video-edit-cam',
         'dictionary',
         'metronome',
         'video-edit-share',
@@ -671,6 +672,7 @@ void main() {
       ]) {
         expect(find.byKey(Key(key)), findsOneWidget, reason: key);
       }
+      expect(find.byKey(const Key('video-edit-cam')), findsNothing);
       await tester.tap(find.byKey(const Key('metronome')));
       await frames(tester);
       expect(find.byKey(const Key('metronome-sidebar')), findsOneWidget);

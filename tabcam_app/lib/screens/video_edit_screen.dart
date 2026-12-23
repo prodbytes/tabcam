@@ -989,31 +989,10 @@ class _StudioViewState extends State<StudioView> {
   /// names it meanwhile ([_CamRows._alongRow]).
   EventPage? _alongComing;
 
-  /// Whether the camera was in the viewer right before the video that's
-  /// there now (a take's Edit put the video in its place): Back, or Rec,
-  /// puts it back as it was.
-  bool get _cameraBehind => _back.isNotEmpty && _back.last.page == null;
-
-  /// Whether the controls' **Rec** brings the camera, with a video in the
-  /// viewer ([_toCamera]): one to go back to, or to record over the video
-  /// ([_recOffered]); not during a download.
-  bool get _recBrings => _inEdit && !_busy && (_cameraBehind || _recOffered);
-
-  /// **Rec** with a video in the viewer: the camera takes its place, to
-  /// record a take. Where the camera was there before the video (a take's
-  /// Edit in Cam), it comes back as it was, its song with it, as Back
-  /// brings it ([_goBack]); else the video plays along, to record over it
-  /// ([_recOver]).
-  Future<void> _toCamera() async {
-    if (!_recBrings) return;
-    if (_cameraBehind) return _goBack();
-    await _recOver();
-  }
-
-  /// What Rec's tooltip says with a video in the viewer: back to the
-  /// camera, or Rec over this (Premium's, where its lock shows).
-  String _recTip(AppLocalizations l10n) =>
-      _cameraBehind ? l10n.studioRecCamera : _recOverTip(l10n);
+  /// Whether the controls' **Rec** is on with a video in the viewer: it
+  /// brings the camera to record over the video ([_recOver]), where
+  /// that's offered ([_recOffered]) and not during a download.
+  bool get _recBrings => _inEdit && !_busy && _recOffered;
 
   /// Auto-pass as Cam's settings keep it on the device, for the controls
   /// of a view that has no Cam yet (a video opened to edit, before Rec):
@@ -3554,10 +3533,14 @@ class _StudioViewState extends State<StudioView> {
   /// the viewer more room) and, with a video, the cut's steps. The Download settings are in the
   /// sidebar beside it all ([_beside], [_downloadTab]). What gives way
   /// in a window too short for it all goes by what's in the viewer:
-  /// - **A video**: the cut's steps first, then the rows, then the
-  ///   editor's line, the controls last (the viewer keeps
-  ///   [_viewerLeast]); while the on-screen keyboard is open (the title
-  ///   typed in the sidebar), the whole dock gives its room to the viewer.
+  /// - **A video**: the cut's steps first. Where the rows wouldn't fit
+  ///   under the controls, the controls are the editor's line alone, with
+  ///   Play and Rec in it ([_transport], compact), which gives the rows
+  ///   and the cut's steps their room back; in a window too short even
+  ///   for that, the cut's steps, then the rows, then the line (the
+  ///   viewer keeps [_viewerLeast]). While the on-screen keyboard is open
+  ///   (the title typed in the sidebar), the whole dock gives its room to
+  ///   the viewer.
   /// - **The camera**: the controls always show, and the tab's phrase
   ///   wherever it fits, the camera taking the room that's left; then the
   ///   rows and, with them, the editor's line ([_camDock]).
@@ -3590,20 +3573,34 @@ class _StudioViewState extends State<StudioView> {
           // On the controls' row in a wide view, the line takes no room.
           final oneRow = _oneRow(width);
           final line = oneRow ? 0.0 : _transportHeight;
-          bool fits(double dock) => room >= dock + line + _viewerLeast;
-          final showStrip = !keyboard && room >= _viewerLeast;
-          final showTransport = showStrip && fits(0);
-          final showDock = showTransport && fits(dockHeight);
-          final showSteps = showDock && fits(dockHeight + _cutStepsHeight);
-          dock = showStrip
-              ? _dock(
-                  l10n,
-                  oneRow: oneRow,
-                  transport: showTransport,
-                  rows: showDock ? rows : const [],
-                  steps: showSteps,
-                )
-              : null;
+          if (keyboard) {
+            dock = null;
+          } else if (room >= dockHeight + line + _viewerLeast) {
+            dock = _dock(
+              l10n,
+              oneRow: oneRow,
+              transport: true,
+              rows: rows,
+              steps:
+                  room >= dockHeight + _cutStepsHeight + line + _viewerLeast,
+            );
+          } else {
+            // Too short for the controls and the rows: the line alone,
+            // Play and Rec in it, then the rows, then the cut's steps.
+            bool fits(double dock) =>
+                height >= dock + inset + _transportHeight + 1 + _viewerLeast;
+            final showDock = fits(dockHeight);
+            dock = height >= _transportHeight + _viewerLeast
+                ? _dock(
+                    l10n,
+                    oneRow: false,
+                    transport: true,
+                    compact: true,
+                    rows: showDock ? rows : const [],
+                    steps: showDock && fits(dockHeight + _cutStepsHeight),
+                  )
+                : null;
+          }
         } else if (cam != null) {
           // The controls always show, and the phrase under the camera
           // wherever it fits, the camera taking what room is left; only
@@ -3742,16 +3739,17 @@ class _StudioViewState extends State<StudioView> {
   /// the viewer: the controls and the editor's line, on one row in a wide
   /// view ([oneRow], [_controls]), else the controls ([_strip]) over the
   /// line where there's room for it ([transport], [_transport]; during a
-  /// download, the line says it's being made); and under them the ruler
-  /// and the [rows] (none where there's no room), flush with the bottom
-  /// edge (over the safe area), with the cut's steps under them when
-  /// [steps].
+  /// download, the line says it's being made), or, [compact], the line
+  /// alone, with Play and Rec in it; and under them the ruler and the
+  /// [rows] (none where there's no room), flush with the bottom edge
+  /// (over the safe area), with the cut's steps under them when [steps].
   Widget _dock(
     AppLocalizations l10n, {
     required bool oneRow,
     required bool transport,
     required List<_Row> rows,
     required bool steps,
+    bool compact = false,
   }) {
     final theme = Theme.of(context);
     return Material(
@@ -3763,7 +3761,12 @@ class _StudioViewState extends State<StudioView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Divider(height: 1),
-            if (oneRow)
+            if (compact)
+              SizedBox(
+                height: _transportHeight,
+                child: _transport(l10n, compact: true),
+              )
+            else if (oneRow)
               _controls(l10n)
             else ...[
               _strip(l10n),
@@ -3799,9 +3802,9 @@ class _StudioViewState extends State<StudioView> {
   /// viewer: Rec (with the microphone's level and menu, once the view has
   /// a Cam), Redo, New take, Play, Tab and Auto-pass. With the camera
   /// there they're Cam's. With a video ([StripVideo]): **Rec** brings the
-  /// camera ([_toCamera]: back as it was, or to record over the video,
-  /// tabs.cam Premium's, its lock on it where the user has none,
-  /// [_recLockShown]); **Play** plays or pauses the video, as the space
+  /// camera to record over the video ([_recOver]: tabs.cam Premium's, its
+  /// lock on it where the user has none, [_recLockShown]; Back is the
+  /// way to a camera that was there before); **Play** plays or pauses the video, as the space
   /// bar; **Tab** shows or hides the take's tab over it, as the Download
   /// settings' Tab chip (off where it has none to draw, [_tabChip]);
   /// **Auto-pass** is Cam's setting, for the takes to come (the Cam's
@@ -3816,9 +3819,9 @@ class _StudioViewState extends State<StudioView> {
       video: !_inEdit
           ? null
           : StripVideo(
-              onRec: _recBrings ? () => unawaited(_toCamera()) : null,
-              recTooltip: _recTip(l10n),
-              recLocked: !_cameraBehind && _recLockShown,
+              onRec: _recBrings ? () => unawaited(_recOver()) : null,
+              recTooltip: _recOverTip(l10n),
+              recLocked: _recLockShown,
               player: ready ? _video : null,
               onPlay: () => unawaited(_playback?.playPause()),
               playTooltip: (playing) =>
@@ -4901,20 +4904,25 @@ class _StudioViewState extends State<StudioView> {
     );
   }
 
-  /// The editor's line on a row of its own, under the controls, where the
-  /// view is too narrow for one row ([_oneRow]): the time at the left
-  /// ([_transportParts]), To the start and To the end in the middle, and
-  /// at the right Start here and End here, named on a wide row where both
-  /// fit their half by their names. The trims keep their size: where an
-  /// even split would leave them too little, the time at the left gives
-  /// them room.
-  Widget _transport(AppLocalizations l10n) {
+  /// The editor's line on a row of its own, where the view is too narrow
+  /// for one row ([_oneRow]): the time at the left ([_transportParts]), To
+  /// the start and To the end in the middle, and at the right Start here
+  /// and End here, named on a wide row where both fit their half by their
+  /// names. The trims keep their size: where an even split would leave
+  /// them too little, the time at the left gives them room.
+  ///
+  /// [compact], it's the whole of the controls, for a video in a view too
+  /// short for more ([_body]): Play / Pause between To the start and To
+  /// the end, and Rec after them (each as the controls' own, [_strip]).
+  Widget _transport(AppLocalizations l10n, {bool compact = false}) {
     final parts = _transportParts(l10n);
+    final video = compact ? _video : null;
+    final middle = _transportMiddle + (compact ? 56 + _iconWidth : 0);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: LayoutBuilder(
         builder: (context, box) {
-          final free = max(0.0, box.maxWidth - _transportMiddle);
+          final free = max(0.0, box.maxWidth - middle);
           final named = box.maxWidth >= 720 && free / 2 >= parts.namedTrims;
           // The trims' half: half the room left, or, where that's too
           // little for the two, what they need, the time keeping its
@@ -4927,7 +4935,44 @@ class _StudioViewState extends State<StudioView> {
             children: [
               Expanded(child: parts.time),
               parts.toStart,
+              if (video != null)
+                ValueListenableBuilder(
+                  valueListenable: video,
+                  builder: (context, value, _) => IconButton.filled(
+                    key: const Key('video-edit-play'),
+                    tooltip:
+                        '${value.isPlaying ? l10n.textViewPause : l10n.textViewPlay}'
+                        ' (${l10n.videoEditSpaceKey})',
+                    iconSize: 28,
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(56, 40),
+                      padding: EdgeInsets.zero,
+                    ),
+                    icon: Icon(
+                      value.isPlaying ? Icons.pause : Icons.play_arrow,
+                    ),
+                    onPressed: _busy ? null : _playback?.playPause,
+                  ),
+                ),
               parts.toEnd,
+              if (compact)
+                IconButton(
+                  key: const Key('cam-rec'),
+                  tooltip: _recOverTip(l10n),
+                  color: Colors.red,
+                  icon: _recLockShown
+                      ? Badge(
+                          key: const Key('video-edit-cam-locked'),
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.primary,
+                          textColor: Theme.of(context).colorScheme.onPrimary,
+                          label: const Icon(Icons.lock, size: 10),
+                          child: const Icon(Icons.fiber_manual_record),
+                        )
+                      : const Icon(Icons.fiber_manual_record),
+                  onPressed: _recBrings ? () => unawaited(_recOver()) : null,
+                ),
               SizedBox(
                 width: trims,
                 child: Align(

@@ -654,7 +654,7 @@ void main() {
       // The PDF opened the sidebar, to follow it; nothing plays.
       expect(find.byKey(const Key('cam-along-sidebar')), findsOneWidget);
       expect(mainRow, findsNothing);
-      expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+      expect(find.byKey(const Key('cam-play')), findsOneWidget);
       await tester.tap(find.byKey(const Key('cam-along')));
       await camFrames(tester);
       expect(find.byKey(const Key('cam-along-sidebar')), findsNothing);
@@ -704,7 +704,7 @@ void main() {
       await camFrames(tester);
       await editTake(tester, takeId!);
       expect(find.byKey(const Key('video-edit-take-bar')), findsOneWidget);
-      expect(find.byKey(const Key('cam-rec')), findsNothing);
+      expect(find.byKey(const Key('cam-play')), findsNothing);
       expect(find.byTooltip('Back'), findsOneWidget);
       // The sidebar on its Download tab; on Play along, the take edited
       // shows neither Edit nor Delete.
@@ -723,7 +723,7 @@ void main() {
       await tester.tap(find.byKey(ValueKey('cam-along-$songId')));
       await camFrames(tester);
       expect(pageOf(library, id, takeId).edit?.end, s(12));
-      expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+      expect(find.byKey(const Key('cam-play')), findsOneWidget);
       expect(find.byKey(const Key('video-edit-take-bar')), findsNothing);
       expect(find.byTooltip('Back'), findsNothing);
       expect(
@@ -825,7 +825,7 @@ void main() {
 
       await tester.pageBack();
       await camFrames(tester);
-      expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+      expect(find.byKey(const Key('cam-play')), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.period);
       await camFrames(tester);
       expect(camera.recording, isTrue);
@@ -955,7 +955,7 @@ void main() {
       // Back at the camera: Play along.
       await tester.pageBack();
       await camFrames(tester);
-      expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+      expect(find.byKey(const Key('cam-play')), findsOneWidget);
       expect(along, findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -984,7 +984,7 @@ void main() {
       );
       expect(edit, findsOneWidget);
       expect(enabled(), isFalse);
-      expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+      expect(find.byKey(const Key('cam-play')), findsOneWidget);
 
       for (final size in const [Size(1280, 800), Size(390, 844)]) {
         tester.view.physicalSize = size;
@@ -1003,7 +1003,7 @@ void main() {
           findsOneWidget,
           reason: '$size',
         );
-        expect(find.byKey(const Key('cam-rec')), findsNothing);
+        expect(find.byKey(const Key('cam-play')), findsNothing);
         expect(
           find.descendant(
             of: find.byKey(const Key('studio-sidebar')),
@@ -1032,7 +1032,7 @@ void main() {
       expect(along, findsOneWidget);
       // Too narrow beside it for a bar to read: no rows.
       expect(mainRow, findsNothing);
-      expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+      expect(find.byKey(const Key('cam-play')), findsOneWidget);
 
       await editTake(tester, takeId!);
       expect(along, findsNothing);
@@ -1045,7 +1045,7 @@ void main() {
 
       await tester.pageBack();
       await camFrames(tester);
-      expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+      expect(find.byKey(const Key('cam-play')), findsOneWidget);
       expect(along, findsOneWidget);
       expect(mainRow, findsNothing);
 
@@ -1073,7 +1073,7 @@ void main() {
       await tester.tap(find.byKey(const Key('cam-along')));
       await camFrames(tester);
       expect(mainRow, findsNothing);
-      expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+      expect(find.byKey(const Key('cam-play')), findsOneWidget);
       expect(find.byKey(const Key('neckline')), findsOneWidget);
       expect(find.byKey(const Key('preview')), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -1126,7 +1126,7 @@ void main() {
         await camFrames(tester);
         expect(find.byKey(const Key('neckline')), findsOneWidget);
         expect(mainRow, findsNothing);
-        expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+        expect(find.byKey(const Key('cam-play')), findsOneWidget);
         expect(find.byKey(const Key('preview')), findsOneWidget);
         // The phrase is drawn whole, over Cam's controls.
         final phrase = tester.getRect(find.byKey(const Key('neckline')));
@@ -1399,7 +1399,7 @@ void main() {
         await camFrames(tester);
         await camFrames(tester);
         expect(video.playing, isEmpty);
-        expect(find.byKey(const Key('cam-rec')), findsNothing);
+        expect(find.byKey(const Key('cam-play')), findsNothing);
         expect(recRow, findsNothing);
         final takeRow = find.byKey(const Key('video-edit-take-row'));
         final songRow = find.byKey(const Key('video-edit-song-row'));
@@ -1414,7 +1414,7 @@ void main() {
 
         await tester.pageBack();
         await camFrames(tester);
-        expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+        expect(find.byKey(const Key('cam-play')), findsOneWidget);
         expect(named('Take 10:02'), findsOneWidget);
         expect(taken, findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -1619,7 +1619,8 @@ void main() {
     });
 
     group('Rec over this', () {
-      final camButton = find.byKey(const Key('video-edit-cam'));
+      // The controls' Rec, with a video in the viewer.
+      final camButton = find.byKey(const Key('cam-rec'));
       final takeBar = find.byKey(const Key('video-edit-take-bar'));
 
       /// What the take's sound channel was asked (none while no camera
@@ -1695,13 +1696,10 @@ void main() {
         expect(takeBar, findsOneWidget);
       }
 
-      /// Presses Rec over this: in the transport, or on a phone, in the
-      /// app bar's menu.
+      /// Presses Rec over this: the controls' Rec, with a video in the
+      /// viewer.
       Future<void> recOver(WidgetTester tester) async {
-        if (camButton.evaluate().isEmpty) {
-          await tester.tap(find.byKey(const Key('video-edit-more')));
-          await camFrames(tester);
-        }
+        expect(find.byKey(const Key('video-edit-cam')), findsNothing);
         await tester.tap(camButton);
         await camFrames(tester);
         await camFrames(tester);
@@ -1717,13 +1715,35 @@ void main() {
         final (library, id, songId, videoId) = await recCapture(tester);
         await tester.pumpWidget(editor(library, id, videoId));
         await opened(tester);
-        // A camera by To the end, its name in its tooltip; no lock.
+        // Rec, first of the controls, its name in its tooltip; no lock.
+        // The controls are Cam's six, Play the editor's; Redo and New
+        // take are off (no take records).
         expect(find.byTooltip('Rec over this'), findsOneWidget);
         expect(find.byKey(const Key('video-edit-cam-locked')), findsNothing);
+        expect(find.byKey(const Key('video-edit-cam')), findsNothing);
         expect(
-          tester.getRect(camButton).left,
-          tester.getRect(find.byKey(const Key('video-edit-to-end'))).right,
+          tester.getRect(camButton).right,
+          lessThanOrEqualTo(
+            tester.getRect(find.byKey(const Key('cam-redo'))).left,
+          ),
         );
+        IconButton control(String key) => tester.widget<IconButton>(
+          find
+              .descendant(
+                of: find.byKey(Key(key)),
+                matching: find.byType(IconButton),
+              )
+              .first,
+        );
+        expect(control('cam-rec').onPressed, isNotNull);
+        expect(control('cam-redo').onPressed, isNull);
+        expect(control('cam-new-take').onPressed, isNull);
+        expect(control('video-edit-play').onPressed, isNotNull);
+        expect(find.byKey(const Key('cam-play')), findsNothing);
+        expect(find.byKey(const Key('cam-auto-pass')), findsOneWidget);
+        // No microphone to pick or meter before there's a camera.
+        expect(find.byKey(const Key('cam-rec-device')), findsNothing);
+        expect(find.byKey(const Key('cam-rec-level')), findsNothing);
         // No camera until it's pressed.
         expect(camera.asked + camera.opened.length, 0);
         expect(find.byKey(const ValueKey('cam-viewer')), findsNothing);
@@ -1745,7 +1765,7 @@ void main() {
         // video in the main row on a player of its own, loaded paused
         // where the playhead was.
         expect(camera.opened, ['front']);
-        expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+        expect(find.byKey(const Key('cam-play')), findsOneWidget);
         expect(takeBar, findsNothing);
         expect(video.disposed, contains(edited));
         expect(video.lastPlayer, edited + 1);
@@ -1824,7 +1844,7 @@ void main() {
         // Back: the camera, the video still in the main row.
         await tester.pageBack();
         await camFrames(tester);
-        expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+        expect(find.byKey(const Key('cam-play')), findsOneWidget);
         expect(
           find.descendant(
             of: mainRow,
@@ -1841,7 +1861,7 @@ void main() {
         await camFrames(tester);
         await camFrames(tester);
         expect(takeBar, findsOneWidget);
-        expect(find.byKey(const Key('cam-rec')), findsNothing);
+        expect(find.byKey(const Key('cam-play')), findsNothing);
         expect(titleShown(tester), 'Made-up riff video');
         expect(find.text('Keep 0:00.0–0:05.0'), findsOneWidget);
         expect(find.byTooltip('Back'), findsNothing);
@@ -1849,9 +1869,10 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('a phone: in the app bar\'s menu, the trims at their full '
-          'size; Back gives the edit the width, the sidebar hidden, and Rec '
-          'over this again puts the same camera back, the sidebar with it', (
+      testWidgets('a phone: among the controls, over the editor\'s line, the '
+          'trims at their full size; Back gives the edit the width, the '
+          'sidebar hidden, and Rec over this again puts the same camera '
+          'back, the sidebar with it', (
         tester,
       ) async {
         tester.view
@@ -1861,8 +1882,16 @@ void main() {
         final (library, id, _, videoId) = await recCapture(tester);
         await tester.pumpWidget(editor(library, id, videoId));
         await opened(tester);
-        // Not in the transport, whose trims keep their size.
-        expect(camButton, findsNothing);
+        // In the controls' row, not the app bar's menu; under it the
+        // editor's line, whose trims keep their size.
+        expect(camButton, findsOneWidget);
+        expect(find.byTooltip('Rec over this'), findsOneWidget);
+        expect(
+          tester.getRect(camButton).bottom,
+          lessThanOrEqualTo(
+            tester.getRect(find.byKey(const Key('video-edit-start-here'))).top,
+          ),
+        );
         for (final key in ['video-edit-start-here', 'video-edit-end-here']) {
           expect(
             tester.getSize(find.byKey(Key(key))),
@@ -1873,7 +1902,7 @@ void main() {
         final along = find.byKey(const Key('cam-along-sidebar'));
 
         await recOver(tester);
-        expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+        expect(find.byKey(const Key('cam-play')), findsOneWidget);
         expect(along, findsOneWidget);
         expect(tester.takeException(), isNull);
 
@@ -1887,7 +1916,7 @@ void main() {
         expect(tester.takeException(), isNull);
 
         await recOver(tester);
-        expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+        expect(find.byKey(const Key('cam-play')), findsOneWidget);
         expect(along, findsOneWidget);
         // The video still in the backing track, paused; one camera.
         expect(video.playing, isEmpty);
@@ -1917,7 +1946,7 @@ void main() {
         final players = video.lastPlayer;
 
         await recOver(tester);
-        expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+        expect(find.byKey(const Key('cam-play')), findsOneWidget);
         // The sidebar again, the take the one playing along.
         expect(along, findsOneWidget);
         bool chosen(String pageId) => tester
@@ -1959,7 +1988,7 @@ void main() {
         await tester.tap(find.byKey(const Key('launch')));
         await opened(tester);
         await recOver(tester);
-        expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+        expect(find.byKey(const Key('cam-play')), findsOneWidget);
 
         await tester.runAsync(() async {
           final event = library.byId(id)!;
@@ -2027,7 +2056,7 @@ void main() {
         expect(find.byKey(const Key('video-edit-premium')), findsNothing);
         // Still the edit; nothing of Cam's.
         expect(takeBar, findsOneWidget);
-        expect(find.byKey(const Key('cam-rec')), findsNothing);
+        expect(find.byKey(const Key('cam-play')), findsNothing);
         expect(find.byKey(const ValueKey('cam-viewer')), findsNothing);
         expect(find.byKey(const Key('cam-along')), findsNothing);
         expect(find.byTooltip('Back'), findsNothing);
@@ -2077,7 +2106,7 @@ void main() {
         await tester.tap(find.byKey(const Key('premium-not-now')));
         await camFrames(tester);
         expect(takeBar, findsOneWidget);
-        expect(find.byKey(const Key('cam-rec')), findsNothing);
+        expect(find.byKey(const Key('cam-play')), findsNothing);
         expect(camera.asked, 0);
         expect(soundCalls, isEmpty);
         expect(tester.takeException(), isNull);
@@ -2125,7 +2154,7 @@ void main() {
         await tester.tap(camButton);
         await camFrames(tester);
         await camFrames(tester);
-        expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+        expect(find.byKey(const Key('cam-play')), findsOneWidget);
         expect(
           find.descendant(of: mainRow, matching: find.text('Take 9:30')),
           findsOneWidget,
@@ -2141,7 +2170,7 @@ void main() {
         expect(titleShown(tester), 'Take 9:30');
         await tester.pageBack();
         await camFrames(tester);
-        expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+        expect(find.byKey(const Key('cam-play')), findsOneWidget);
         expect(find.byTooltip('Back'), findsNothing);
         // The take still plays along: Rec over this put it there.
         expect(

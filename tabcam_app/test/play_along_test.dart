@@ -4865,7 +4865,8 @@ B|--5--8--|
     expect(find.byType(PlayAlongScreen), findsOneWidget);
     expect(find.byKey(const Key('video-edit-take-bar')), findsOneWidget);
     expect(find.byKey(const Key('video-edit-preview')), findsOneWidget);
-    expect(find.byKey(const Key('cam-rec')), findsNothing);
+    expect(find.byKey(const Key('cam-play')), findsNothing);
+    expect(find.byKey(const Key('video-edit-play')), findsOneWidget);
     expect(find.byKey(const Key('preview')), findsNothing);
     expect(mainRow, findsNothing);
     final bar = tester.widget<AppBar>(find.byType(AppBar));

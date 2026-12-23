@@ -790,9 +790,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    // Play is among the controls: its button is inside the keyed control.
     Future<void> playing(WidgetTester tester, bool playing) async => expect(
       tester
-          .widget<IconButton>(find.byKey(const Key('video-edit-play')))
+          .widget<IconButton>(
+            find.descendant(
+              of: find.byKey(const Key('video-edit-play')),
+              matching: find.byType(IconButton),
+            ),
+          )
           .tooltip,
       playing ? 'Pause (space)' : 'Play (space)',
     );
