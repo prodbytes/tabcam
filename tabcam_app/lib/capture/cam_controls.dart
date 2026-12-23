@@ -219,8 +219,9 @@ class CamPhrase extends StatelessWidget {
 }
 
 /// What the view's controls ([CamStrip]) do with a video in the viewer,
-/// in the camera's place: Rec brings the camera ([onRec], [recTooltip];
-/// [recLocked], a small lock on it: tabs.cam Premium's), Play plays the
+/// in the camera's place: Rec brings the camera to record over it
+/// ([onRec], [recTooltip]; [recLocked], a small lock on it: tabs.cam
+/// Premium's), Play plays the
 /// video ([player], [onPlay], [playTooltip] of whether it plays), Tab
 /// shows or hides the take's tab over it ([tabShown]: null where it has
 /// none to draw; [onTab]), and Auto-pass, before the view has a Cam of its

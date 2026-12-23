@@ -197,33 +197,50 @@ Future<XFile?> _pickSoundFile() async {
 /// is. A player that fails says so, with Try again. Download renders the
 /// same plan ([RenderPlan]) to a file on the device ([VideoEditor]): the
 /// video, the video without sound, or the sound alone. The space bar
-/// plays or pauses it, as Play / Pause and a tap on the preview do (not
-/// while the title is typed).
+/// plays or pauses it, as the controls' Play and a tap on the preview do
+/// (not while the title is typed).
 ///
 /// What's in the main row changes in place
 /// ([_StudioViewState._switchMain]): the edit open is kept with its page,
 /// everything known of it forgotten ([_StudioViewState._forgetPage]), and
 /// the next opened as the first was.
 ///
-/// With [cam], it's Cam's view (`PlayAlongScreen`), in the same frame:
-/// the camera in the viewer's place, the tab's phrase under it, and in
-/// the dock Cam's controls (Rec, Play, Tab, Auto-pass) over the ruler and
-/// the main row, the song playing along ([BackingTrack]: chosen in the
-/// play-along sidebar, played from the row's header, a tap or drag on it
-/// goes there; with none, **Play along with a song…**); the app bar and
-/// the keys are Cam's. A take's Edit in the sidebar opens it in the main
-/// row, in the camera's place: the editor as above, its keys and its app
-/// bar (Play along too); the camera stays open behind it, its head
-/// gestures paused ([CamSession.setAway]). Back, or a file picked in the
-/// sidebar (the edit kept), puts the camera back, the song as it was
+/// **One view for the camera and the editor.** Under the viewer, the
+/// dock is the same whatever is in it: Cam's controls ([CamStrip]: Rec,
+/// Redo, New take, Play, Tab, Auto-pass) and the editor's line (the
+/// time, To the start, To the end, Start here, End here), on one row in
+/// a wide view and the line under the controls in a narrower one, over
+/// the ruler and the rows ([_StudioViewState._dock]). Each does what it
+/// can with what's in the viewer:
+/// - **A video** (the editor, above): Rec brings the camera to record
+///   over it (Rec over this, below); Play plays or pauses the preview;
+///   Tab shows or hides the take's tab over it; Auto-pass is Cam's
+///   setting, for the takes to come; Redo and New take are off. The line
+///   is the video's: its time and the part kept, the seeks and the trims.
+///   In a view too short for the controls' row (a phone on its side), the
+///   line alone, with Play and Rec in it.
+/// - **The camera** ([cam]: Cam's view, `PlayAlongScreen`; or after
+///   Rec): the camera in the viewer's place, the tab's phrase under it;
+///   the controls are Cam's, and the line is the song's that plays along
+///   in the main row ([BackingTrack]: chosen in the play-along sidebar,
+///   played from the row's header, a tap or drag on it goes there; with
+///   none, **Play along with a song…**): its time and section, Back to
+///   the start, and Start here and End here set the section.
+///
+/// The app bar has what applies to what's in the viewer
+/// ([_StudioViewState._appBar]), and the keys are the editor's or Cam's
+/// by it. A take's Edit in the sidebar opens it in the camera's place;
+/// the camera stays open behind it, its head gestures paused
+/// ([CamSession.setAway]). Back, or a file picked in the sidebar (the
+/// edit kept), puts the camera back, the song as it was
 /// ([_StudioViewState._back]).
 ///
-/// **Rec over this** (the transport's camera, tabs.cam Premium's) turns
-/// the view the other way: the page edited goes into the main row as
-/// the song playing along, from where the playhead is, the camera in the
-/// viewer's place, to record a take over it ([_StudioViewState._recOver]);
-/// in the editor alone, Cam's session is made then, the first time
-/// ([recSetup]). Back puts the edit back.
+/// **Rec over this** (the controls' Rec with a video in the viewer,
+/// tabs.cam Premium's) turns the view the other way: the page edited
+/// goes into the main row as the song playing along, from where the
+/// playhead is, the camera in the viewer's place, to record a take over
+/// it ([_StudioViewState._recOver]); in the editor alone, Cam's session
+/// is made then, the first time ([recSetup]). Back puts the edit back.
 class StudioView extends StatefulWidget {
   const StudioView({
     super.key,
@@ -2970,22 +2987,22 @@ class _StudioViewState extends State<StudioView> {
       max(0, rows - 1) * _laneGap +
       _dockPad.bottom;
 
-  /// The transport's row, over the rows.
+  /// The editor's line on a row of its own ([_transport]).
   static const _transportHeight = 48.0;
 
-  /// How wide an icon button is in the transport (its tap target).
+  /// How wide an icon button is in the editor's line (its tap target).
   static const _iconWidth = 48.0;
 
-  /// How wide the transport's middle is: To the start and To the end
+  /// How wide the editor's line's middle is: To the start and To the end
   /// ([_transport]).
   static const _transportMiddle = 2 * _iconWidth;
 
-  /// The least the transport leaves the time at its left, where the trims
-  /// need more than half the room ([_transport]).
+  /// The least the editor's line leaves the time at its left, where the
+  /// trims need more than half the room ([_transport]).
   static const _transportTimeLeast = 48.0;
 
-  /// The least the viewer keeps before the rows, then the transport, give
-  /// way (a tiny window).
+  /// The least the viewer keeps before the rows, then the editor's line,
+  /// give way (a tiny window).
   static const _viewerLeast = 96.0;
 
   /// What the viewer keeps with a video before the controls give their

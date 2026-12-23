@@ -20,7 +20,9 @@ export 'cam_session.dart' show takePlaysHere;
 /// tab, in the same view the video editor is ([StudioView]). The camera
 /// (the front one first: it faces the player) fills the viewer, with the
 /// tab under it one phrase at a time ([necklines]), and under them, at
-/// the bottom, Cam's controls over the main row: the song playing along.
+/// the bottom, the view's dock, the editor's too: Cam's controls and the
+/// editor's line (here the song's: its time, Back to the start, its
+/// section's start and end) over the main row, the song playing along.
 /// Any key moves to the next neckline (a page-turner pedal, a keyboard);
 /// Backspace, ← , ↑ and Page Up to the one before; a tap on the neckline
 /// or its arrows too; on Android, iOS and the web, a strong nod up or turn
