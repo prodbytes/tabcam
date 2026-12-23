@@ -5691,3 +5691,35 @@ spec.
    made-up four-page PDF (two viewers on one document, the second
    opening on the next page, each zooming by itself). See
    [the file screen](event-screen.md#two-pages).
+
+## 2026-12-23
+
+1. **"Lets work on the sync of video, backing track and recording in the
+   editor and final download. Research deeply on how we could make them
+   perfectly in sync in the final output and in the editor. Then, lets
+   use my most recent take to test it."** Measured first, on the user's
+   last take (89.6 s, recorded in Chrome through a Bluetooth output,
+   its song a backing track, the guitar plugged in) and the video the
+   editor's Download had made of it: (a) the two sounds in the file
+   were exactly as far apart as the edit says, to the sample; (b) **the
+   picture was behind the sound**, 0.3 to 0.45 s at the start, 40 to
+   55 ms from 20 s on, and a third of the take's frames weren't in the
+   file; (c) the guitar is about 235 ms behind the song where the edit
+   has it (the next entry). This entry is (b): **the browser's Download
+   now gives every frame its own time**. The video was recorded as it
+   played (a canvas and the mix into MediaRecorder), so the picture
+   was as late as the page was busy; now each frame the video shows is
+   encoded with its time in the video (WebCodecs' VideoEncoder, H.264,
+   told by `requestVideoFrameCallback`), the mix is encoded apart (the
+   AudioEncoder, AAC), and both are written to an MP4 in the app
+   (`mp4Bytes` in `mp4.dart`, with `iso_boxes.dart` shared with the
+   M4A's writer), so picture and sound are in step by what the file
+   says. The same take made this way: 1495 of its 1496 frames, each at
+   its time in the take to the millisecond, the sounds where the plan
+   has them. Where a browser lacks either encoder (Firefox), or the
+   video's own sound has to be streamed, it's recorded as it plays, as
+   before (`WebVideoWay`); progress is told at most four times a
+   second either way, as each telling redrew the editor. In
+   `web_video_editor.dart` (`_encoded`), tested in
+   `web_video_editor_test.dart` (in Chrome) and `mp4_test.dart`; not
+   yet tried in Safari. See [video edit](video-edit.md#the-webs-picture).

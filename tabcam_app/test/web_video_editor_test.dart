@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tabcam_app/capture/edit_formats.dart';
 import 'package:tabcam_app/capture/video_edit.dart';
 import 'package:tabcam_app/capture/web_video_editor.dart';
+import 'package:tabcam_app/capture/webm_times.dart';
 import 'package:web/web.dart' as web;
 
 /// The browser editor, in a real browser (`bash scripts/test-browser.sh`:
@@ -605,6 +606,175 @@ void main() {
     final (_, fadedMiddle) = await brightness(fadedVideo, 0.75);
     expect(fadedStart, lessThan(fadedMiddle * 0.3));
   }
+
+  /// A video that turns from black to white as its tone starts, about
+  /// [at] seconds in, [seconds] long, as the browser records one.
+  Future<XFile> makeFlash(double seconds, double at) async {
+    final canvas = web.document.createElement('canvas') as web.HTMLCanvasElement
+      ..width = 160
+      ..height = 120;
+    final paint = canvas.getContext('2d') as web.CanvasRenderingContext2D;
+    var white = false;
+    void draw() {
+      paint.fillStyle = (white ? 'white' : 'black').toJS;
+      paint.fillRect(0, 0, 160, 120);
+    }
+
+    draw();
+    // Drawn again and again, so the recorder has frames all along.
+    final timer = Timer.periodic(const Duration(milliseconds: 15), (_) {
+      draw();
+    });
+    final stream = canvas.captureStream(30);
+    final audio = web.AudioContext();
+    unawaited(audio.resume().toDart);
+    final tone = audio.createOscillator()..frequency.value = 440;
+    final gain = audio.createGain()..gain.value = 0;
+    final sink = audio.createMediaStreamDestination();
+    tone.connect(gain);
+    gain.connect(sink);
+    tone.start();
+    for (final track in sink.stream.getAudioTracks().toDart) {
+      stream.addTrack(track);
+    }
+    final recorder = web.MediaRecorder(
+      stream,
+      web.MediaRecorderOptions(mimeType: 'video/webm'),
+    );
+    final chunks = <web.Blob>[];
+    final stopped = Completer<void>();
+    recorder.ondataavailable = ((web.BlobEvent e) {
+      if (e.data.size > 0) chunks.add(e.data);
+    }).toJS;
+    recorder.onstop = ((web.Event _) => stopped.complete()).toJS;
+    recorder.start(200);
+    await Future<void>.delayed(Duration(milliseconds: (at * 1000).round()));
+    white = true;
+    draw();
+    gain.gain.value = 1;
+    await Future<void>.delayed(
+      Duration(milliseconds: ((seconds - at) * 1000).round()),
+    );
+    recorder.stop();
+    await stopped.future;
+    timer.cancel();
+    tone.stop();
+    await audio.close().toDart;
+    final blob = web.Blob(chunks.toJS, web.BlobPropertyBag(type: 'video/webm'));
+    final bytes = (await blob.arrayBuffer().toDart).toDart.asUint8List();
+    return XFile.fromData(bytes, name: 'flash.webm', mimeType: 'video/webm');
+  }
+
+  /// When [file]'s picture turns white and when its sound starts, in
+  /// seconds: the picture looked at every hundredth of a second from
+  /// [from] to [to], the sound decoded and put where the file has it
+  /// start (a WebM's, as a player plays it).
+  Future<(double, double)> flashAt(XFile file, double from, double to) async {
+    final bytes = await file.readAsBytes();
+    final blob = web.Blob(
+      [bytes.toJS].toJS,
+      web.BlobPropertyBag(type: file.mimeType ?? ''),
+    );
+    final url = web.URL.createObjectURL(blob);
+    double? picture;
+    try {
+      final video = web.document.createElement('video') as web.HTMLVideoElement
+        ..muted = true
+        ..src = url;
+      final loaded = Completer<void>();
+      video.onloadeddata = ((web.Event _) => loaded.complete()).toJS;
+      video.load();
+      await loaded.future.timeout(const Duration(seconds: 10));
+      final canvas =
+          web.document.createElement('canvas') as web.HTMLCanvasElement
+            ..width = 16
+            ..height = 12;
+      final paint = canvas.getContext('2d') as web.CanvasRenderingContext2D;
+      for (var at = from; at <= to && picture == null; at += 0.01) {
+        final seeked = Completer<void>();
+        video.onseeked = ((web.Event _) => seeked.complete()).toJS;
+        video.currentTime = at;
+        await seeked.future.timeout(const Duration(seconds: 10));
+        paint.drawImage(video, 0, 0, 16, 12);
+        final d = paint.getImageData(8, 6, 1, 1).data.toDart;
+        if (d[0] + d[1] + d[2] > 3 * 128) picture = at;
+      }
+    } finally {
+      web.URL.revokeObjectURL(url);
+    }
+    final audio = web.AudioContext();
+    try {
+      final decoded = await audio
+          .decodeAudioData(Uint8List.fromList(bytes).buffer.toJS)
+          .toDart;
+      final first = decoded
+          .getChannelData(0)
+          .toDart
+          .indexWhere((v) => v.abs() > 0.05);
+      expect(first, greaterThan(0));
+      final lead = (webmSoundStart(bytes) ?? Duration.zero).inMicroseconds;
+      return (
+        picture ?? fail('the picture never turns white'),
+        first / decoded.sampleRate + lead / 1e6,
+      );
+    } finally {
+      await audio.close().toDart;
+    }
+  }
+
+  testWidgets('made with the encoders: each frame at its own time, the '
+      'picture and the sound in step as in the video; recorded as it '
+      'plays where asked', (tester) async {
+    await tester.runAsync(() async {
+      try {
+        final video = await makeFlash(2.4, 1.2);
+        // In the video itself: when it turns white against its tone.
+        final (white, tone) = await flashAt(video, 0.8, 1.8);
+        final editor = WebVideoEditor();
+        final length = (await editor.length(video))!;
+        const start = Duration(milliseconds: 400);
+        final plan = RenderPlan(
+          start: start,
+          end: const Duration(milliseconds: 2200),
+          input: video,
+          duration: length,
+        );
+        final made = await editor.render(plan);
+        // Chrome has both encoders: nothing was recorded as it played.
+        final told = editor.lastVideo!;
+        expect(told.way, WebVideoWay.encoder);
+        expect(made.mimeType, 'video/mp4');
+        expect(made.name, 'edit.mp4');
+        final (kept, sound, known) = await probeAll(made);
+        expect(sound, isTrue);
+        expect(known, isTrue);
+        // As long as the kept part, as the file says it (not as long as
+        // it took to play).
+        expect(kept, closeTo(1.8, 0.03));
+        // Most of its frames (30 a second for 1.8 s), each one once.
+        expect(told.frames, greaterThan(35));
+        expect(told.frames, lessThan(60));
+        // The picture turns white as far from the tone's start as in the
+        // video, within a frame and the hundredth looked at; and both
+        // where the kept part has them.
+        final (madeWhite, madeTone) = await flashAt(made, 0.4, 1.4);
+        expect(madeTone, closeTo(tone - 0.4, 0.012));
+        expect(madeWhite - madeTone, closeTo(white - tone, 0.05));
+
+        // Recorded as it plays, where the encoders can't be used: still
+        // a video of the kept part, with its sound.
+        final recording = WebVideoEditor(videoWay: WebVideoWay.recorder);
+        final recorded = await recording.render(plan);
+        expect(recording.lastVideo!.way, WebVideoWay.recorder);
+        final (recordedLength, recordedSound, _) = await probeAll(recorded);
+        expect(recordedLength, closeTo(1.8, 0.5));
+        expect(recordedSound, isTrue);
+      } on Object catch (e, stack) {
+        debugPrint('FAILED: $e\n$stack');
+        rethrow;
+      }
+    });
+  }, timeout: const Timeout(Duration(minutes: 3)));
 
   testWidgets('the kept part, with its sound, without, or with a track; '
       'its sound alone', (tester) async {

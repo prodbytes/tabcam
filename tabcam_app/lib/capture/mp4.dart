@@ -313,7 +313,9 @@ Uint8List mp4Bytes(Mp4Picture picture, {Mp4Sound? sound}) {
               isoInt(keys.length, 4),
               for (final k in keys) isoInt(k, 4),
             ]),
-          ...where(true, [for (final f in frames) f.bytes.length], videoOffsets),
+          ...where(true, [
+            for (final f in frames) f.bytes.length,
+          ], videoOffsets),
         ],
       ),
       if (hasSound)
