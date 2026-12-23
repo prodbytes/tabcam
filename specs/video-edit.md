@@ -97,13 +97,27 @@ with the file's name in its app bar, then **Reset** and **Download**
 the sidebar on its Download tab, [below](#download-settings)),
 **Dictionary** and **Metronome** (their
 sidebars, as on the file's screen: [dictionary](dictionary.md),
-[metronome](metronome.md)), **Share**, the keyboard button
+[metronome](metronome.md)), **Rename** ([below](#rename)), **Share**,
+the keyboard button
 ([keyboard shortcuts](keyboard-shortcuts.md)) and **ⓘ** (it says "Your
 edit is kept as you make it and plays with the video; Download makes a
 file of it."); on a screen under 600 points wide (a phone), Dictionary,
-Metronome, Share and ⓘ are in a **More** menu (⋮) at the bar's end, so
-the file's name keeps some room, the menu starting with [Rec over
-this](#rec-over-this) (a phone's transport has no room for it). It
+Metronome, Rename, Share and ⓘ are in a **More** menu (⋮) at the bar's
+end, so the file's name keeps some room, the menu starting with [Rec over
+this](#rec-over-this) (a phone's transport has no room for it).
+<a id="rename"></a>**Rename** (a pencil, right before Share; tooltip
+"Rename") names the video or the take edited, without leaving the
+editor: it asks for the name, prefilled with the one it has and
+selected, as the [file screen](event-screen.md#file-screen)'s Rename
+does (the same dialog, `renamePage`; saved empty, the file has its
+default name again, "Video 1"), and **a tap on the name** in the app
+bar does the same. The name in the app bar follows at once, and so do
+the file's rows wherever it's listed (Cam's sidebar, the take's row, the
+capture's files) and the name of the files Download saves after it;
+the capture's name, and so the [title](#layers) drawn on the video,
+stays as it is. Off during a download, and in a capture that's read
+only. It has no key. The name shown is the file's as its capture has it
+now (`_pageIn`), not as it was when the editor opened. It
 opens with the video's edit as it was left. It's **a frame that
 doesn't scroll**, as a small video editor's: **the viewer** on top,
 and docked at the bottom edge, the whole width, **the
@@ -141,7 +155,8 @@ Cam: the viewer shows the take with its layers, the dock has the
 transport, the take's rows (Take, then its
 Song lined up) and the cut's steps, the sidebar turns to its
 **Download** tab (the [Download settings](#download-settings)), and the
-app bar is the editor's, with
+app bar is the editor's ([Rename](#rename) among its buttons, naming
+the take), with
 **Back** at its start and **Play along** (♫) after Metronome (on a
 phone, in the More menu). The play-along sidebar stays at the right,
 the body's whole height, as the dictionary's and the metronome's do,

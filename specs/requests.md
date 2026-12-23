@@ -5691,3 +5691,25 @@ spec.
    made-up four-page PDF (two viewers on one document, the second
    opening on the next page, each zooming by itself). See
    [the file screen](event-screen.md#two-pages).
+
+## 2026-12-23
+
+1. **"In the take view / editor, let the take be renamed, top of file
+   button like others."** The video editor's app bar has **Rename** (a
+   pencil, right before Share, with the bar's other buttons; on a phone
+   in its More menu, before Share), for a take edited in Cam's view and
+   for any video's editor alike: it asks for the file's name with the
+   file screen's dialog, prefilled and selected (saved empty, the
+   default name again), and a tap on the name in the app bar does the
+   same, as on the file screen. The name in the app bar, the take's
+   rows in Cam and the files Download saves after it follow; the
+   capture's name and the title drawn on the video don't change. Off
+   during a download and in a read-only capture; no key. The editor now
+   shows the file's name as its capture has it (it showed the name from
+   when it opened). The name has less room for it from 600 points wide:
+   in Cam's view under about 740, it's cut short or gone, the button
+   then the way to rename. In `video_edit_screen.dart` (`_rename`,
+   `_pageIn`, `_editAppBar`, `_moreMenu`), reusing the "Rename" string
+   in English, Spanish and Portuguese; tested in
+   `download_settings_test.dart` and `play_along_test.dart`. See
+   [video edit](video-edit.md#rename).

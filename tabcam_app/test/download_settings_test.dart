@@ -623,8 +623,8 @@ void main() {
 
   for (final locale in const [Locale('en'), Locale('es'), Locale('pt')]) {
     testWidgets('on a small phone at the largest text, ⋮ holds Rec over '
-        'this, Dictionary, Metronome, Share and About; the rest fits the app '
-        'bar: '
+        'this, Dictionary, Metronome, Rename, Share and About; the rest fits '
+        'the app bar: '
         '${locale.languageCode}', (tester) async {
       sized(tester, const Size(360, 740), text: 2);
       final (library, id) = await capture(tester);
@@ -653,6 +653,7 @@ void main() {
         'video-edit-cam',
         'dictionary',
         'metronome',
+        'video-edit-rename',
         'video-edit-share',
         'video-edit-about',
       ]) {
@@ -666,6 +667,7 @@ void main() {
         'video-edit-cam',
         'dictionary',
         'metronome',
+        'video-edit-rename',
         'video-edit-share',
         'video-edit-about',
       ]) {
@@ -679,8 +681,8 @@ void main() {
     });
   }
 
-  testWidgets('from 600 wide, Dictionary, Metronome, Share and About are in '
-      'the app bar, with no menu', (tester) async {
+  testWidgets('from 600 wide, Dictionary, Metronome, Rename, Share and About '
+      'are in the app bar, with no menu', (tester) async {
     await open(tester, const Size(800, 600));
     final bar = find.byType(AppBar);
     for (final key in [
@@ -689,6 +691,7 @@ void main() {
       'video-edit-settings',
       'dictionary',
       'metronome',
+      'video-edit-rename',
       'video-edit-share',
       'video-edit-about',
     ]) {
@@ -701,5 +704,140 @@ void main() {
     expect(find.byKey(const Key('video-edit-more')), findsNothing);
     // 800 × 600: room for the sidebar beside the editor, from the start.
     expect(find.byKey(const Key('video-edit-side')), findsOneWidget);
+  });
+
+  /// The rename dialog's Name field.
+  final nameField = find.descendant(
+    of: find.byType(AlertDialog),
+    matching: find.byType(TextField),
+  );
+
+  /// What the app bar calls the file.
+  String shownName(WidgetTester tester) => tester
+      .widget<Text>(
+        find.descendant(
+          of: find.byKey(const Key('video-edit-name')),
+          matching: find.byType(Text),
+        ),
+      )
+      .data!;
+
+  /// Types [name] in the rename dialog and saves it.
+  Future<void> typeName(WidgetTester tester, String name) async {
+    await tester.enterText(nameField, name);
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await settle(tester);
+  }
+
+  testWidgets('Rename, before Share in the app bar, names the take; emptied, '
+      'it has its default name again', (tester) async {
+    final (library, id) = await open(tester, const Size(1280, 800));
+    final rename = find.byKey(const Key('video-edit-rename'));
+    expect(tester.widget<IconButton>(rename).tooltip, 'Rename');
+    expect(
+      tester.getCenter(rename).dx,
+      lessThan(tester.getCenter(find.byKey(const Key('video-edit-share'))).dx),
+    );
+    expect(shownName(tester), 'Take 1');
+
+    await tester.tap(rename);
+    await frames(tester);
+    // The name it has, selected: typing replaces it.
+    expect(tester.widget<TextField>(nameField).controller!.text, 'Take 1');
+    await typeName(tester, '  Slow take ');
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(library.byId(id)!.pages.first.title, 'Slow take');
+    expect(shownName(tester), 'Slow take');
+    // Still the same take, its log kept.
+    expect(library.byId(id)!.pages.first.takeLog, isNotNull);
+
+    // The keys are the editor's again: Space plays.
+    expect(platform.playing, isEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await settle(tester);
+    expect(platform.playing, contains(0));
+
+    // Cancelled: the name stays.
+    await tester.tap(rename);
+    await frames(tester);
+    expect(tester.widget<TextField>(nameField).controller!.text, 'Slow take');
+    await tester.enterText(nameField, 'Another');
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await settle(tester);
+    expect(library.byId(id)!.pages.first.title, 'Slow take');
+    expect(shownName(tester), 'Slow take');
+
+    // Emptied: the default, by its kind and number.
+    await tester.tap(rename);
+    await frames(tester);
+    await typeName(tester, '');
+    expect(library.byId(id)!.pages.first.title, isNull);
+    expect(shownName(tester), 'Video 1');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a tap on the name in the app bar renames too, and a Download '
+      'after it has the new name', (tester) async {
+    final names = <String>[];
+    Downloads.save = (name, bytes, type) async {
+      names.add(name);
+      return true;
+    };
+    final (library, id) = await open(tester, const Size(1280, 800));
+    await tester.tap(find.byKey(const Key('video-edit-name')));
+    await frames(tester);
+    expect(nameField, findsOneWidget);
+    await typeName(tester, 'Slow take');
+    expect(library.byId(id)!.pages.first.title, 'Slow take');
+    expect(shownName(tester), 'Slow take');
+
+    await tester.tap(find.byKey(const Key('video-edit-download')));
+    await settle(tester);
+    expect(names.single, startsWith('Slow take_'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('on a phone, Rename is in ⋮, before Share', (tester) async {
+    final (library, id) = await open(tester, const Size(360, 740));
+    expect(find.byKey(const Key('video-edit-rename')), findsNothing);
+    await tester.tap(find.byKey(const Key('video-edit-more')));
+    await frames(tester);
+    final rename = find.byKey(const Key('video-edit-rename'));
+    expect(
+      find.descendant(of: rename, matching: find.text('Rename')),
+      findsOneWidget,
+    );
+    expect(
+      tester.getCenter(rename).dy,
+      lessThan(tester.getCenter(find.byKey(const Key('video-edit-share'))).dy),
+    );
+    await tester.tap(rename);
+    await frames(tester);
+    await typeName(tester, 'Slow take');
+    expect(library.byId(id)!.pages.first.title, 'Slow take');
+    expect(shownName(tester), 'Slow take');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('no Rename during a Download', (tester) async {
+    sized(tester, const Size(1280, 800));
+    final (library, id) = await capture(tester);
+    final editor = _HeldEditor();
+    await tester.pumpWidget(editScreen(library, id, editor: editor));
+    await settle(tester);
+    final rename = find.byKey(const Key('video-edit-rename'));
+    expect(tester.widget<IconButton>(rename).onPressed, isNotNull);
+    await tester.tap(find.byKey(const Key('video-edit-download')));
+    await settle(tester);
+    expect(find.byKey(const Key('video-edit-progress')), findsOneWidget);
+    expect(tester.widget<IconButton>(rename).onPressed, isNull);
+    await tester.tap(find.byKey(const Key('video-edit-name')));
+    await frames(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+
+    editor.hold.complete();
+    await settle(tester);
+    expect(tester.widget<IconButton>(rename).onPressed, isNotNull);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -348,7 +348,8 @@ Its tools, along the bottom:
   it's made; back here, the video plays as edited.
 - **Rename** (pencil), just before Delete: asks for the file's name,
   prefilled, as on the list (saving it empty goes back to the default
-  name).
+  name). A video's editor has the same Rename in its app bar
+  ([video edit](video-edit.md#rename)).
 - **Delete**: deletes the file (to the trash, with Undo,
   [Deleted and Purge](trash.md)) and goes back to the list. The last file
   deletes the capture with it, once confirmed, as from the list (above),

@@ -837,10 +837,13 @@ and watermark, the editor's transport, its rows (Take, then the song
 lined up) and the cut's steps in the dock, the sidebar turned to its
 Download tab (the Download settings), and
 the editor's app bar (Reset, Download, Download settings, Dictionary,
-Metronome, Play along, Share, the keyboard button, About; on a phone
+Metronome, Play along, [Rename](video-edit.md#rename), Share, the
+keyboard button, About; on a phone
 [Rec over this](video-edit.md#rec-over-this), Dictionary, Metronome,
-Play along, Share and About in its More menu), with **Back** at its
-start. The take's edit is as it was left, its
+Play along, Rename, Share and About in its More menu), with **Back** at
+its start. **Rename** (a pencil, or a tap on the take's name in the app
+bar) names the take there, and its row in the sidebar and the
+[take's row](#the-takes-row) follow. The take's edit is as it was left, its
 song lined up, the same edit as on its file screen. The keys are the
 editor's ([keyboard shortcuts](keyboard-shortcuts.md)): the space bar
 plays its preview; Cam's (/, ., the tab's) and the player's (1, 0)

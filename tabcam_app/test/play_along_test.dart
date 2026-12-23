@@ -4868,8 +4868,9 @@ B|--5--8--|
     expect(find.byKey(const Key('cam-rec')), findsNothing);
     expect(find.byKey(const Key('preview')), findsNothing);
     expect(mainRow, findsNothing);
+    // The take's name, which a tap renames.
     final bar = tester.widget<AppBar>(find.byType(AppBar));
-    expect((bar.title! as Text).data, 'Take 10:00');
+    expect(((bar.title! as InkWell).child! as Text).data, 'Take 10:00');
     expect(video.playing, isEmpty);
 
     // Back: Cam, its camera as it was, the take still listed and still in
@@ -4891,6 +4892,83 @@ B|--5--8--|
     // The camera stayed open: it opened once.
     expect(camera.opened, hasLength(1));
   });
+
+  // 600 wide: the narrowest with the app bar's buttons, not its menu.
+  for (final width in [1200.0, 600.0]) {
+    testWidgets('a take edited in Cam is renamed from the app bar: Rename, '
+        'before Share; its row in the sidebar follows, and Cam after Back: '
+        '$width wide', (tester) async {
+      tester.view.physicalSize = Size(width, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final (library, id) = await capture(tester, tab: _tab);
+      await tester.pumpWidget(
+        app(
+          PlayAlongScreen(
+            library: library,
+            eventId: id,
+            cameras: () async => [_front],
+            headTracking: (_, _) => null,
+            takeRecorder: () => null,
+          ),
+        ),
+      );
+      await frames(tester);
+      await tester.tap(rec);
+      await frames(tester);
+      await tester.tap(_camStop);
+      await until(tester, () => recReady(tester));
+      final take = library.byId(id)!.pages.last;
+      expect(take.title, 'Take 10:00');
+      final row = find.byKey(ValueKey('cam-along-${take.id}'));
+      await tester.tap(find.byKey(ValueKey('cam-along-edit-${take.id}')));
+      await frames(tester);
+      expect(find.byKey(const Key('video-edit-take-bar')), findsOneWidget);
+
+      // Rename, in the app bar with the others, before Share.
+      final rename = find.byKey(const Key('video-edit-rename'));
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: rename),
+        findsOneWidget,
+      );
+      expect(
+        tester.getCenter(rename).dx,
+        lessThan(
+          tester.getCenter(find.byKey(const Key('video-edit-share'))).dx,
+        ),
+      );
+      await tester.tap(rename);
+      await frames(tester);
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        'Slow take',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await frames(tester);
+      expect(library.byId(id)!.pages.last.title, 'Slow take');
+      expect(library.byId(id)!.pages.last.take, isTrue);
+      final bar = tester.widget<AppBar>(find.byType(AppBar));
+      expect(((bar.title! as InkWell).child! as Text).data, 'Slow take');
+
+      // Back: Cam, the take listed by its new name.
+      await tester.pageBack();
+      await tester.pump();
+      await frames(tester);
+      expect(find.byKey(const Key('cam-rec')), findsOneWidget);
+      // Its row, where the sidebar is open beside Cam.
+      if (row.evaluate().isNotEmpty) {
+        expect(
+          find.descendant(of: row, matching: find.text('Slow take')),
+          findsOneWidget,
+        );
+      }
+      expect(find.text('Take 10:00'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('the Text view\'s sidebar has a take\'s Edit too, and opens '
       'the editor on it; a capture shared to read has none', (tester) async {
