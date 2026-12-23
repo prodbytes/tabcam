@@ -1264,6 +1264,17 @@ Play uses it too (above). A few KB for a ten-minute take:
   [Delay](video-edit.md#the-songs-delay) corrects it by hand, and can
   keep it for that output ([`out`](#what-the-song-played-through)), so
   the takes through it open with it.
+  <a id="bluetooth-measured"></a>**Measured once, and not as said
+  above** (2026-12-23: Chrome on a Mac, Bluetooth headphones the
+  browser told 242 ms for, a guitar plugged in, the capture holding a
+  recording of the guitar's part to tell by, see [the editor's
+  Auto-align by a guide](video-edit.md#by-a-guide)): the playing was
+  247 ms later against the song than the log had it, about the whole
+  delay told. Either the player's position didn't count it there, or
+  the headphones were twice as late as they told (Bluetooth devices
+  often tell less than they take); one take doesn't say which, so
+  still nothing is applied by itself, and the editor's Auto-align (by
+  a guide) or its Delay, kept for the output, corrects it.
 - <a id="the-song-found-in-the-takes-sound"></a>**Where the song really
   is** (`sync`): the segments say where the player was and the lag where
   the file was, each good to a tenth of a second or so; but the take's
@@ -1341,8 +1352,11 @@ Play uses it too (above). A few KB for a ten-minute take:
     looks the same way, but around where the Song lane has the song now
     (not where the log does), further either side (2 s), with a higher
     bar (16), and, where the song isn't in the take's sound
-    (headphones), by the onsets alone (the guitar played in time with
-    the song shares its onsets, not its sound; it could be a beat off).
+    (headphones), by a guide (another of the capture's recordings, as
+    long as the song, whose notes the take's are on: the part played,
+    on the song's times; good to about a hundredth of a second), else
+    by the onsets alone (the guitar played in time with the song
+    shares its onsets, not its sound; it could be a beat off).
     It moves the lane and writes no `sync`.
 - A take without a log (saved before takes had one) has its tab in its
   picture, or never had one. A log dropped by an older app that

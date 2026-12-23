@@ -1409,8 +1409,9 @@ void main() {
       await _settle(tester);
       expect(
         find.byTooltip(
-          'Find where the song lines up with the take, by their sounds, or '
-          'by the rhythm with headphones',
+          'Find where the song lines up with the take: by their sounds, or '
+          'with headphones by a recording of the part you play, or by the '
+          'rhythm',
         ),
         findsOneWidget,
       );
@@ -1484,6 +1485,87 @@ void main() {
         closeTo(180, 25),
       );
       expect(library.byId(id)!.pages.first.takeLog!.sync!.found, isFalse);
+    });
+
+    testWidgets('headphones, and the capture has a recording of the part '
+        'played, as long as the song: by the playing against it, told by '
+        'its name', (tester) async {
+      tall(tester);
+      // The song's 30 s long, as its player says.
+      VideoPlayerPlatform.instance = platform = ShortTrackPlatform(s(30));
+      // The guitar played its part 240 ms after the lane has the song,
+      // each note up to 20 ms off.
+      final reader = reads(
+        mixed([
+          placed(riffOn(30, 21, grid: 11, jitterMs: 20), 5200 + 240),
+          hiss(40 * rate, 13, 0.01),
+        ]),
+        riffOn(30, 22, grid: 11),
+      );
+      // The capture's other recordings: a voice memo, and the part.
+      reader.files['audio/wav'] = riffOn(12, 24, grid: 12);
+      reader.files['audio/mpeg'] = riffOn(30, 21, grid: 11);
+      final (library, id) = await capture(
+        tester,
+        editTake: true,
+        log: const TakeLog(
+          burned: false,
+          lagMs: 200,
+          song: segments,
+          sync: TakeSync(page: 'k1', from: SyncFrom.none),
+        ),
+      );
+      await tester.runAsync(() async {
+        var event = library.byId(id)!;
+        for (final page in const [
+          EventPage(id: 'g1', kind: PageKind.audio, extension: 'wav'),
+          EventPage(
+            id: 'g2',
+            kind: PageKind.audio,
+            extension: 'mp3',
+            title: 'Made-up riff, the guitar',
+          ),
+        ]) {
+          await library.putPageStream(
+            id,
+            page,
+            Stream.value(Uint8List.fromList([1, 2, 3])),
+          );
+          event = event.copyWith(pages: [...event.pages, page]);
+        }
+        await library.update(event);
+      });
+      await tester.pumpWidget(editScreen(library, id));
+      await _settle(tester);
+      expect(
+        find.byTooltip(
+          'Find where the song lines up with the take: by their sounds, or '
+          'with headphones by a recording of the part you play, or by the '
+          'rhythm',
+        ),
+        findsOneWidget,
+      );
+      final said = await align(tester);
+      expect(
+        said,
+        matches(
+          r'^Lined up by your playing, against “Made-up riff, the guitar”: '
+          r'moved 2[34]\d ms later$',
+        ),
+      );
+      final edit = library.byId(id)!.pages.first.edit!;
+      expect(edit.offset.inMilliseconds, closeTo(5440, 6));
+      expect(library.byId(id)!.pages.first.takeLog!.sync!.found, isFalse);
+
+      // Again: it's there already (to a millisecond or two).
+      expect(
+        await align(tester),
+        anyOf(
+          'Lined up by your playing, against “Made-up riff, the guitar”: '
+          'it was there already',
+          matches(r'moved [12] ms (later|earlier)$'),
+        ),
+      );
     });
 
     testWidgets('a take not measured yet: measured first, and lined up '

@@ -4993,7 +4993,7 @@ abstract class AppLocalizations {
   /// Video edit, a take: the Auto-align button's tooltip
   ///
   /// In en, this message translates to:
-  /// **'Find where the song lines up with the take, by their sounds, or by the rhythm with headphones'**
+  /// **'Find where the song lines up with the take: by their sounds, or with headphones by a recording of the part you play, or by the rhythm'**
   String get videoEditAutoAlignTip;
 
   /// Video edit, another video: the Auto-align button's tooltip
@@ -5061,6 +5061,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Lined up by the rhythm: it was there already (it could be a beat off)'**
   String get videoEditAlignedRhythmSame;
+
+  /// Video edit: the song isn't in the take's sound (headphones); the notes played in the take matched those of another recording of the capture, as long as the song (the part played, on the song's times), and the song was moved that many milliseconds later. {guide} is that recording's name
+  ///
+  /// In en, this message translates to:
+  /// **'Lined up by your playing, against “{guide}”: moved {ms} ms later'**
+  String videoEditAlignedGuideLater(String guide, int ms);
+
+  /// Video edit: as videoEditAlignedGuideLater, moved earlier
+  ///
+  /// In en, this message translates to:
+  /// **'Lined up by your playing, against “{guide}”: moved {ms} ms earlier'**
+  String videoEditAlignedGuideEarlier(String guide, int ms);
+
+  /// Video edit: the notes played in the take matched the guide recording's where the song already was
+  ///
+  /// In en, this message translates to:
+  /// **'Lined up by your playing, against “{guide}”: it was there already'**
+  String videoEditAlignedGuideSame(String guide);
 
   /// Video edit, a take: Auto-align found nothing
   ///

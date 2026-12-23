@@ -2983,7 +2983,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get videoEditAutoAlignTip =>
-      'Procura onde a música se alinha com o take, pelos sons, ou pelo ritmo com fones';
+      'Procura onde a música se alinha com o take: pelos sons, ou com fones por uma gravação da parte que você toca, ou pelo ritmo';
 
   @override
   String get videoEditAutoAlignTrackTip =>
@@ -3034,6 +3034,21 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get videoEditAlignedRhythmSame =>
       'Alinhada pelo ritmo: já estava ali (pode estar um tempo fora)';
+
+  @override
+  String videoEditAlignedGuideLater(String guide, int ms) {
+    return 'Alinhada pelo que você toca, com “$guide”: movida $ms ms depois';
+  }
+
+  @override
+  String videoEditAlignedGuideEarlier(String guide, int ms) {
+    return 'Alinhada pelo que você toca, com “$guide”: movida $ms ms antes';
+  }
+
+  @override
+  String videoEditAlignedGuideSame(String guide) {
+    return 'Alinhada pelo que você toca, com “$guide”: já estava ali';
+  }
 
   @override
   String get videoEditAlignNotFound =>

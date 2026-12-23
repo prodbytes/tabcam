@@ -2939,7 +2939,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get videoEditAutoAlignTip =>
-      'Find where the song lines up with the take, by their sounds, or by the rhythm with headphones';
+      'Find where the song lines up with the take: by their sounds, or with headphones by a recording of the part you play, or by the rhythm';
 
   @override
   String get videoEditAutoAlignTrackTip =>
@@ -2991,6 +2991,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get videoEditAlignedRhythmSame =>
       'Lined up by the rhythm: it was there already (it could be a beat off)';
+
+  @override
+  String videoEditAlignedGuideLater(String guide, int ms) {
+    return 'Lined up by your playing, against “$guide”: moved $ms ms later';
+  }
+
+  @override
+  String videoEditAlignedGuideEarlier(String guide, int ms) {
+    return 'Lined up by your playing, against “$guide”: moved $ms ms earlier';
+  }
+
+  @override
+  String videoEditAlignedGuideSame(String guide) {
+    return 'Lined up by your playing, against “$guide”: it was there already';
+  }
 
   @override
   String get videoEditAlignNotFound =>

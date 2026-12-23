@@ -5691,3 +5691,41 @@ spec.
    made-up four-page PDF (two viewers on one document, the second
    opening on the next page, each zooming by itself). See
    [the file screen](event-screen.md#two-pages).
+
+## 2026-12-23
+
+1. **"lets work on the sync of video, backing track and recording in
+   the editor and final download. research deeply on how we could make
+   them perfectly in sync in the final output and in the editor. then,
+   lets use my most recent take to test it"** (the second part: the
+   playing against the song). On that take (a guitar plugged in, the
+   song in Bluetooth headphones) the guitar was about a quarter of a
+   second behind the song where the editor had it, and nothing could
+   tell: the song isn't in the take's sound, and Auto-align's rhythm
+   rightly refused (the guitar's onsets against a backing track's
+   matched at 0.03 to 0.07 where 0.13 is asked). The capture also held
+   the guitar's part alone, as long as the song. So **Auto-align now
+   lines a headphones take up by a guide**: another of the capture's
+   recordings, as long as the song (within 150 ms), whose notes the
+   take's notes are on (each note's attack and pitch; the same pitches
+   in any octave paired, the place most agree on, then the middle one
+   of how late the paired notes are). Tried after the sound and before
+   the rhythm; it says "Lined up by your playing, against “…”: moved
+   N ms later" with the guide's name, and the move goes through the
+   delay control as the others do (so it can be kept for the Bluetooth
+   output). On the take it found the guitar's recording (28 notes, a
+   lead of 1.7 to 1.9, the same place to the millisecond from anywhere
+   1.2 s either side): the song 247 ms later than it was, where the
+   browser had told 242 ms for the headphones; the whole mix and the
+   song itself weren't taken for guides. Good to about a hundredth of
+   a second (other ways of counting the notes moved it 6 to 8 ms). In
+   `song_sync.dart` (`notes`, `pitchOf`, `noteAlign`, `AlignFrom.guide`,
+   `SongAlign.guide`) and `video_edit_screen.dart` (`_align`), its
+   messages and tooltip in English, Spanish and Portuguese; tested in
+   `song_sync_test.dart` (group `align`) and `video_edit_test.dart`
+   (group `Auto-align`) on made-up riffs. See
+   [video edit](video-edit.md#by-a-guide) and what was measured of
+   [Bluetooth](cam.md#bluetooth-measured). Still open: why the log was
+   short by the delay told (the position not counting it, or the
+   headphones later than told), and a way to measure an output's delay
+   once (a headphone held to the microphone) so takes need no guide.
