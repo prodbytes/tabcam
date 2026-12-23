@@ -1605,6 +1605,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pdfZoomOut => 'Diminuir zoom';
 
   @override
+  String get pdfTwoPagesTip => 'Duas páginas: mostrar este PDF de novo ao lado';
+
+  @override
+  String get pdfTwoPagesOn => 'Duas páginas: voltar a uma';
+
+  @override
   String get homePrivacyPolicy => 'Política de privacidade';
 
   @override

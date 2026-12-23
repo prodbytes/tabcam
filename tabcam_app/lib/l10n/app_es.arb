@@ -424,6 +424,8 @@
   "textViewCantShowPdf": "Este PDF no se puede mostrar aquí",
   "pdfZoomIn": "Acercar",
   "pdfZoomOut": "Alejar",
+  "pdfTwoPagesTip": "Dos páginas: mostrar este PDF otra vez al lado",
+  "pdfTwoPagesOn": "Dos páginas: volver a una",
   "homePrivacyPolicy": "Política de privacidad",
   "deleteAccountDone": "Se eliminó tu cuenta de tabs.cam.",
   "deleteAccountTitle": "¿Eliminar tu cuenta?",
