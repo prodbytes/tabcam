@@ -3547,10 +3547,11 @@ class _StudioViewState extends State<StudioView> {
 
   /// The view's body, a frame that doesn't scroll: the viewer on top
   /// ([_viewer]), and at the bottom edge the dock ([_dock]), the same
-  /// whatever is in the viewer: the controls ([_strip]), the editor's
-  /// line ([_transport]), the ruler and the rows ([_rows]: the dock as
-  /// high as they need, so a video alone leaves the viewer more room) and,
-  /// with a video, the cut's steps. The Download settings are in the
+  /// whatever is in the viewer: the controls ([_strip]) and the editor's
+  /// line ([_transportParts]), on one row in a wide view ([_oneRow]) and
+  /// the line under the controls in a narrower one, then the ruler and the
+  /// rows ([_rows]: the dock as high as they need, so a video alone leaves
+  /// the viewer more room) and, with a video, the cut's steps. The Download settings are in the
   /// sidebar beside it all ([_beside], [_downloadTab]). What gives way
   /// in a window too short for it all goes by what's in the viewer:
   /// - **A video**: the cut's steps first, then the rows, then the
@@ -3586,8 +3587,10 @@ class _StudioViewState extends State<StudioView> {
         if (ready) {
           final rows = _rows(l10n);
           final dockHeight = _dockHeightFor(rows.length);
-          bool fits(double dock) =>
-              room >= dock + _transportHeight + _viewerLeast;
+          // On the controls' row in a wide view, the line takes no room.
+          final oneRow = _oneRow(width);
+          final line = oneRow ? 0.0 : _transportHeight;
+          bool fits(double dock) => room >= dock + line + _viewerLeast;
           final showStrip = !keyboard && room >= _viewerLeast;
           final showTransport = showStrip && fits(0);
           final showDock = showTransport && fits(dockHeight);
@@ -3595,6 +3598,7 @@ class _StudioViewState extends State<StudioView> {
           dock = showStrip
               ? _dock(
                   l10n,
+                  oneRow: oneRow,
                   transport: showTransport,
                   rows: showDock ? rows : const [],
                   steps: showSteps,
@@ -3697,9 +3701,10 @@ class _StudioViewState extends State<StudioView> {
   /// phrase (the phrase is placed first); none where the bars would be
   /// narrower than [_alongBarLeast] in the view's [width] (a phone beside
   /// the play-along sidebar, whose player shows the same song), or while
-  /// the on-screen keyboard is open: the rows give way first. With rows,
-  /// the editor's line over them ([_transport]: the song's), where the
-  /// camera still keeps its least.
+  /// the on-screen keyboard is open: the rows give way first. The editor's
+  /// line (the song's) is on the controls' row in a wide view ([_oneRow]);
+  /// else on a row of its own over the rows ([_transport]), with them,
+  /// where the camera still keeps its least.
   Widget _camDock(
     AppLocalizations l10n, {
     required double room,
@@ -3714,10 +3719,18 @@ class _StudioViewState extends State<StudioView> {
         room - _dockHeightFor(rows.length) < _cameraLeast) {
       rows = rows.sublist(0, rows.length - 1);
     }
+    final oneRow = _oneRow(width);
     final transport =
+        !oneRow &&
         rows.isNotEmpty &&
         room - _dockHeightFor(rows.length) - _transportHeight >= _cameraLeast;
-    return _dock(l10n, transport: transport, rows: rows, steps: false);
+    return _dock(
+      l10n,
+      oneRow: oneRow,
+      transport: transport,
+      rows: rows,
+      steps: false,
+    );
   }
 
   /// The narrowest a video's view is laid out: a small phone's width
@@ -3726,13 +3739,16 @@ class _StudioViewState extends State<StudioView> {
   static const _leastWidth = 360.0;
 
   /// The dock, the bottom panel, the whole width, the same whatever is in
-  /// the viewer: the controls ([_strip]); with [transport], the editor's
-  /// line under them ([_transport]; during a download, that it's being
-  /// made); and under it the ruler and the [rows] (none where there's no
-  /// room), flush with the bottom edge (over the safe area), with the
-  /// cut's steps under them when [steps].
+  /// the viewer: the controls and the editor's line, on one row in a wide
+  /// view ([oneRow], [_controls]), else the controls ([_strip]) over the
+  /// line where there's room for it ([transport], [_transport]; during a
+  /// download, the line says it's being made); and under them the ruler
+  /// and the [rows] (none where there's no room), flush with the bottom
+  /// edge (over the safe area), with the cut's steps under them when
+  /// [steps].
   Widget _dock(
     AppLocalizations l10n, {
+    required bool oneRow,
     required bool transport,
     required List<_Row> rows,
     required bool steps,
@@ -3747,23 +3763,13 @@ class _StudioViewState extends State<StudioView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Divider(height: 1),
-            _strip(l10n),
-            if (transport)
-              SizedBox(
-                height: _transportHeight,
-                child: _busy
-                    ? Center(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            l10n.videoEditDownloading,
-                            key: const Key('video-edit-downloading'),
-                            maxLines: 1,
-                          ),
-                        ),
-                      )
-                    : _transport(l10n),
-              ),
+            if (oneRow)
+              _controls(l10n)
+            else ...[
+              _strip(l10n),
+              if (transport)
+                SizedBox(height: _transportHeight, child: _transport(l10n)),
+            ],
             if (rows.isNotEmpty)
               Padding(
                 padding: _dockPad,
@@ -4707,19 +4713,28 @@ class _StudioViewState extends State<StudioView> {
     return _recLockShown ? l10n.eventPremiumTool(label) : label;
   }
 
-  /// The editor's line, under the controls, on one row, for what the time
-  /// axis is of ([_axisLength]): the video in the viewer, or, with the
-  /// camera there, the song playing along ([_alongTrack]). At the left
-  /// where it is (to the tenth of a second: the trims are set by it) over
-  /// the part kept (the song's section, where one is set); in the middle
-  /// To the start and To the end (the song: Back to the start, the 0 key,
-  /// and no end to go to); at the right Start here and End here, which
-  /// trim to where it is (the song: start and end its section here, as its
-  /// player's buttons, [BackingTrack.sectionHere]), named on a wide row
-  /// where both fit their half by their names. The trims keep their size:
-  /// where an even split would leave them too little, the time at the left
-  /// gives them room. Play / Pause is the controls' ([_strip]).
-  Widget _transport(AppLocalizations l10n) {
+  /// The editor's line's parts, for what the time axis is of
+  /// ([_axisLength]): the video in the viewer, or, with the camera there,
+  /// the song playing along ([_alongTrack]).
+  /// - [time]: where it is (to the tenth of a second: the trims are set by
+  ///   it) over the part kept (the song's section, where one is set);
+  ///   during a download, that it's being made.
+  /// - [toStart] and [toEnd]: To the start and To the end (the song: Back
+  ///   to the start, the 0 key, and no end to go to).
+  /// - [trims]: Start here and End here, which trim to where it is (the
+  ///   song: start and end its section here, as its player's buttons,
+  ///   [BackingTrack.sectionHere]), named or as icons; [namedTrims] is how
+  ///   wide the two are by their names.
+  ///
+  /// Play / Pause is the controls' ([_strip]).
+  ({
+    Widget time,
+    Widget toStart,
+    Widget toEnd,
+    Widget Function({required bool named}) trims,
+    double namedTrims,
+  })
+  _transportParts(AppLocalizations l10n) {
     final theme = Theme.of(context);
     // With the camera in the viewer: the song playing along.
     final track = _alongTrack;
@@ -4750,30 +4765,17 @@ class _StudioViewState extends State<StudioView> {
       return max(64, width + 54);
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final free = max(0.0, box.maxWidth - _transportMiddle);
-          final namedTrims =
-              namedWidth(l10n.videoEditTrimStart) +
-              namedWidth(l10n.videoEditTrimEnd);
-          final named = box.maxWidth >= 720 && free / 2 >= namedTrims;
-          // The trims' half: half the room left, or, where that's too
-          // little for the two, what they need, the time keeping its
-          // least.
-          final trims = max(
-            free / 2,
-            min(2 * _iconWidth, free - _transportTimeLeast),
-          );
-          Widget trim(
-            String key,
-            String label,
-            String ofSong,
-            IconData icon,
-            bool end,
-          ) {
-            final VoidCallback? onPressed = switch (track) {
+    Widget trim(
+      String key,
+      String label,
+      String ofSong,
+      IconData icon, {
+      required bool end,
+      required bool named,
+    }) {
+      final VoidCallback? onPressed = _busy
+          ? null
+          : switch (track) {
               null => () => _trimHere(end: end),
               final track when track.canSection => () {
                 _keys.requestFocus();
@@ -4781,94 +4783,151 @@ class _StudioViewState extends State<StudioView> {
               },
               _ => null,
             };
-            if (!named) {
-              return IconButton(
-                key: Key(key),
-                tooltip: track == null ? label : ofSong,
-                icon: Icon(icon),
-                onPressed: onPressed,
-              );
-            }
-            final button = TextButton.icon(
-              key: Key(key),
-              onPressed: onPressed,
-              icon: Icon(icon),
-              label: Text(label),
-            );
-            // The song's: its name says "here", its tooltip of what.
-            return track == null
-                ? button
-                : Tooltip(message: ofSong, child: button);
-          }
+      if (!named) {
+        return IconButton(
+          key: Key(key),
+          tooltip: track == null ? label : ofSong,
+          icon: Icon(icon),
+          onPressed: onPressed,
+        );
+      }
+      final button = TextButton.icon(
+        key: Key(key),
+        onPressed: onPressed,
+        icon: Icon(icon),
+        label: Text(label),
+      );
+      // The song's: its name says "here", its tooltip of what.
+      return track == null ? button : Tooltip(message: ofSong, child: button);
+    }
 
-          return Row(
-            children: [
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: ListenableBuilder(
-                          listenable: _axisMoves,
-                          builder: (context, _) => Text(
-                            time(_axisAt),
-                            key: const Key('video-edit-time'),
-                            maxLines: 1,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontFeatures: tabular,
-                            ),
-                          ),
+    return (
+      time: _busy
+          ? FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                l10n.videoEditDownloading,
+                key: const Key('video-edit-downloading'),
+                maxLines: 1,
+              ),
+            )
+          : Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: ListenableBuilder(
+                      listenable: _axisMoves,
+                      builder: (context, _) => Text(
+                        time(_axisAt),
+                        key: const Key('video-edit-time'),
+                        maxLines: 1,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontFeatures: tabular,
                         ),
                       ),
                     ),
-                    if (kept != null)
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            kept,
-                            key: const Key('video-edit-times'),
-                            maxLines: 1,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: trimmed ? theme.colorScheme.primary : null,
-                              fontFeatures: tabular,
-                            ),
-                          ),
+                  ),
+                ),
+                if (kept != null)
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        kept,
+                        key: const Key('video-edit-times'),
+                        maxLines: 1,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: trimmed ? theme.colorScheme.primary : null,
+                          fontFeatures: tabular,
                         ),
                       ),
-                  ],
-                ),
-              ),
-              IconButton(
-                key: const Key('video-edit-to-start'),
-                tooltip: track == null
-                    ? l10n.videoEditToStart
-                    : l10n.camAlongRestart,
-                icon: const Icon(Icons.skip_previous),
-                onPressed: !known
-                    ? null
-                    : switch (track) {
-                        null => _toStart,
-                        final track => () {
-                          _keys.requestFocus();
-                          unawaited(track.restart());
-                        },
-                      },
-              ),
-              IconButton(
-                key: const Key('video-edit-to-end'),
-                tooltip: l10n.videoEditToEnd,
-                icon: const Icon(Icons.skip_next),
-                // The song has no end to go to.
-                onPressed: known && track == null
-                    ? () => unawaited(_toEnd())
-                    : null,
-              ),
+                    ),
+                  ),
+              ],
+            ),
+      toStart: IconButton(
+        key: const Key('video-edit-to-start'),
+        tooltip: track == null ? l10n.videoEditToStart : l10n.camAlongRestart,
+        icon: const Icon(Icons.skip_previous),
+        onPressed: !known || _busy
+            ? null
+            : switch (track) {
+                null => _toStart,
+                final track => () {
+                  _keys.requestFocus();
+                  unawaited(track.restart());
+                },
+              },
+      ),
+      toEnd: IconButton(
+        key: const Key('video-edit-to-end'),
+        tooltip: l10n.videoEditToEnd,
+        icon: const Icon(Icons.skip_next),
+        // The song has no end to go to.
+        onPressed: known && track == null && !_busy
+            ? () => unawaited(_toEnd())
+            : null,
+      ),
+      trims: ({required named}) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          trim(
+            'video-edit-start-here',
+            l10n.videoEditTrimStart,
+            l10n.camAlongSectionStart,
+            Icons.first_page,
+            end: false,
+            named: named,
+          ),
+          trim(
+            'video-edit-end-here',
+            l10n.videoEditTrimEnd,
+            l10n.camAlongSectionEnd,
+            Icons.last_page,
+            end: true,
+            named: named,
+          ),
+        ],
+      ),
+      namedTrims:
+          namedWidth(l10n.videoEditTrimStart) +
+          namedWidth(l10n.videoEditTrimEnd),
+    );
+  }
+
+  /// The editor's line on a row of its own, under the controls, where the
+  /// view is too narrow for one row ([_oneRow]): the time at the left
+  /// ([_transportParts]), To the start and To the end in the middle, and
+  /// at the right Start here and End here, named on a wide row where both
+  /// fit their half by their names. The trims keep their size: where an
+  /// even split would leave them too little, the time at the left gives
+  /// them room.
+  Widget _transport(AppLocalizations l10n) {
+    final parts = _transportParts(l10n);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final free = max(0.0, box.maxWidth - _transportMiddle);
+          final named = box.maxWidth >= 720 && free / 2 >= parts.namedTrims;
+          // The trims' half: half the room left, or, where that's too
+          // little for the two, what they need, the time keeping its
+          // least.
+          final trims = max(
+            free / 2,
+            min(2 * _iconWidth, free - _transportTimeLeast),
+          );
+          return Row(
+            children: [
+              Expanded(child: parts.time),
+              parts.toStart,
+              parts.toEnd,
               SizedBox(
                 width: trims,
                 child: Align(
@@ -4876,25 +4935,7 @@ class _StudioViewState extends State<StudioView> {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        trim(
-                          'video-edit-start-here',
-                          l10n.videoEditTrimStart,
-                          l10n.camAlongSectionStart,
-                          Icons.first_page,
-                          false,
-                        ),
-                        trim(
-                          'video-edit-end-here',
-                          l10n.videoEditTrimEnd,
-                          l10n.camAlongSectionEnd,
-                          Icons.last_page,
-                          true,
-                        ),
-                      ],
-                    ),
+                    child: parts.trims(named: named),
                   ),
                 ),
               ),
@@ -4904,6 +4945,72 @@ class _StudioViewState extends State<StudioView> {
       ),
     );
   }
+
+  /// How wide the view is before the controls and the editor's line share
+  /// one row ([_controls]): the six controls in the middle, with at least
+  /// [_oneRowSide] at each side.
+  static const _oneRowFrom = 840.0;
+
+  /// The least, and the most, each side of the one row gets: the time
+  /// with To the start and To the end at the left, the trims at the
+  /// right.
+  static const _oneRowSide = 160.0;
+  static const _oneRowSideMost = 300.0;
+
+  /// Whether the controls and the editor's line share one row, in a view
+  /// [width] wide.
+  static bool _oneRow(double width) => width >= _oneRowFrom;
+
+  /// The controls and the editor's line on one row, in a wide view
+  /// ([_oneRow]): at the left the time, To the start and To the end
+  /// ([_transportParts]); in the middle the controls ([_strip]); at the
+  /// right Start here and End here, named where they fit by their names.
+  /// The sides are as wide as each other, so the controls stay in the
+  /// middle.
+  Widget _controls(AppLocalizations l10n) => LayoutBuilder(
+    builder: (context, box) {
+      final parts = _transportParts(l10n);
+      final side = ((box.maxWidth - 520) / 2).clamp(
+        _oneRowSide,
+        _oneRowSideMost,
+      );
+      return Row(
+        children: [
+          SizedBox(
+            width: side,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: SizedBox(
+                height: _transportHeight,
+                child: Row(
+                  children: [
+                    Expanded(child: parts.time),
+                    parts.toStart,
+                    parts.toEnd,
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Expanded(child: _strip(l10n)),
+          SizedBox(
+            width: side,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: parts.trims(named: side - 8 >= parts.namedTrims),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
 
   /// Under the lanes, the cut's two ends, each with where it is (to the
   /// hundredth of a second when it isn't on a tenth) between ‹ and ›,
