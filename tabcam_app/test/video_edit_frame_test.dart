@@ -465,7 +465,10 @@ void main() {
               expect(play.bottom, lessThanOrEqualTo(toStart.top));
               expect(rect('cam-rec').top, closeTo(play.top, 2));
             case 'one row':
-              expect(toStart.center.dy, inInclusiveRange(play.top, play.bottom));
+              expect(
+                toStart.center.dy,
+                inInclusiveRange(play.top, play.bottom),
+              );
               expect(toStart.right, lessThan(rect('cam-rec').left));
               expect(
                 rect('video-edit-start-here').left,

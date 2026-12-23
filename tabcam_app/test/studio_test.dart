@@ -2153,9 +2153,7 @@ void main() {
       testWidgets('a phone: among the controls, over the editor\'s line, the '
           'trims at their full size; Back gives the edit the width, the '
           'sidebar hidden, and Rec over this again puts the same camera '
-          'back, the sidebar with it', (
-        tester,
-      ) async {
+          'back, the sidebar with it', (tester) async {
         tester.view
           ..physicalSize = const Size(390, 844)
           ..devicePixelRatio = 1;

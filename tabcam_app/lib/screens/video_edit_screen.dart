@@ -3846,13 +3846,14 @@ class _StudioViewState extends State<StudioView> {
               onRec: _recBrings ? () => unawaited(_recOver()) : null,
               recTooltip: _recOverTip(l10n),
               recLocked: _recLockShown,
-              player: ready ? _video : null,
+              // During a download the view takes no taps: they show off.
+              player: ready && !_busy ? _video : null,
               onPlay: () => unawaited(_playback?.playPause()),
               playTooltip: (playing) =>
                   '${playing ? l10n.textViewPause : l10n.textViewPlay}'
                   ' (${l10n.videoEditSpaceKey})',
               tabShown: _tabStyleOffered ? _tab : null,
-              onTab: () => _setTab(!_tab),
+              onTab: _busy ? null : () => _setTab(!_tab),
               autoPassOn: _autoPassKept,
               onAutoPass: _toggleAutoPassKept,
             ),
@@ -4994,9 +4995,9 @@ class _StudioViewState extends State<StudioView> {
                   icon: _recLockShown
                       ? Badge(
                           key: const Key('video-edit-cam-locked'),
-                          backgroundColor: Theme.of(
-                            context,
-                          ).colorScheme.primary,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
                           textColor: Theme.of(context).colorScheme.onPrimary,
                           label: const Icon(Icons.lock, size: 10),
                           child: const Icon(Icons.fiber_manual_record),
