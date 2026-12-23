@@ -3108,6 +3108,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoEditRecOver => 'Rec over this';
 
   @override
+  String get studioRecCamera => 'Rec: back to the camera';
+
+  @override
   String get shareWhoCanOpen => 'Who can open it';
 
   @override

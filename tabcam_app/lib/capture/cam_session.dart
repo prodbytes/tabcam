@@ -493,6 +493,35 @@ class CamSession extends ChangeNotifier {
     }
   }
 
+  /// Whether Auto-pass is on in Cam's settings as kept on the device (on,
+  /// when they don't say): for a view that shows it before it has a Cam
+  /// of its own (`StudioView`, a video opened to edit).
+  static Future<bool> keptAutoPass(Library library) async {
+    try {
+      final json = await library.readMeta(metaName);
+      final map = json == null ? null : jsonDecode(json);
+      return !(map is Map && map['autoPass'] == false);
+    } on Object catch (e) {
+      debugPrint('TabCam: cam settings unreadable: $e');
+      return true;
+    }
+  }
+
+  /// Auto-pass [on] or off in Cam's settings as kept on the device, what
+  /// else they keep (the microphone, the input volume) left as it is.
+  static Future<void> keepAutoPass(Library library, bool on) async {
+    try {
+      final json = await library.readMeta(metaName);
+      final map = json == null ? null : jsonDecode(json);
+      await library.writeMeta(
+        metaName,
+        jsonEncode({if (map is Map) ...map, 'autoPass': on}),
+      );
+    } on Object catch (e) {
+      debugPrint('TabCam: cam settings not saved: $e');
+    }
+  }
+
   /// Auto-pass on or off, kept in Cam's settings.
   Future<void> toggleAutoPass() async {
     _autoPassOn = !_autoPassOn;

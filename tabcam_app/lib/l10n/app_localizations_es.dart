@@ -3157,6 +3157,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get videoEditRecOver => 'Grabar sobre este';
 
   @override
+  String get studioRecCamera => 'Grabar: volver a la cámara';
+
+  @override
   String get shareWhoCanOpen => 'Quién puede abrirla';
 
   @override

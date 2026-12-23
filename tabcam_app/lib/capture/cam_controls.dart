@@ -218,22 +218,68 @@ class CamPhrase extends StatelessWidget {
   }
 }
 
-/// Cam's controls, along the bottom: Rec (with the microphone's level
-/// beside it, tapped for the input volume, and an arrow for the
-/// microphone), Play, Tab and Auto-pass, in [foreground] (white, on
-/// black, by default; the theme's on its surface in the view's dock).
-/// [onUse] runs after a tap that leaves the keys elsewhere (the screen
-/// takes them back).
+/// What the view's controls ([CamStrip]) do with a video in the viewer,
+/// in the camera's place: Rec brings the camera ([onRec], [recTooltip];
+/// [recLocked], a small lock on it: tabs.cam Premium's), Play plays the
+/// video ([player], [onPlay], [playTooltip] of whether it plays), Tab
+/// shows or hides the take's tab over it ([tabShown]: null where it has
+/// none to draw; [onTab]), and Auto-pass, before the view has a Cam of its
+/// own, is the setting as kept ([autoPassOn], [onAutoPass]). Redo and New
+/// take need a take recording, or the camera: they're off.
+class StripVideo {
+  const StripVideo({
+    required this.onRec,
+    required this.recTooltip,
+    this.recLocked = false,
+    required this.player,
+    required this.onPlay,
+    required this.playTooltip,
+    required this.tabShown,
+    required this.onTab,
+    required this.autoPassOn,
+    required this.onAutoPass,
+  });
+
+  final VoidCallback? onRec;
+  final String recTooltip;
+  final bool recLocked;
+
+  /// The video's player (null: not open yet, or it failed).
+  final VideoPlayerController? player;
+  final VoidCallback? onPlay;
+  final String Function(bool playing) playTooltip;
+
+  final bool? tabShown;
+  final VoidCallback? onTab;
+
+  final bool autoPassOn;
+  final VoidCallback? onAutoPass;
+}
+
+/// The view's controls, along the bottom, the same whatever is in the
+/// viewer: Rec (with the microphone's level beside it, tapped for the
+/// input volume, and an arrow for the microphone), Redo, New take, Play,
+/// Tab and Auto-pass, in [foreground] (white, on black, by default; the
+/// theme's on its surface in the view's dock). With the camera in the
+/// viewer they're Cam's ([cam]); with a video there ([video]), they act
+/// on it ([StripVideo]), [cam] then only lending Rec its microphone (null:
+/// the view has no Cam yet). [onUse] runs after a tap that leaves the keys
+/// elsewhere (the screen takes them back).
 class CamStrip extends StatelessWidget {
   const CamStrip({
     super.key,
     required this.cam,
     required this.onUse,
     this.foreground = Colors.white,
-  });
+    this.video,
+  }) : assert(cam != null || video != null);
 
-  final CamSession cam;
+  final CamSession? cam;
   final VoidCallback onUse;
+
+  /// With a video in the viewer, what the controls do with it; null: the
+  /// camera's there, and they're [cam]'s.
+  final StripVideo? video;
 
   /// The colour of its icons and names (Rec stays red, Auto-pass on the
   /// primary colour).
@@ -242,7 +288,18 @@ class CamStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final playing = cam.player != null;
+    final cam = this.cam;
+    final video = this.video;
+    // With a video in the viewer no take records or plays back.
+    final live = video == null ? cam : null;
+    final recording = live?.recording ?? false;
+    final playing = live?.player != null;
+    final opening = live?.opening ?? false;
+    final tabShown = video == null
+        ? (cam?.tabShown ?? true)
+        : (video.tabShown ?? true);
+    final autoPassOn = cam?.autoPassOn ?? video?.autoPassOn ?? true;
+    const recIcon = Icons.fiber_manual_record;
     return SafeArea(
       top: false,
       child: Padding(
@@ -252,29 +309,41 @@ class CamStrip extends StatelessWidget {
           children: [
             _Control(
               key: const Key('cam-rec'),
-              icon: cam.recording ? Icons.stop : Icons.fiber_manual_record,
+              icon: recording ? Icons.stop : recIcon,
+              // A small lock on it where the camera is Premium's.
+              badge: video != null && video.recLocked
+                  ? const Key('video-edit-cam-locked')
+                  : null,
               color: Colors.red,
               foreground: foreground,
-              label: cam.recording ? l10n.camStop : l10n.camRec,
-              tooltip: cam.recording ? l10n.camStopKey : l10n.camRecKey,
-              onPressed: cam.canRec ? cam.rec : null,
-              menu: cam.micChoosable
+              label: recording ? l10n.camStop : l10n.camRec,
+              tooltip: video != null
+                  ? video.recTooltip
+                  : recording
+                  ? l10n.camStopKey
+                  : l10n.camRecKey,
+              onPressed: video != null
+                  ? video.onRec
+                  : cam!.canRec
+                  ? cam.rec
+                  : null,
+              menu: cam != null && cam.micChoosable
                   ? (
                       key: const Key('cam-rec-device'),
                       tooltip: l10n.camMicChoose,
                       onPressed: cam.canChooseMic
-                          ? (anchor) => _micMenu(context, anchor)
+                          ? (anchor) => _micMenu(context, cam, anchor)
                           : null,
                     )
                   : null,
-              meter: switch (cam.level) {
+              meter: switch (cam?.level) {
                 // Tapped, the input volume's menu.
                 final read? => Builder(
                   builder: (anchor) => InkResponse(
                     key: const Key('cam-rec-gain'),
                     radius: 18,
-                    onTap: cam.canSetGain
-                        ? () => _gainMenu(context, anchor)
+                    onTap: cam!.canSetGain
+                        ? () => _gainMenu(context, cam, anchor)
                         : null,
                     child: Padding(
                       // As tall as Rec, and the arrow's width.
@@ -305,9 +374,9 @@ class CamStrip extends StatelessWidget {
               foreground: foreground,
               label: l10n.camRedo,
               tooltip: l10n.camRedoTip,
-              onPressed: cam.recording && cam.canRec
+              onPressed: live != null && live.recording && live.canRec
                   ? () {
-                      unawaited(cam.nextTake(keep: false));
+                      unawaited(live.nextTake(keep: false));
                       onUse();
                     }
                   : null,
@@ -318,63 +387,100 @@ class CamStrip extends StatelessWidget {
               color: foreground,
               foreground: foreground,
               label: l10n.camNewTake,
-              tooltip: cam.recording
-                  ? l10n.camNewTakeTip
-                  : l10n.camNewTakeIdleTip,
-              onPressed: cam.canRec
+              tooltip: recording ? l10n.camNewTakeTip : l10n.camNewTakeIdleTip,
+              onPressed: live != null && live.canRec
                   ? () {
-                      unawaited(cam.nextTake());
+                      unawaited(live.nextTake());
                       onUse();
                     }
                   : null,
             ),
-            _Control(
-              key: const Key('cam-play'),
-              // Opening: Stop lets it go.
-              icon: playing || cam.opening ? Icons.stop : Icons.play_arrow,
-              color: foreground,
-              foreground: foreground,
-              label: playing || cam.opening ? l10n.camStop : l10n.camPlay,
-              onPressed:
-                  cam.take == null ||
-                      cam.recording ||
-                      cam.saving ||
-                      cam.nextTaking
-                  ? null
-                  : cam.play,
-            ),
+            if (video != null)
+              _videoPlay(l10n, video)
+            else
+              _Control(
+                key: const Key('cam-play'),
+                // Opening: Stop lets it go.
+                icon: playing || opening ? Icons.stop : Icons.play_arrow,
+                color: foreground,
+                foreground: foreground,
+                label: playing || opening ? l10n.camStop : l10n.camPlay,
+                onPressed:
+                    cam!.take == null ||
+                        cam.recording ||
+                        cam.saving ||
+                        cam.nextTaking
+                    ? null
+                    : cam.play,
+              ),
             _Control(
               key: const Key('cam-tab'),
-              icon: cam.tabShown ? Icons.subtitles : Icons.subtitles_off,
+              icon: tabShown ? Icons.subtitles : Icons.subtitles_off,
               color: foreground,
               foreground: foreground,
-              label: cam.tabShown ? l10n.camHideTab : l10n.camShowTab,
-              onPressed: () {
-                cam.toggleTab();
-                onUse();
-              },
+              label: tabShown ? l10n.camHideTab : l10n.camShowTab,
+              onPressed: video != null
+                  ? switch (video.onTab) {
+                      final onTab? when video.tabShown != null => () {
+                        onTab();
+                        onUse();
+                      },
+                      _ => null,
+                    }
+                  : () {
+                      cam!.toggleTab();
+                      onUse();
+                    },
             ),
             _Control(
               key: const Key('cam-auto-pass'),
-              icon: cam.autoPassOn ? Icons.auto_mode : Icons.motion_photos_off,
-              color: cam.autoPassOn
+              icon: autoPassOn ? Icons.auto_mode : Icons.motion_photos_off,
+              color: autoPassOn
                   ? Theme.of(context).colorScheme.primary
                   : foreground,
               foreground: foreground,
               label: l10n.camAutoPass,
-              tooltip: cam.autoPassOn
-                  ? l10n.camAutoPassOn
-                  : l10n.camAutoPassOff,
-              onPressed: cam.gated
-                  ? null
-                  : () {
-                      unawaited(cam.toggleAutoPass());
-                      onUse();
-                    },
+              tooltip: autoPassOn ? l10n.camAutoPassOn : l10n.camAutoPassOff,
+              onPressed: switch (cam) {
+                final cam? =>
+                  cam.gated
+                      ? null
+                      : () {
+                          unawaited(cam.toggleAutoPass());
+                          onUse();
+                        },
+                null => switch (video?.onAutoPass) {
+                  final toggle? => () {
+                    toggle();
+                    onUse();
+                  },
+                  null => null,
+                },
+              },
             ),
           ],
         ),
       ),
+    );
+  }
+
+  /// Play with a video in the viewer: it plays or pauses it, as the space
+  /// bar does, and follows its player (Pause while it plays).
+  Widget _videoPlay(AppLocalizations l10n, StripVideo video) {
+    Widget control(bool playing) => _Control(
+      key: const Key('video-edit-play'),
+      icon: playing ? Icons.pause : Icons.play_arrow,
+      color: foreground,
+      foreground: foreground,
+      label: playing ? l10n.textViewPause : l10n.camPlay,
+      tooltip: video.playTooltip(playing),
+      onPressed: video.player == null ? null : video.onPlay,
+    );
+    final player = video.player;
+    if (player == null) return control(false);
+    return ValueListenableBuilder(
+      valueListenable: player,
+      builder: (context, value, _) => control(value.isPlaying),
     );
   }
 
@@ -403,7 +509,11 @@ class CamStrip extends StatelessWidget {
   /// -[CamSession.maxGainDb] to +[CamSession.maxGainDb] dB; Reset puts it
   /// back to 0 dB (as the microphone gives it). It changes as the slider
   /// moves (the meter shows it at once), and is kept in Cam's settings.
-  Future<void> _gainMenu(BuildContext context, BuildContext anchor) async {
+  Future<void> _gainMenu(
+    BuildContext context,
+    CamSession cam,
+    BuildContext anchor,
+  ) async {
     if (!cam.canSetGain) return;
     final l10n = context.l10n;
     final was = cam.gainDb;
@@ -439,7 +549,11 @@ class CamStrip extends StatelessWidget {
   /// from, the default first, the one they record from checked. Picking
   /// another opens it, for the takes from now on, and keeps it in Cam's
   /// settings; one that won't open leaves the default open, and says so.
-  Future<void> _micMenu(BuildContext context, BuildContext anchor) async {
+  Future<void> _micMenu(
+    BuildContext context,
+    CamSession cam,
+    BuildContext anchor,
+  ) async {
     if (!cam.canChooseMic) return;
     final mics = await cam.microphones();
     if (!context.mounted || !anchor.mounted || !cam.canChooseMic) return;
@@ -581,9 +695,13 @@ class _Control extends StatelessWidget {
     this.onPressed,
     this.menu,
     this.meter,
+    this.badge,
   });
 
   final IconData icon;
+
+  /// With it, a small lock on the icon (tabs.cam Premium's), keyed so.
+  final Key? badge;
   final Color color;
   final Color foreground;
   final String label;
@@ -613,7 +731,16 @@ class _Control extends StatelessWidget {
       iconSize: 36,
       color: color,
       disabledColor: foreground.withValues(alpha: 0.24),
-      icon: Icon(icon),
+      icon: switch (badge) {
+        final badge? => Badge(
+          key: badge,
+          backgroundColor: Theme.of(context).colorScheme.primary,
+          textColor: Theme.of(context).colorScheme.onPrimary,
+          label: const Icon(Icons.lock, size: 10),
+          child: Icon(icon),
+        ),
+        null => Icon(icon),
+      },
       onPressed: onPressed,
     );
     // Narrow (a PDF beside the camera), the labels shorten, not overflow.

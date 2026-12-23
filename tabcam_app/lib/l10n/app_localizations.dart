@@ -5224,11 +5224,17 @@ abstract class AppLocalizations {
   /// **'Edit the take'**
   String get videoEditRecEdit;
 
-  /// Video editor: the transport's camera button (Premium): Cam's camera in the viewer's place, with the video opened as the song playing along in the main row, to record a take over it
+  /// Video editor: tooltip of the controls' Rec button with a video in the viewer (Premium): Cam's camera takes the viewer's place, with the video opened as the song playing along in the main row, to record a take over it
   ///
   /// In en, this message translates to:
   /// **'Rec over this'**
   String get videoEditRecOver;
+
+  /// Video editor: tooltip of the controls' Rec button while a take is edited in the camera's place: the camera comes back as it was, to record another take
+  ///
+  /// In en, this message translates to:
+  /// **'Rec: back to the camera'**
+  String get studioRecCamera;
 
   /// Share's sheet, for the capture's owner: its heading, over the choice of who may open the capture by its link (as on YouTube)
   ///
