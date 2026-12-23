@@ -1598,40 +1598,104 @@ lane isn't split or its instruments are all at 100%), applied after the
   doesn't decode all of it (a video without sound then adds silence).
   The sound alone has no playing video to stream from: there, a video
   whose own sound won't decode fails the download, saying why, rather
-  than leaving the lane out unsaid. Then **the video follows the
-  sound's clock**: the kept
-  part plays, hidden and muted (unless its own sound streams), into a
-  canvas (its frames, at 30 a
-  second), the layers drawn over each frame (each look's PNG made an
-  `ImageBitmap` once; each layer showing then drawn where its anchor
-  puts it on the video's own frame size, with `globalAlpha` its
-  opacity then, put back to 1 after), then the fades' black over the
-  whole frame (`fillRect`, `globalAlpha` its darkness then); the offline
-  mix fades through one more gain node, after the lanes', ramped
-  (`linearRampToValueAtTime`) from 0 to 1 over the fade in and back to
-  0 over the fade out, to the sample (an own sound streamed as it plays
-  has its gain set at each frame instead), the sound only too; and the mix plays from a buffer into the recorded stream
-  beside it (the `AudioContext` it plays in made and started at
-  Download's tap, before the files are decoded), started as the video
-  starts playing; at each frame, while the video is more than 40 ms
-  ahead of or behind the mix, its `playbackRate` is nudged to 0.98 or
-  1.02 (back to 1 within 10 ms). So the lanes are sample-accurate with
-  each other, picture and sound stay within about a frame, and if a
-  frame drops, the sound doesn't. The browser's MediaRecorder records
-  both. **The video is MP4** where the browser records it: the first
-  type it supports of `video/mp4;codecs=avc1.42E01E,mp4a.40.2`,
-  `video/mp4;codecs=avc1,mp4a.40.2` and `video/mp4`
-  ([`edit_formats.dart`](../tabcam_app/lib/capture/edit_formats.dart),
-  `videoRecorderTypes`; Chrome and Edge record H.264 and AAC, raising
-  the level for a larger frame, and Safari does); **WebM** (VP9 or VP8,
-  Opus) only where none is (Firefox). The file is named by what was
-  recorded (`edit.mp4`, `video/mp4`; `edit.webm` otherwise). The MP4
-  Chrome writes is fragmented and says its length (a final fragment
-  and index), so it seeks and plays in browsers, QuickTime and
-  FFmpeg-based players; no fix-up is needed, unlike the WebM it records,
-  which says it's endless until sought to its end. It takes as long as
-  the kept part is to play, and the progress bar says how far along it
-  is. **The sound only** is the same offline mix (at 44.1 kHz), made
+  than leaving the lane out unsaid. <a id="the-webs-picture"></a>**Then
+  the picture**, the first way the browser can
+  ([`WebVideoWay`](../tabcam_app/lib/capture/edit_formats.dart)):
+  - **With the encoders: every frame at its own time**, where the
+    browser has WebCodecs' `VideoEncoder` making H.264, its
+    `AudioEncoder` making AAC, and tells each frame a video shows
+    (`requestVideoFrameCallback`): Chrome and Edge on macOS, Windows
+    and Android, Safari 26. The mix is encoded as AAC, as the sound
+    only is. Then the kept part plays, hidden and muted, and **each
+    frame the video shows is encoded with its own time in the video**
+    (the callback's `mediaTime`, less the kept part's start; the frame
+    showing as the kept part starts is at 0), drawn first on a canvas
+    with the layers over it (each look's PNG made an `ImageBitmap`
+    once; each layer showing then drawn where its anchor puts it on the
+    video's own frame size, with `globalAlpha` its opacity then, put
+    back to 1 after) and the fades' black over the whole frame
+    (`fillRect`, `globalAlpha` its darkness then). Both are written to
+    an MP4 here ([`mp4.dart`](../tabcam_app/lib/capture/mp4.dart),
+    `mp4Bytes`, beside the M4A's writer: no library, nothing fetched):
+    an `avc1` track whose frames are as long as their times say (the
+    next one's time less its own, in 1/90000 s: a camera's unsteady
+    rate is kept as it is, 16.7 frames a second stay 16.7) and the
+    `mp4a` track as in the M4A (its edit list cutting the encoder's
+    delay, so the sound starts at the file's start and is as long as
+    the kept part, to the sample), half a second of each in turns, the
+    index first. **Nothing is recorded as it plays**, so the picture
+    and the sound are in step by the times the file says, whatever the
+    device was busy with: a page too busy to see a frame go by leaves
+    that frame out (the one before shows that much longer; counted and
+    logged, `lastVideo`) and never moves the picture against the
+    sound. While the page is hidden (no frame is told then) or the
+    encoder has more than 8 frames waiting, the video waits, paused,
+    and goes on after. H.264's Baseline profile (its frames are
+    encoded in the order they show, which the file written here counts
+    on; out of order, the file is refused), at the first level that
+    fits the frame (3.1 for 720p, 4.0 for 1080p, 5.1 and 5.2 above),
+    about a tenth of a bit a pixel at 30 frames a second (2.8 Mbit/s
+    for 720p, 6.2 for 1080p; 1 to 16), a key frame every 2 s, a frame
+    with an odd side scaled to the even one below. The mix is at
+    44.1 kHz. **Until 2026-12-23 every video was recorded as it
+    played** (below), and how far the picture was from the sound went
+    by how busy the page was. Measured on a take of 89.6 s at 16.7
+    frames a second, downloaded from the editor in Chrome: the picture
+    0.3 to 0.45 s behind the sound for the first ten seconds, still
+    0.16 s behind at twenty, 40 to 55 ms behind from there on, and 964
+    of its 1496 frames in the file (10.8 a second). The same take made
+    with the encoders: 1495 frames, each at its time in the take to
+    the millisecond from start to end, the take's sound at 0.0 ms and
+    the song where the plan has it, to the sample (found by matching
+    each frame of the file to the take's, and each sound to its own by
+    cross-correlation; Apple's AVFoundation reads the same lengths and
+    3,952,992 samples, 89.637 s at 44.1 kHz). At 30 and 60 frames a
+    second, in a page doing nothing else, 599 of 600 and 953 of 960
+    frames were caught. Checked in Chrome
+    (`test/web_video_editor_test.dart`: a video that turns white as
+    its tone starts keeps the two as far apart in the file made, and
+    both where the kept part has them; the file as long as the kept
+    part; recorded as it plays where asked) and the file's tables
+    (`test/mp4_test.dart`: each frame's length from its time, every
+    sample where the tables say, the two tracks in turns, the sound's
+    edit). **Not yet tried in Safari**, nor in Chrome on a phone.
+  - **Else recorded as it plays**, where either encoder is missing
+    (Firefox, Chrome on Linux, an older Safari), for a video whose own
+    sound won't decode or is streamed (over 16 minutes, above), and for
+    a kept part over 8 minutes (its mix is at 22.05 kHz, which the AAC
+    made here isn't): **the video follows the sound's clock**: the kept
+    part plays, hidden and muted (unless its own sound streams), into a
+    canvas (its frames, at 30 a second), the layers and the fades'
+    black drawn over each frame as above; the offline mix fades
+    through one more gain node, after the lanes', ramped
+    (`linearRampToValueAtTime`) from 0 to 1 over the fade in and back
+    to 0 over the fade out, to the sample (an own sound streamed as it
+    plays has its gain set at each frame instead), the sound only too;
+    and the mix plays from a buffer into the recorded stream beside it
+    (the `AudioContext` it plays in made and started at Download's tap,
+    before the files are decoded), started as the video starts playing;
+    at each frame, while the video is more than 40 ms ahead of or
+    behind the mix, its `playbackRate` is nudged to 0.98 or 1.02 (back
+    to 1 within 10 ms). The lanes are sample-accurate with each other;
+    picture and sound are within about a frame when the page has
+    nothing else to do, and further apart when it has (above). The
+    browser's MediaRecorder records both. **The video is MP4** where
+    the browser records it: the first type it supports of
+    `video/mp4;codecs=avc1.42E01E,mp4a.40.2`,
+    `video/mp4;codecs=avc1,mp4a.40.2` and `video/mp4`
+    ([`edit_formats.dart`](../tabcam_app/lib/capture/edit_formats.dart),
+    `videoRecorderTypes`); **WebM** (VP9 or VP8, Opus) only where none
+    is (Firefox). The file is named by what was recorded (`edit.mp4`,
+    `video/mp4`; `edit.webm` otherwise). The MP4 Chrome writes is
+    fragmented and says its length (a final fragment and index), so it
+    seeks and plays in browsers, QuickTime and FFmpeg-based players; no
+    fix-up is needed, unlike the WebM it records, which says it's
+    endless until sought to its end.
+
+  Either way it takes as long as the kept part is to play, and the
+  progress bar says how far along it is (told at most four times a
+  second: each telling redraws the editor, and a busy page misses
+  frames). **The sound only** is the same offline mix (at 44.1 kHz), made
   faster than it plays.
   Then, the first way the browser can ([`WebSoundWay`](../tabcam_app/lib/capture/edit_formats.dart)):
   - **WebCodecs' `AudioEncoder`** (`mp4a.40.2`, AAC-LC at 160 kbit/s,

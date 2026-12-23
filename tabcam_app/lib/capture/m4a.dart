@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'iso_boxes.dart';
+
 /// The samples in an AAC-LC frame.
 const aacFrameLength = 1024;
 
@@ -44,6 +46,148 @@ Uint8List m4aBytes(
     throw StateError('The sound is too long for one M4A');
   }
 
+  final mp4a = mp4aEntry(
+    frames,
+    sampleRate: sampleRate,
+    channels: channels,
+    config: asc,
+  );
+
+  Uint8List moov(int offset) => isoBox('moov', [
+    isoFull('mvhd', [
+      isoInt(0, 8), // created, modified
+      isoInt(sampleRate, 4),
+      isoInt(shown, 4),
+      isoInt(0x10000, 4), // rate 1
+      isoInt(0x100, 2), // volume 1
+      isoInt(0, 10),
+      isoMatrix,
+      isoInt(0, 24),
+      isoInt(2, 4), // the next track's ID
+    ]),
+    isoBox('trak', [
+      isoFull('tkhd', flags: 3, [
+        isoInt(0, 8),
+        isoInt(1, 4), // its ID
+        isoInt(0, 4),
+        isoInt(shown, 4),
+        isoInt(0, 8),
+        isoInt(0, 4), // layer, alternate group
+        isoInt(0x100, 2), // volume 1
+        isoInt(0, 2),
+        isoMatrix,
+        isoInt(0, 8), // no width or height
+      ]),
+      isoBox('edts', [
+        isoFull('elst', [
+          isoInt(1, 4),
+          isoInt(shown, 4),
+          isoInt(priming, 4),
+          isoInt(0x10000, 4), // rate 1
+        ]),
+      ]),
+      isoBox('mdia', [
+        isoFull('mdhd', [
+          isoInt(0, 8),
+          isoInt(sampleRate, 4),
+          isoInt(media, 4),
+          isoInt(0x55c4, 2), // 'und'
+          isoInt(0, 2),
+        ]),
+        isoFull('hdlr', [
+          isoInt(0, 4),
+          ascii.encode('soun'),
+          isoInt(0, 12),
+          ascii.encode('SoundHandler\x00'),
+        ]),
+        isoBox('minf', [
+          isoFull('smhd', [isoInt(0, 4)]),
+          isoBox('dinf', [
+            isoFull('dref', [
+              isoInt(1, 4),
+              isoFull('url ', flags: 1, []), // its data is in this file
+            ]),
+          ]),
+          isoBox('stbl', [
+            isoFull('stsd', [isoInt(1, 4), mp4a]),
+            isoFull('stts', [
+              isoInt(frames.isEmpty ? 0 : 1, 4),
+              if (frames.isNotEmpty) ...[
+                isoInt(frames.length, 4),
+                isoInt(aacFrameLength, 4),
+              ],
+            ]),
+            isoFull('stsc', [
+              isoInt(frames.isEmpty ? 0 : 1, 4),
+              if (frames.isNotEmpty) ...[
+                isoInt(1, 4),
+                isoInt(frames.length, 4),
+                isoInt(1, 4),
+              ],
+            ]),
+            isoFull('stsz', [
+              isoInt(0, 4),
+              isoInt(frames.length, 4),
+              for (final f in frames) isoInt(f.length, 4),
+            ]),
+            // One chunk: all the frames, in the data box.
+            isoFull('stco', [
+              isoInt(frames.isEmpty ? 0 : 1, 4),
+              if (frames.isNotEmpty) isoInt(offset, 4),
+            ]),
+            if (frames.isNotEmpty) ...[
+              // Version 1: its entries' length, 2 bytes, a roll of -1.
+              isoFull('sgpd', flags: 0x01000000, [
+                ascii.encode('roll'),
+                isoInt(2, 4),
+                isoInt(1, 4),
+                isoInt(0xffff, 2),
+              ]),
+              // All the frames in it.
+              isoFull('sbgp', [
+                ascii.encode('roll'),
+                isoInt(1, 4),
+                isoInt(frames.length, 4),
+                isoInt(1, 4),
+              ]),
+            ],
+          ]),
+        ]),
+      ]),
+    ]),
+  ]);
+
+  final ftyp = isoBox('ftyp', [
+    ascii.encode('M4A '),
+    isoInt(0, 4),
+    ascii.encode('M4A '),
+    ascii.encode('isom'),
+    ascii.encode('mp42'),
+  ]);
+  final index = moov(0).length;
+  final out = BytesBuilder(copy: false)
+    ..add(ftyp)
+    ..add(moov(ftyp.length + index + 8))
+    ..add(isoInt(8 + data, 4))
+    ..add(ascii.encode('mdat'));
+  for (final f in frames) {
+    out.add(f);
+  }
+  return out.takeBytes();
+}
+
+/// The `mp4a` sample entry of AAC-LC [frames] at [sampleRate] with
+/// [channels], its `esds` holding [config], the AudioSpecificConfig, and
+/// the frames' bits a second (on average and at most over any second).
+Uint8List mp4aEntry(
+  List<Uint8List> frames, {
+  required int sampleRate,
+  required int channels,
+  required Uint8List config,
+}) {
+  final asc = config;
+  final media = frames.length * aacFrameLength;
+  final data = frames.fold<int>(0, (n, f) => n + f.length);
   // Bits a second, on average and at most over any second.
   final seconds = media / sampleRate;
   final average = seconds == 0 ? 0 : (data * 8 / seconds).round();
@@ -57,153 +201,32 @@ Uint8List m4aBytes(
   }
   final largest = frames.fold<int>(0, (n, f) => max(n, f.length));
 
-  final esds = _full('esds', [
-    _descriptor(3, [
-      _u(0, 2), // ES_ID
-      _u(0, 1), // no dependency, URL or OCR stream
-      _descriptor(4, [
-        _u(0x40, 1), // MPEG-4 audio
-        _u(0x15, 1), // an audio stream
-        _u(largest, 3),
-        _u(max(most * 8, average), 4),
-        _u(average, 4),
-        _descriptor(5, [asc]),
+  final esds = isoFull('esds', [
+    isoDescriptor(3, [
+      isoInt(0, 2), // ES_ID
+      isoInt(0, 1), // no dependency, URL or OCR stream
+      isoDescriptor(4, [
+        isoInt(0x40, 1), // MPEG-4 audio
+        isoInt(0x15, 1), // an audio stream
+        isoInt(largest, 3),
+        isoInt(max(most * 8, average), 4),
+        isoInt(average, 4),
+        isoDescriptor(5, [asc]),
       ]),
-      _descriptor(6, [_u(2, 1)]), // MP4's sync layer
+      isoDescriptor(6, [isoInt(2, 1)]), // MP4's sync layer
     ]),
   ]);
-  final mp4a = _box('mp4a', [
-    _u(0, 6),
-    _u(1, 2), // its data reference
-    _u(0, 8),
-    _u(channels, 2),
-    _u(16, 2), // sample size
-    _u(0, 4),
-    _u(sampleRate < 0x10000 ? sampleRate << 16 : 0, 4),
+  final mp4a = isoBox('mp4a', [
+    isoInt(0, 6),
+    isoInt(1, 2), // its data reference
+    isoInt(0, 8),
+    isoInt(channels, 2),
+    isoInt(16, 2), // sample size
+    isoInt(0, 4),
+    isoInt(sampleRate < 0x10000 ? sampleRate << 16 : 0, 4),
     esds,
   ]);
-
-  Uint8List moov(int offset) => _box('moov', [
-    _full('mvhd', [
-      _u(0, 8), // created, modified
-      _u(sampleRate, 4),
-      _u(shown, 4),
-      _u(0x10000, 4), // rate 1
-      _u(0x100, 2), // volume 1
-      _u(0, 10),
-      _matrix,
-      _u(0, 24),
-      _u(2, 4), // the next track's ID
-    ]),
-    _box('trak', [
-      _full('tkhd', flags: 3, [
-        _u(0, 8),
-        _u(1, 4), // its ID
-        _u(0, 4),
-        _u(shown, 4),
-        _u(0, 8),
-        _u(0, 4), // layer, alternate group
-        _u(0x100, 2), // volume 1
-        _u(0, 2),
-        _matrix,
-        _u(0, 8), // no width or height
-      ]),
-      _box('edts', [
-        _full('elst', [
-          _u(1, 4),
-          _u(shown, 4),
-          _u(priming, 4),
-          _u(0x10000, 4), // rate 1
-        ]),
-      ]),
-      _box('mdia', [
-        _full('mdhd', [
-          _u(0, 8),
-          _u(sampleRate, 4),
-          _u(media, 4),
-          _u(0x55c4, 2), // 'und'
-          _u(0, 2),
-        ]),
-        _full('hdlr', [
-          _u(0, 4),
-          ascii.encode('soun'),
-          _u(0, 12),
-          ascii.encode('SoundHandler\x00'),
-        ]),
-        _box('minf', [
-          _full('smhd', [_u(0, 4)]),
-          _box('dinf', [
-            _full('dref', [
-              _u(1, 4),
-              _full('url ', flags: 1, []), // its data is in this file
-            ]),
-          ]),
-          _box('stbl', [
-            _full('stsd', [_u(1, 4), mp4a]),
-            _full('stts', [
-              _u(frames.isEmpty ? 0 : 1, 4),
-              if (frames.isNotEmpty) ...[
-                _u(frames.length, 4),
-                _u(aacFrameLength, 4),
-              ],
-            ]),
-            _full('stsc', [
-              _u(frames.isEmpty ? 0 : 1, 4),
-              if (frames.isNotEmpty) ...[
-                _u(1, 4),
-                _u(frames.length, 4),
-                _u(1, 4),
-              ],
-            ]),
-            _full('stsz', [
-              _u(0, 4),
-              _u(frames.length, 4),
-              for (final f in frames) _u(f.length, 4),
-            ]),
-            // One chunk: all the frames, in the data box.
-            _full('stco', [
-              _u(frames.isEmpty ? 0 : 1, 4),
-              if (frames.isNotEmpty) _u(offset, 4),
-            ]),
-            if (frames.isNotEmpty) ...[
-              // Version 1: its entries' length, 2 bytes, a roll of -1.
-              _full('sgpd', flags: 0x01000000, [
-                ascii.encode('roll'),
-                _u(2, 4),
-                _u(1, 4),
-                _u(0xffff, 2),
-              ]),
-              // All the frames in it.
-              _full('sbgp', [
-                ascii.encode('roll'),
-                _u(1, 4),
-                _u(frames.length, 4),
-                _u(1, 4),
-              ]),
-            ],
-          ]),
-        ]),
-      ]),
-    ]),
-  ]);
-
-  final ftyp = _box('ftyp', [
-    ascii.encode('M4A '),
-    _u(0, 4),
-    ascii.encode('M4A '),
-    ascii.encode('isom'),
-    ascii.encode('mp42'),
-  ]);
-  final index = moov(0).length;
-  final out = BytesBuilder(copy: false)
-    ..add(ftyp)
-    ..add(moov(ftyp.length + index + 8))
-    ..add(_u(8 + data, 4))
-    ..add(ascii.encode('mdat'));
-  for (final f in frames) {
-    out.add(f);
-  }
-  return out.takeBytes();
+  return mp4a;
 }
 
 /// Whether [description], an AudioEncoder's decoder description, is an
@@ -299,53 +322,4 @@ Uint8List aacConfig(int sampleRate, int channels) {
     }
   }
   return out;
-}
-
-final _matrix = Uint8List.fromList([
-  ..._u(0x10000, 4), ..._u(0, 4), ..._u(0, 4), //
-  ..._u(0, 4), ..._u(0x10000, 4), ..._u(0, 4), //
-  ..._u(0, 4), ..._u(0, 4), ..._u(0x40000000, 4),
-]);
-
-/// [value] as [bytes] big-endian bytes.
-Uint8List _u(int value, int bytes) {
-  final out = Uint8List(bytes);
-  for (var i = bytes - 1; i >= 0; i--) {
-    out[i] = value & 0xff;
-    value >>= 8;
-  }
-  return out;
-}
-
-Uint8List _join(List<Uint8List> parts) {
-  final out = BytesBuilder(copy: false);
-  for (final p in parts) {
-    out.add(p);
-  }
-  return out.takeBytes();
-}
-
-/// A box: its size, its [type], then [parts].
-Uint8List _box(String type, List<Uint8List> parts) {
-  final body = _join(parts);
-  return _join([_u(8 + body.length, 4), ascii.encode(type), body]);
-}
-
-/// A full box: a box whose body starts with a version (0) and [flags].
-Uint8List _full(String type, List<Uint8List> parts, {int flags = 0}) =>
-    _box(type, [_u(flags, 4), ...parts]);
-
-/// An MPEG-4 descriptor: its [tag], its size (7 bits a byte), [parts].
-Uint8List _descriptor(int tag, List<Uint8List> parts) {
-  final body = _join(parts);
-  final size = <int>[];
-  var n = body.length;
-  do {
-    size.insert(0, (n & 0x7f) | (size.isEmpty ? 0 : 0x80));
-    n >>= 7;
-  } while (n > 0);
-  return _join([
-    Uint8List.fromList([tag, ...size]),
-    body,
-  ]);
 }
