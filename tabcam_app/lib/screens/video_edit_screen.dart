@@ -4747,7 +4747,8 @@ class _StudioViewState extends State<StudioView> {
   ///   it) over the part kept (the song's section, where one is set);
   ///   during a download, that it's being made.
   /// - [toStart] and [toEnd]: To the start and To the end (the song: Back
-  ///   to the start, the 0 key, and no end to go to).
+  ///   to the start, as the 0 key while the sidebar shows, and no end to
+  ///   go to).
   /// - [trims]: Start here and End here, which trim to where it is (the
   ///   song: start and end its section here, as its player's buttons,
   ///   [BackingTrack.sectionHere]), named or as icons; [namedTrims] is how
@@ -4880,7 +4881,13 @@ class _StudioViewState extends State<StudioView> {
             ),
       toStart: IconButton(
         key: const Key('video-edit-to-start'),
-        tooltip: track == null ? l10n.videoEditToStart : l10n.camAlongRestart,
+        // The 0 key is the song's while the sidebar shows: then the
+        // tooltip names it.
+        tooltip: track == null
+            ? l10n.videoEditToStart
+            : _along?.open ?? false
+            ? l10n.camAlongRestart
+            : l10n.studioSongRestart,
         icon: const Icon(Icons.skip_previous),
         onPressed: !known || _busy
             ? null

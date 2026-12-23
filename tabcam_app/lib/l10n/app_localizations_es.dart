@@ -856,6 +856,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get camAlongRestart => 'Volver al inicio (0)';
 
   @override
+  String get studioSongRestart => 'Volver al inicio';
+
+  @override
   String get camAlongBack => 'Atrás 10 segundos (←)';
 
   @override

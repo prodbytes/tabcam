@@ -366,7 +366,8 @@ included):
   with no play-along sidebar; Cam opens [its view](cam.md#cams-view) the
   same way, with no camera (a camera icon in its place), the capture's
   tab or the sample under the camera icon, Cam's controls docked under
-  them (with the main row, where the capture has a file that plays), and
+  them (with the editor's line and the main row, where the capture has
+  a file that plays), and
   Rec, Play and the arrows dead. Over the preview,
   centred, the **Premium card** (`PremiumGate`): the lock, "tabs.cam
   Premium", what the feature is ("Text is part of tabs.cam Premium: your
@@ -401,13 +402,14 @@ included):
   for the same account, if it's at most a week old. The editor listens,
   so an answer arriving while it's open unlocks the chip in place.
 - **The video editor's Rec over this** ([video
-  edit](video-edit.md#rec-over-this)): Cam's camera over the video
+  edit](video-edit.md#rec-over-this): the controls' Rec with a video in
+  the viewer): Cam's camera over the video
   edited, Premium's as Cam is. In the editor opened from a file, it goes
   by `premiumNow`, as the watermark does: without Premium a press opens
   the Premium card in a sheet, starting with "Cam is part of tabs.cam
   Premium" (`premiumCamFeature`), and no camera, microphone or face
   detection opens. Once the service said the user has none, it carries a
-  small lock on its camera (tooltip "Rec over this: tabs.cam Premium");
+  small lock on Rec (tooltip "Rec over this: tabs.cam Premium");
   until then it shows no lock. In Cam's own view (a take edited in the
   camera's place) it's never locked: Cam opened with Premium.
 

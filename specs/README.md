@@ -116,8 +116,10 @@ review notes ([app stores](app-stores.md)).
   what's drawn on the video, the fades, the song's details; in Cam's
   view beside its Play along tab), shown and hidden by a tune button in
   the app bar (a phone opens it hidden); and docked at
-  the bottom the transport (To the start, Play /
-  Pause, To the end; the space bar, Home, End and the arrows) right
+  the bottom, the same dock as under Cam's camera, the controls (Cam's
+  six: Rec, which records over the video, Play, Tab…) and the editor's
+  line (the time, To the start, To the end, Start here, End here; the
+  space bar, Home, End and the arrows) right
   over the rows, on one time axis (a click on it moves the playhead,
   and it plays from there, anywhere in the video), two sound lanes
   mixed: the video opens as its only row, the Take row (the video,

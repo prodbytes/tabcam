@@ -1729,6 +1729,16 @@ void main() {
         await tester.tap(find.byKey(const Key('video-edit-to-start')));
         await camFrames(tester);
         expect(video.seeks.last, at);
+
+        // With the sidebar hidden the 0 key isn't the song's: the tooltip
+        // doesn't name it.
+        await tester.tap(find.byKey(const Key('sidebar-close')));
+        await camFrames(tester);
+        expect(find.byKey(const Key('cam-along-sidebar')), findsNothing);
+        expect(
+          button(tester, 'video-edit-to-start').tooltip,
+          'Back to the start',
+        );
         expect(tester.takeException(), isNull);
       });
 

@@ -7,8 +7,14 @@ seconds (←)", "Play (space)", "Forward 10 seconds (→)", "To the start
 (Home)", "To the end (End)", the Text view's "Select all (⌘A)" and
 "Select the phrase; again, the next one too (⌘L)", "Keyboard shortcuts
 (H)". A key that's the button's only some of the time (the space bar
-plays Cam's main-row song only while the sidebar shows) is named only
-then. Buttons with no key (Tab, Auto-pass, the microphone's menu,
+plays Cam's main-row song only while the sidebar shows, and 0 takes it
+back to its start only then: the editor's line under the camera says
+"Back to the start (0)", or "Back to the start" with the sidebar
+hidden) is named only
+then. The view's controls say what they do with what's in the viewer:
+with a video, Play is "Play (space)" and Rec "Rec over this" (no key
+records over a video). Buttons with no key (Tab, Auto-pass, the
+microphone's menu, the line's Start here and End here,
 Stop's own beyond the take keys) say what they do alone.
 
 The screens with keys show what they are: a **keyboard button** (a
@@ -31,7 +37,9 @@ signed-in users', as the dictionary and the metronome are
 ([sharing](sharing.md#opening-a-link)).
 
 **Cam's view and the editor's are one** ([Cam's view](cam.md#cams-view),
-[in Cam](video-edit.md#in-cam)), and its keys go by what's in its main
+[in Cam](video-edit.md#in-cam)), with the same buttons under the viewer
+([the controls and the line](video-edit.md#the-controls-and-the-line)),
+and its keys go by what's in its main
 row: with the camera, Cam's (the tab, the takes) and the play-along
 player's (Space, 1, 0, ←, →, while its sidebar shows); with a take
 edited in the camera's place, the editor's alone: the space bar plays
