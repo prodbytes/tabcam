@@ -5691,3 +5691,41 @@ spec.
    made-up four-page PDF (two viewers on one document, the second
    opening on the next page, each zooming by itself). See
    [the file screen](event-screen.md#two-pages).
+
+## 2026-12-23
+
+1. **"Lets merge the camera view and the editor, let them be the same
+   (Editor with cam buttons), preserve all features, just merge the
+   views so that things get simpler."** The view (`StudioView`) had two
+   sets of buttons under its viewer, Cam's controls with the camera and
+   the editor's transport with a video, and two app bars. It now has
+   **one dock in both**: Cam's six controls (Rec, Redo, New take, Play,
+   Tab, Auto-pass) and the editor's line (the time, To the start, To
+   the end, Start here, End here), over the ruler and the rows; on one
+   row from 840 points wide, the line under the controls where
+   narrower. Each button does what it can with what's in the viewer.
+   **With a video**: Rec is Rec over this (the transport's camera
+   button and the phone's ⋮ item are gone; its Premium lock is on Rec),
+   Play plays and pauses the preview ("Play (space)"), Tab hides and
+   shows the take's tab over the video (as the Download settings'
+   chip), Auto-pass is Cam's setting (kept on the device before the
+   view has a camera, `CamSession.keptAutoPass`), Redo and New take are
+   off; where the video would be left under 200 points (a phone on its
+   side), the line alone, with Play and Rec in it. **With the camera**:
+   the controls are Cam's as before, and the line is the song's: its
+   time and section, Back to the start ("(0)" in its tooltip while the
+   sidebar shows), no end to go to, and Start here and End here set the
+   song's section, as the sidebar player's buttons. One app bar
+   (`_appBar`) with the buttons that apply. Nothing else changed: a
+   take's Edit, Back's list, the sidebar's tabs, the keys by what's in
+   the viewer, the rows and every Cam and editor feature. In
+   `video_edit_screen.dart` (`_dock`, `_controls`, `_strip`,
+   `_transport`, `_transportParts`, `_appBar`), `cam_controls.dart`
+   (`CamStrip` with `StripVideo`) and `cam_session.dart`; "Back to the
+   start" in English, Spanish and Portuguese; tested in
+   `studio_test.dart`, `video_edit_frame_test.dart`,
+   `tab_style_test.dart`, `download_settings_test.dart` and
+   `play_along_test.dart`, and seen in pictures of both states on a
+   laptop, a phone and a phone on its side. See
+   [video edit](video-edit.md#the-controls-and-the-line) and
+   [Cam](cam.md#the-editors-line).

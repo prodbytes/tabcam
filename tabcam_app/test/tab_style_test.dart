@@ -790,9 +790,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    // Play is among the controls: its button is inside the keyed control.
     Future<void> playing(WidgetTester tester, bool playing) async => expect(
       tester
-          .widget<IconButton>(find.byKey(const Key('video-edit-play')))
+          .widget<IconButton>(
+            find.descendant(
+              of: find.byKey(const Key('video-edit-play')),
+              matching: find.byType(IconButton),
+            ),
+          )
           .tooltip,
       playing ? 'Pause (space)' : 'Play (space)',
     );
@@ -1107,6 +1113,61 @@ void main() {
       await settle(tester);
       expect(previewStyle(tester), EditTabStyle.standard);
       expect(kept(library, id), isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    /// The controls' Tab button (inside the keyed control).
+    IconButton tabControl(WidgetTester tester) => tester.widget<IconButton>(
+      find.descendant(
+        of: find.byKey(const Key('cam-tab')),
+        matching: find.byType(IconButton),
+      ),
+    );
+
+    testWidgets('the controls\' Tab hides and shows the take\'s tab over the '
+        'video, as the Download settings\' Tab chip, and is kept with the '
+        'edit', (tester) async {
+      sized(tester, const Size(1280, 1000));
+      final (library, id) = await capture(tester);
+      await tester.pumpWidget(editScreen(library, id));
+      await settle(tester);
+      bool chip() => tester
+          .widget<InputChip>(find.byKey(const Key('video-edit-tab')))
+          .selected;
+      bool drawn() => tester
+          .widget<EditLayers>(find.byType(EditLayers))
+          .layers
+          .any((l) => l.look is BandLook);
+      expect(chip(), isTrue);
+      expect(drawn(), isTrue);
+      expect(tabControl(tester).tooltip, 'Hide tab');
+
+      await tester.tap(find.byKey(const Key('cam-tab')));
+      await settle(tester);
+      expect(chip(), isFalse);
+      expect(drawn(), isFalse);
+      expect(tabControl(tester).tooltip, 'Show tab');
+      expect(kept(library, id)!.tab, isFalse);
+
+      // The chip turns the control too.
+      await tapVisible(tester, 'video-edit-tab');
+      await settle(tester);
+      expect(chip(), isTrue);
+      expect(drawn(), isTrue);
+      expect(tabControl(tester).tooltip, 'Hide tab');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a take whose tab is in its picture: the controls\' Tab is '
+        'off', (tester) async {
+      sized(tester, const Size(1280, 1000));
+      final (library, id) = await capture(
+        tester,
+        log: TakeLog(burned: true, tab: _log().tab),
+      );
+      await tester.pumpWidget(editScreen(library, id));
+      await settle(tester);
+      expect(tabControl(tester).onPressed, isNull);
       expect(tester.takeException(), isNull);
     });
 

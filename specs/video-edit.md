@@ -102,14 +102,15 @@ sidebars, as on the file's screen: [dictionary](dictionary.md),
 edit is kept as you make it and plays with the video; Download makes a
 file of it."); on a screen under 600 points wide (a phone), Dictionary,
 Metronome, Share and ⓘ are in a **More** menu (⋮) at the bar's end, so
-the file's name keeps some room, the menu starting with [Rec over
-this](#rec-over-this) (a phone's transport has no room for it). It
+the file's name keeps some room. It
 opens with the video's edit as it was left. It's **a frame that
 doesn't scroll**, as a small video editor's: **the viewer** on top,
-and docked at the bottom edge, the whole width, **the
-transport** right over **the rows** (the ruler, the video's row, the
-Song row once there's a song, and the cut's steps). The dock is as
-high as its rows: 82 points for the video alone (the ruler, 32; the
+and docked at the bottom edge, the whole width, **the controls** and
+**the editor's line** ([below](#the-controls-and-the-line): the same
+dock as under [Cam](cam.md#cams-view)'s camera) right over **the rows**
+(the ruler, the video's row, the
+Song row once there's a song, and the cut's steps). The rows are as
+high as they are many: 82 points for the video alone (the ruler, 32; the
 row, 44; 6 under it), 128 with a Song row (another 44, 2 apart), so a
 video alone leaves the viewer more room. At the right of it all, the
 body's whole height, is **the editor's sidebar**, its **Download** tab
@@ -121,25 +122,31 @@ download. The editor's body is laid out at least
 phone with a sidebar open beside it, it's cut at the sidebar's edge
 rather than squeezed. While the
 on-screen keyboard is open (the title typed in the sidebar), the
-transport and the rows give their room to the viewer, and come back as
-it closes; in a window too short for them, the cut's steps go first,
-then the rows, then the transport.
+whole dock gives its room to the viewer, and comes back as
+it closes. Where it doesn't all fit under a viewer with room to watch
+the video in (200 points; 96 where the controls and the line share a
+row), as on a phone on its side, the controls give their row up: the
+dock is the editor's line alone, with Play and Rec in it
+([below](#the-controls-and-the-line)); in a window too short even for
+that, the cut's steps go first, then the rows, then the line.
 
 <a id="in-cam"></a>**In Cam** the editor is the same view: the editor
 and [Cam](cam.md) are one widget, `StudioView`
 ([`video_edit_screen.dart`](../tabcam_app/lib/screens/video_edit_screen.dart),
 Cam's parts in
 [`video_edit_cam.dart`](../tabcam_app/lib/screens/video_edit_cam.dart)),
-one frame whatever is in its **main row**: a page opened to edit, or, in
+one frame, with one dock (the controls and the editor's line) and one
+app bar, whatever is in its **main row**: a page opened to edit, or, in
 Cam, the camera. `VideoEditScreen` (the editor over the file screen) and
 `PlayAlongScreen` (Cam) build it, the first with the page, the second
 with the camera ([Cam's view](cam.md#cams-view)). A take's **Edit** in
 Cam's play-along sidebar, or **Edit the take** in the
 [take's row](cam.md#the-takes-row) under Cam's main row, puts the take
 in the main row in place of the camera, with no screen pushed over
-Cam: the viewer shows the take with its layers, the dock has the
-transport, the take's rows (Take, then its
-Song lined up) and the cut's steps, the sidebar turns to its
+Cam: the viewer shows the take with its layers, the dock keeps its
+controls and its line, now the take's
+([below](#the-controls-and-the-line)), over the take's rows (Take, then
+its Song lined up) and the cut's steps, the sidebar turns to its
 **Download** tab (the [Download settings](#download-settings)), and the
 app bar is the editor's, with
 **Back** at its start and **Play along** (♫) after Metronome (on a
@@ -172,16 +179,17 @@ opens as left on its file screen, and the other way round. A reload
 while a take is edited in Cam opens Cam on the camera
 ([navigation](navigation.md#coming-back-where-the-user-was)).
 
-<a id="rec-over-this"></a>**Rec over this** (`video-edit-cam`, a camera
-with "Rec over this" in its tooltip: in the transport, right after To
-the end; on a phone, first in the app bar's ⋮ menu) records a take over
-the video edited: Cam's camera takes the video's place in the view, and
+<a id="rec-over-this"></a>**Rec over this** (the controls' **Rec** with
+a video in the viewer, `cam-rec`, "Rec over this" in its tooltip; the
+line's own Rec where the controls gave their row up) records a take over
+the video edited, a take being edited in Cam too: Cam's camera takes the
+video's place in the view, and
 the video plays along in Cam's [main row](cam.md#the-main-row), as a
 file picked in Cam's play-along sidebar does. It's tabs.cam Premium's,
 as Cam is ([cloud OCR](cloud-ocr.md#in-the-app)): without Premium (as
 the watermark has it, `premiumNow`) a press shows Premium's card in a
 sheet (as the watermark's lock does), led by what Cam does, and no
-camera opens. It says it's Premium's (a small lock on the camera,
+camera opens. It says it's Premium's (a small lock on Rec,
 "Rec over this: tabs.cam Premium") only to a user the service said has
 none (`CloudOcr.free`), as the event screen's Cam tool does; until it
 has, no lock shows, and the card checks first. With it:
@@ -195,7 +203,8 @@ has, no lock shows, and the card checks first. With it:
   a take's Edit hid on a phone shows again only once the page is in
   it); the main row names it as it loads, and the play-along sidebar
   opens on it, its mini player showing its picture.
-  Cam's controls, keys and app bar are the view's from then on, as in
+  The controls are Cam's from then on, the line the song's, and the
+  keys and the app bar's buttons Cam's, as in
   Cam: **Rec** (or **/**) counts in and plays it with the take from
   where it is (**.**, from its start), its parts played show on the
   take's row under it, and after Stop the take's row offers **Play the
@@ -369,18 +378,54 @@ song, **Add a song**.
   right says so ("Fade in · 3.0 s", "Fade out · 3.0 s"); a tap on it
   brings the fades' sliders into view, the sidebar shown on its
   [Download tab](#download-settings) where it wasn't.
-- **The transport**, one row 48 points high right over the lanes: at
-  its left **the current time** (`0:12.3`, to the tenth of a second)
+- <a id="the-controls-and-the-line"></a>**The controls and the
+  editor's line**, right over the lanes, the same under a video and
+  under [Cam](cam.md#cams-view)'s camera (`_dock`), each button doing
+  what it can with what's in the viewer.
+  **The controls** are Cam's six
+  ([`CamStrip`](../tabcam_app/lib/capture/cam_controls.dart)), an icon
+  over its name each; with a video in the viewer:
+  - **Rec** brings the camera to record a take over the video: [Rec
+    over this](#rec-over-this) ("Rec over this"; with its small lock,
+    "Rec over this: tabs.cam Premium"). Off during a download.
+  - **Redo** and **New take** are off: no take records.
+  - **Play** / **Pause** plays and pauses the preview ("Play (space)",
+    "Pause (space)", `video-edit-play`), off until the video is open.
+  - **Tab** hides and shows the take's tab over the video ("Hide tab" /
+    "Show tab"), as the [Download settings](#download-settings)' Tab
+    chip, kept with the edit; off for a video that has no tab to draw (not
+    a take, or one with the tab in its picture).
+  - **Auto-pass** is [Cam's setting](cam.md#auto-pass), for the takes to
+    come: the camera's, once the view has one, and before that the one
+    kept on the device, read and kept there
+    (`CamSession.keptAutoPass`, `keepAutoPass`), so the camera Rec
+    brings has it as it was left.
+
+  **The editor's line** has at its left **the current time** (`0:12.3`,
+  to the tenth of a second)
   over the part kept (`Keep 0:02.5–0:41.0`, in the primary colour once
-  trimmed; both shrink to fit at large text sizes); in the middle **To
-  the start** (⏮), **Play** / **Pause** (filled, larger) and **To the
-  end** (⏭), then, but on a phone (its app bar's ⋮ has it), **Rec over
-  this** (a camera, [above](#rec-over-this)); at its right **Start
+  trimmed; both shrink to fit at large text sizes); then **To
+  the start** (⏮) and **To the
+  end** (⏭); and at its right **Start
   here** (|◀) and **End here** (▶|), which set either end where the
-  preview is (icons with tooltips; named from 720 points wide where both
-  fit their half of the row by their names, measured at the text size).
-  The buttons keep their 48-point size: where half the row is too little
+  preview is (icons with tooltips; named where both
+  fit by their names, measured at the text size). With the camera in the
+  viewer the line is the song's that plays along
+  ([Cam](cam.md#the-editors-line)).
+  **Where they are**: in a view 840 points wide or more (the viewer's
+  width, beside the sidebars) they share **one row**: the time and the
+  two seeks at the left, the six controls in the middle, the trims at
+  the right (each side 160 to 300 points). Narrower, the line is a row
+  of its own, 48 points high, under the controls: the time at the left,
+  the seeks in the middle, the trims at the right (named from 720
+  points wide where both fit their half of the row).
+  The line's buttons keep their 48-point size: where half the row is too little
   for the two trims, the time at the left gives them room and shrinks.
+  Where the controls give their row up (a phone on its side,
+  [above](#the-edit-screen)), the line is all there is: **Play** /
+  **Pause** (filled, larger) between To the start and To the end, and
+  **Rec** (the red dot, Rec over this) after them; Tab is still the
+  Download settings' chip, and Auto-pass comes with the camera.
   **To the start** ("To the start (Home)") goes to the kept
   part's start, or, there already, the video's, playing on if it
   played; **To the end** ("To the end (End)") pauses and goes to the
@@ -874,7 +919,7 @@ song, **Add a song**.
   bar shows meanwhile under the app bar, saying how far along it is (the
   browser's as the video plays; the phones' as Media3 or AVFoundation
   report it, every quarter of a second), with "Making the file…" in the
-  transport's place; a
+  time's place on the editor's line (its buttons, Play and Rec off); a
   failure says "Couldn't make the file" and why. With the watermark and
   the fades on by default, almost every Download now makes the file (on the web,
   as long as the kept part takes to play); the file list's Download and

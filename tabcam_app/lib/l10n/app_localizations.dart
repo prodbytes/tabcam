@@ -1432,6 +1432,12 @@ abstract class AppLocalizations {
   /// **'Back to the start (0)'**
   String get camAlongRestart;
 
+  /// Cam's view, the editor's line under the camera: tooltip of the button that takes the song playing along back to its start (its section's when it has one), while the play-along sidebar is hidden, when the 0 key doesn't do it (with the sidebar shown the tooltip is camAlongRestart, which names the key)
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the start'**
+  String get studioSongRestart;
+
   /// Cam: the file playing along goes 10 seconds back («).
   ///
   /// In en, this message translates to:
@@ -5224,7 +5230,7 @@ abstract class AppLocalizations {
   /// **'Edit the take'**
   String get videoEditRecEdit;
 
-  /// Video editor: the transport's camera button (Premium): Cam's camera in the viewer's place, with the video opened as the song playing along in the main row, to record a take over it
+  /// Video editor: tooltip of the controls' Rec button with a video in the viewer (Premium): Cam's camera takes the viewer's place, with the video opened as the song playing along in the main row, to record a take over it
   ///
   /// In en, this message translates to:
   /// **'Rec over this'**

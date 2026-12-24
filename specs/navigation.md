@@ -42,7 +42,7 @@ tabs, and a compact **app bar** on top names the open one
   take takes the camera's place in Cam's own view, whose back button
   then puts the camera back, and only then closes Cam
   ([Cam](cam.md#editing-a-take-from-the-sidebar)). Nor does the video
-  editor's **Rec over this**: the camera takes the video's place in the
+  editor's **Rec over this** (its controls' Rec): the camera takes the video's place in the
   editor's own view, the video playing along, and its back button puts
   the edit back, and only then closes the editor
   ([video edit](video-edit.md#rec-over-this)).

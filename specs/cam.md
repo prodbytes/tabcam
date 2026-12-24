@@ -23,7 +23,11 @@ Cam's parts in
 one frame whatever is in its **main row**: in Cam the camera, in its
 place, where the [video editor](video-edit.md#in-cam) has the video it
 edits; `PlayAlongScreen` builds it with the camera, `VideoEditScreen`
-with a page. A [`CamSession`](../tabcam_app/lib/capture/cam_session.dart)
+with a page. The dock under the viewer (the controls and the editor's
+line) and the app bar are the same view's in both: with the camera,
+the controls are Cam's and the line is the song's; with a video (a
+take's Edit), the same buttons are the editor's
+([the controls and the line](video-edit.md#the-controls-and-the-line)). A [`CamSession`](../tabcam_app/lib/capture/cam_session.dart)
 does what Cam does (the camera, the head gestures, the tab and
 auto-pass, the microphone and its volume, the takes and their Play), and
 the view shows it with the widgets in
@@ -35,19 +39,26 @@ the view shows it with the widgets in
   body's whole height; and docked at the bottom, the viewer's width, on
   the theme's surface colour, **Cam's controls** (`CamStrip`: Rec with
   its microphone's menu and level meter, [Redo and New
-  take](#new-take-buttons), Play, Tab and Auto-pass) over
+  take](#new-take-buttons), Play, Tab and Auto-pass) and **the editor's
+  line** ([below](#the-editors-line)) over
   **the ruler and the rows**: the main row ([below](#the-main-row)) and
   under it the take's ([below](#the-takes-row)). The controls
   always show, and the phrase wherever it fits, the camera taking the
   room that's left, however little; the rows come after them, as many
   as leave the camera at least 160 points under the phrase (the main
   row first, then the take's), and none while
-  the on-screen keyboard is open (the dictionary's search typed in). So
-  in a window too short for it all the rows give way first, and the
+  the on-screen keyboard is open (the dictionary's search typed in);
+  the editor's line is on the controls' row where the view is 840
+  points wide or more, and narrower, on a row of its own under the
+  controls, where the rows show and the camera still keeps its 160
+  points. So
+  in a window too short for it all the line and the rows give way first,
+  and the
   phrase only in one too short for the phrase itself (six strings at the
   largest text on a phone on its side); a phone on its side has the
   camera, the phrase (all six strings of a guitar's) and the controls,
-  without the rows. Hiding the tab (**Tab**) gives its room to the rows.
+  without the rows or the line. Hiding the tab (**Tab**) gives its room
+  to the rows.
   The rows also give way where their bar would be narrower than 120
   points: on a phone beside the play-along sidebar (open by default,
   half the screen's width), whose player has the same song; with the
@@ -721,6 +732,30 @@ song…**, which opens the sidebar with its first file loaded, paused
 (`PlayAlong.show`); with nothing in the capture that plays (only a PDF
 to follow, say) there's no row. In English, Spanish and Portuguese.
 
+<a id="the-editors-line"></a>**The editor's line, the song's.** The
+line the [video editor](video-edit.md#the-controls-and-the-line) has
+for its video (the time, To the start, To the end, Start here, End
+here) is in Cam's dock too, with the same buttons in the same places,
+for the song in the main row (`_transportParts`):
+
+- **The time** is where the song is (`0:12.3`), as the ruler's
+  playhead, and under it, once a section is set, the part that plays
+  ("Section 0:07.0–0:12.0", in the primary colour).
+- **To the start** (⏮) takes the song back to its start, its section's
+  when it has one, with the count-in if it played, as the player's
+  **|◀** and the 0 key (`BackingTrack.restart`); its tooltip is "Back
+  to the start (0)" while the sidebar shows, where 0 is the song's, and
+  "Back to the start" with it hidden.
+- **To the end** (⏭) is off: the song has no end to go to.
+- **Start here** and **End here** start and end the song's section
+  where it is, as the player's section buttons do
+  (`BackingTrack.sectionHere`; "Start the section here", "End the
+  section here"); off for what can't have a section (a link, or no
+  song).
+
+With no song, or one that isn't loaded yet, its buttons are off. A tap
+gives the keys back to Cam.
+
 <a id="waveforms-in-cams-rows"></a>**Waveforms in Cam's rows**, as the
 editor's lanes have ([video edit](video-edit.md#waveforms); in Cam's
 parts of `StudioView`, `_CamWave`): the main row's bar draws the song's
@@ -833,12 +868,19 @@ after Stop the song plays on), so only the editor's preview sounds
 [video editor](video-edit.md#in-cam) on that take **in Cam's own view**,
 in the camera's place, with no screen pushed over Cam
 ([Cam's view](#cams-view)): the take in the viewer with its tab, title
-and watermark, the editor's transport, its rows (Take, then the song
-lined up) and the cut's steps in the dock, the sidebar turned to its
+and watermark; the dock's controls and line where they were, now the
+take's ([the controls and the
+line](video-edit.md#the-controls-and-the-line): Play plays the take,
+Tab shows its tab over it, Rec is [Rec over
+this](video-edit.md#rec-over-this), which records over the take, Redo
+and New take are off, and the line has its time, seeks and trims), over
+its rows (Take, then the song
+lined up) and the cut's steps; the sidebar turned to its
 Download tab (the Download settings), and
-the editor's app bar (Reset, Download, Download settings, Dictionary,
+the app bar with the editor's buttons (Reset, Download, Download
+settings, Dictionary,
 Metronome, Play along, Share, the keyboard button, About; on a phone
-[Rec over this](video-edit.md#rec-over-this), Dictionary, Metronome,
+Dictionary, Metronome,
 Play along, Share and About in its More menu), with **Back** at its
 start. The take's edit is as it was left, its
 song lined up, the same edit as on its file screen. The keys are the

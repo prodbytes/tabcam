@@ -197,33 +197,50 @@ Future<XFile?> _pickSoundFile() async {
 /// is. A player that fails says so, with Try again. Download renders the
 /// same plan ([RenderPlan]) to a file on the device ([VideoEditor]): the
 /// video, the video without sound, or the sound alone. The space bar
-/// plays or pauses it, as Play / Pause and a tap on the preview do (not
-/// while the title is typed).
+/// plays or pauses it, as the controls' Play and a tap on the preview do
+/// (not while the title is typed).
 ///
 /// What's in the main row changes in place
 /// ([_StudioViewState._switchMain]): the edit open is kept with its page,
 /// everything known of it forgotten ([_StudioViewState._forgetPage]), and
 /// the next opened as the first was.
 ///
-/// With [cam], it's Cam's view (`PlayAlongScreen`), in the same frame:
-/// the camera in the viewer's place, the tab's phrase under it, and in
-/// the dock Cam's controls (Rec, Play, Tab, Auto-pass) over the ruler and
-/// the main row, the song playing along ([BackingTrack]: chosen in the
-/// play-along sidebar, played from the row's header, a tap or drag on it
-/// goes there; with none, **Play along with a song…**); the app bar and
-/// the keys are Cam's. A take's Edit in the sidebar opens it in the main
-/// row, in the camera's place: the editor as above, its keys and its app
-/// bar (Play along too); the camera stays open behind it, its head
-/// gestures paused ([CamSession.setAway]). Back, or a file picked in the
-/// sidebar (the edit kept), puts the camera back, the song as it was
+/// **One view for the camera and the editor.** Under the viewer, the
+/// dock is the same whatever is in it: Cam's controls ([CamStrip]: Rec,
+/// Redo, New take, Play, Tab, Auto-pass) and the editor's line (the
+/// time, To the start, To the end, Start here, End here), on one row in
+/// a wide view and the line under the controls in a narrower one, over
+/// the ruler and the rows ([_StudioViewState._dock]). Each does what it
+/// can with what's in the viewer:
+/// - **A video** (the editor, above): Rec brings the camera to record
+///   over it (Rec over this, below); Play plays or pauses the preview;
+///   Tab shows or hides the take's tab over it; Auto-pass is Cam's
+///   setting, for the takes to come; Redo and New take are off. The line
+///   is the video's: its time and the part kept, the seeks and the trims.
+///   In a view too short for the controls' row (a phone on its side), the
+///   line alone, with Play and Rec in it.
+/// - **The camera** ([cam]: Cam's view, `PlayAlongScreen`; or after
+///   Rec): the camera in the viewer's place, the tab's phrase under it;
+///   the controls are Cam's, and the line is the song's that plays along
+///   in the main row ([BackingTrack]: chosen in the play-along sidebar,
+///   played from the row's header, a tap or drag on it goes there; with
+///   none, **Play along with a song…**): its time and section, Back to
+///   the start, and Start here and End here set the section.
+///
+/// The app bar has what applies to what's in the viewer
+/// ([_StudioViewState._appBar]), and the keys are the editor's or Cam's
+/// by it. A take's Edit in the sidebar opens it in the camera's place;
+/// the camera stays open behind it, its head gestures paused
+/// ([CamSession.setAway]). Back, or a file picked in the sidebar (the
+/// edit kept), puts the camera back, the song as it was
 /// ([_StudioViewState._back]).
 ///
-/// **Rec over this** (the transport's camera, tabs.cam Premium's) turns
-/// the view the other way: the page edited goes into the main row as
-/// the song playing along, from where the playhead is, the camera in the
-/// viewer's place, to record a take over it ([_StudioViewState._recOver]);
-/// in the editor alone, Cam's session is made then, the first time
-/// ([recSetup]). Back puts the edit back.
+/// **Rec over this** (the controls' Rec with a video in the viewer,
+/// tabs.cam Premium's) turns the view the other way: the page edited
+/// goes into the main row as the song playing along, from where the
+/// playhead is, the camera in the viewer's place, to record a take over
+/// it ([_StudioViewState._recOver]); in the editor alone, Cam's session
+/// is made then, the first time ([recSetup]). Back puts the edit back.
 class StudioView extends StatefulWidget {
   const StudioView({
     super.key,
@@ -785,7 +802,11 @@ class _StudioViewState extends State<StudioView> {
     widget.ocr?.addListener(_onPremium);
     _titleFocus.addListener(_onTitleFocus);
     _title2Focus.addListener(_onTitleFocus);
-    if (widget.cam case final setup?) _startCam(setup);
+    if (widget.cam case final setup?) {
+      _startCam(setup);
+    } else {
+      unawaited(_readAutoPass());
+    }
     unawaited(_open());
     if (_inEdit) unawaited(_loadFormats());
   }
@@ -984,6 +1005,27 @@ class _StudioViewState extends State<StudioView> {
   /// players are let go of before it loads ([_recOver]): the main row
   /// names it meanwhile ([_CamRows._alongRow]).
   EventPage? _alongComing;
+
+  /// Whether the controls' **Rec** is on with a video in the viewer: it
+  /// brings the camera to record over the video ([_recOver]), where
+  /// that's offered ([_recOffered]) and not during a download.
+  bool get _recBrings => _inEdit && !_busy && _recOffered;
+
+  /// Auto-pass as Cam's settings keep it on the device, for the controls
+  /// of a view that has no Cam yet (a video opened to edit, before Rec):
+  /// read as the view opens, and kept as it's switched there
+  /// ([CamSession.keptAutoPass]). With a Cam, it's the Cam's.
+  bool _autoPassKept = true;
+
+  Future<void> _readAutoPass() async {
+    final on = await CamSession.keptAutoPass(_library);
+    if (mounted && on != _autoPassKept) setState(() => _autoPassKept = on);
+  }
+
+  void _toggleAutoPassKept() {
+    setState(() => _autoPassKept = !_autoPassKept);
+    unawaited(CamSession.keepAutoPass(_library, _autoPassKept));
+  }
 
   /// A file tapped in the play-along sidebar: it plays along in the main
   /// row; a take edited there is kept, and the camera comes back first.
@@ -2945,23 +2987,27 @@ class _StudioViewState extends State<StudioView> {
       max(0, rows - 1) * _laneGap +
       _dockPad.bottom;
 
-  /// The transport's row, over the rows.
+  /// The editor's line on a row of its own ([_transport]).
   static const _transportHeight = 48.0;
 
-  /// How wide an icon button is in the transport (its tap target).
+  /// How wide an icon button is in the editor's line (its tap target).
   static const _iconWidth = 48.0;
 
-  /// How wide the transport's middle is: To the start, Play / Pause (56)
-  /// and To the end ([_transport]).
-  static const _transportMiddle = 2 * _iconWidth + 56;
+  /// How wide the editor's line's middle is: To the start and To the end
+  /// ([_transport]).
+  static const _transportMiddle = 2 * _iconWidth;
 
-  /// The least the transport leaves the time at its left, where the trims
-  /// need more than half the room ([_transport]).
+  /// The least the editor's line leaves the time at its left, where the
+  /// trims need more than half the room ([_transport]).
   static const _transportTimeLeast = 48.0;
 
-  /// The least the viewer keeps before the rows, then the transport, give
-  /// way (a tiny window).
+  /// The least the viewer keeps before the rows, then the editor's line,
+  /// give way (a tiny window).
   static const _viewerLeast = 96.0;
+
+  /// What the viewer keeps with a video before the controls give their
+  /// row up for the editor's line alone ([_body]; a phone on its side).
+  static const _viewerRoomy = 200.0;
 
   /// To the start / To the end: this close to the kept part's end counts
   /// as there (the next press goes on to the video's end).
@@ -3088,11 +3134,8 @@ class _StudioViewState extends State<StudioView> {
   Widget _scaffold(BuildContext context) {
     final l10n = context.l10n;
     final event = _library.byId(_eventId);
-    final cam = _cam;
     return Scaffold(
-      appBar: cam != null && _camera
-          ? _camAppBar(l10n, cam, event)
-          : _editAppBar(l10n, event),
+      appBar: _appBar(l10n, event),
       // The dictionary and the metronome at the right, usable during a
       // download too, and in Cam the play-along sidebar beside the view
       // (both in its state, [_beside]).
@@ -3110,19 +3153,25 @@ class _StudioViewState extends State<StudioView> {
     );
   }
 
-  /// The app bar with a page in the main row: the file's name; Reset,
-  /// Download and the Download settings once it's open; Dictionary,
-  /// Metronome, Play along (in Cam's view), Share, the keys' help and
-  /// About the edit (on a phone, all but the keys' help in a menu,
-  /// [_moreMenu], with Rec over this first, [_recOver]); Back to the
-  /// camera, in Cam's view ([_backButton]).
-  PreferredSizeWidget _editAppBar(AppLocalizations l10n, CaptureEvent? event) {
+  /// The view's app bar, one whatever is in the viewer: Back, where the
+  /// view goes back ([_backButton]); the name of the file in the viewer,
+  /// or, with the camera there, the capture's; then what there is to act
+  /// on, in the same order: with a video open, Reset, Download and the
+  /// Download settings; Dictionary, Metronome and, with a Cam (not its
+  /// preview), Play along; with a video, Share; the keys' help (the
+  /// camera's keys, or the video's); with the camera, head gestures
+  /// (where they work) and Flip camera (with more than one); with a
+  /// video, About the edit. On a phone with a video, all but Reset,
+  /// Download, the Download settings and the keys' help go in a menu
+  /// ([_moreMenu]), so the file's name keeps some room. A progress bar
+  /// under it during a download, and while a take is saved.
+  PreferredSizeWidget _appBar(AppLocalizations l10n, CaptureEvent? event) {
     final page = _page;
+    // The camera's in the viewer.
+    final cam = _camera ? _cam : null;
     final ready = _video != null && _error == null;
     final along = _setup?.gate == null ? _along : null;
-    // On a phone, Dictionary, Metronome, Share and About go in a menu, so
-    // the file's name keeps some room.
-    final menu = _phone;
+    final menu = _phone && cam == null;
     // Share: the link to this file's edit view.
     final share = event == null || page == null || _busy
         ? null
@@ -3134,13 +3183,14 @@ class _StudioViewState extends State<StudioView> {
             edit: true,
           );
     void about() => Messenger.maybeOf(context)?.show(l10n.videoEditKept);
+    final saving = cam?.saving ?? false;
     return AppBar(
       leading: _backButton(),
       title: Text(
-        event == null
+        page == null
+            ? event?.title ?? l10n.eventCam
+            : event == null
             ? ''
-            : page == null
-            ? event.title
             : fileLabel(l10n, event, page),
         overflow: TextOverflow.ellipsis,
       ),
@@ -3168,25 +3218,48 @@ class _StudioViewState extends State<StudioView> {
               tab: _sidebarTab,
               onPressed: _keys.requestFocus,
             ),
-          IconButton(
-            key: const Key('video-edit-share'),
-            tooltip: l10n.eventShare,
-            icon: const Icon(Icons.link),
-            onPressed: share,
-          ),
+          if (cam == null)
+            IconButton(
+              key: const Key('video-edit-share'),
+              tooltip: l10n.eventShare,
+              icon: const Icon(Icons.link),
+              onPressed: share,
+            ),
         ],
         KeysHelpButton(
-          screen: KeysScreen.videoEdit,
+          screen: cam == null ? KeysScreen.videoEdit : KeysScreen.cam,
           onClosed: _keys.requestFocus,
         ),
-        if (menu)
-          _moreMenu(
-            l10n,
-            share: share,
-            about: about,
-            along: along,
-            rec: ready && _recOffered,
-          )
+        if (cam != null) ...[
+          if (cam.heads case final heads?)
+            ValueListenableBuilder(
+              valueListenable: heads.face,
+              builder: (context, face, _) => IconButton(
+                key: const Key('cam-heads'),
+                tooltip: cam.headsOn ? l10n.camHeadsOn : l10n.camHeadsOff,
+                // On, the theme's primary colour while it sees the user's
+                // face.
+                color: cam.headsOn && face
+                    ? Theme.of(context).colorScheme.primary
+                    : null,
+                icon: Icon(
+                  cam.headsOn ? Icons.face : Icons.face_retouching_off,
+                ),
+                onPressed: cam.toggleHeads,
+              ),
+            ),
+          // Also when the camera failed: another may open.
+          if (cam.cameras.length > 1 &&
+              (cam.controller != null || cam.error != null))
+            IconButton(
+              tooltip: l10n.eventFlipCamera,
+              icon: const Icon(Icons.cameraswitch),
+              onPressed: cam.recording || cam.saving || cam.nextTaking
+                  ? null
+                  : cam.flip,
+            ),
+        ] else if (menu)
+          _moreMenu(l10n, share: share, about: about, along: along)
         else
           IconButton(
             key: const Key('video-edit-about'),
@@ -3195,73 +3268,15 @@ class _StudioViewState extends State<StudioView> {
             onPressed: about,
           ),
       ],
-      bottom: _busy
+      bottom: _busy || saving
           ? PreferredSize(
               preferredSize: const Size.fromHeight(4),
-              child: LinearProgressIndicator(
-                key: const Key('video-edit-progress'),
-                value: _progress,
-              ),
-            )
-          : null,
-    );
-  }
-
-  /// The app bar with the camera in the main row's place: the capture's
-  /// name; Dictionary, Metronome, Play along (not in a preview), the keys'
-  /// help, head gestures (where they work) and Flip camera (with more
-  /// than one); a progress bar under it while a take is saved.
-  PreferredSizeWidget _camAppBar(
-    AppLocalizations l10n,
-    CamSession cam,
-    CaptureEvent? event,
-  ) {
-    final controller = cam.controller;
-    return AppBar(
-      leading: _backButton(),
-      title: Text(
-        event?.title ?? l10n.eventCam,
-        overflow: TextOverflow.ellipsis,
-      ),
-      actions: [
-        DictionaryButton(onClosed: _keys.requestFocus),
-        MetronomeButton(onClosed: _keys.requestFocus),
-        if (_setup?.gate == null)
-          PlayAlongButton(
-            along: cam.along,
-            tab: _sidebarTab,
-            onPressed: _keys.requestFocus,
-          ),
-        KeysHelpButton(screen: KeysScreen.cam, onClosed: _keys.requestFocus),
-        if (cam.heads case final heads?)
-          ValueListenableBuilder(
-            valueListenable: heads.face,
-            builder: (context, face, _) => IconButton(
-              key: const Key('cam-heads'),
-              tooltip: cam.headsOn ? l10n.camHeadsOn : l10n.camHeadsOff,
-              // On, the theme's primary colour while it sees the user's
-              // face.
-              color: cam.headsOn && face
-                  ? Theme.of(context).colorScheme.primary
-                  : null,
-              icon: Icon(cam.headsOn ? Icons.face : Icons.face_retouching_off),
-              onPressed: cam.toggleHeads,
-            ),
-          ),
-        // Also when the camera failed: another may open.
-        if (cam.cameras.length > 1 && (controller != null || cam.error != null))
-          IconButton(
-            tooltip: l10n.eventFlipCamera,
-            icon: const Icon(Icons.cameraswitch),
-            onPressed: cam.recording || cam.saving || cam.nextTaking
-                ? null
-                : cam.flip,
-          ),
-      ],
-      bottom: cam.saving
-          ? const PreferredSize(
-              preferredSize: Size.fromHeight(4),
-              child: LinearProgressIndicator(),
+              child: _busy
+                  ? LinearProgressIndicator(
+                      key: const Key('video-edit-progress'),
+                      value: _progress,
+                    )
+                  : const LinearProgressIndicator(),
             )
           : null,
     );
@@ -3397,24 +3412,22 @@ class _StudioViewState extends State<StudioView> {
 
   /// How wide the screen is before Dictionary, Metronome, Share and
   /// About leave the app bar's menu ([_moreMenu]) for buttons of their
-  /// own, and Rec over this goes in the transport ([_transport]).
+  /// own.
   static const _menuBelow = 600.0;
 
   /// Whether the screen is a phone's ([_menuBelow]): the app bar's menu.
   bool get _phone => MediaQuery.sizeOf(context).width < _menuBelow;
 
-  /// On a phone, at the app bar's end (⋮): with [rec], **Rec over this**
-  /// ([_recOver]: on a phone the transport has no room for it beside the
-  /// trims), then Dictionary and Metronome (their sidebars shown or
-  /// hidden), in Cam's view Play along ([along]'s sidebar, where the
-  /// capture has something to list), Share ([share]; off without the
-  /// capture, or during a download) and About the edit ([about]).
+  /// On a phone, at the app bar's end (⋮), with a video in the viewer:
+  /// Dictionary and Metronome (their sidebars shown or hidden), with a
+  /// Cam, Play along ([along]'s sidebar, where the capture has something
+  /// to list), Share ([share]; off without the capture, or during a
+  /// download) and About the edit ([about]).
   Widget _moreMenu(
     AppLocalizations l10n, {
     required VoidCallback? share,
     required VoidCallback about,
     PlayAlong? along,
-    bool rec = false,
   }) {
     final dictionary = DictionaryState.instance;
     final metronome = MetronomeState.instance;
@@ -3422,13 +3435,12 @@ class _StudioViewState extends State<StudioView> {
       String key,
       IconData icon,
       String label,
-      VoidCallback? action, {
-      Widget? leading,
-    }) => PopupMenuItem(
+      VoidCallback? action,
+    ) => PopupMenuItem(
       key: Key(key),
       value: action,
       enabled: action != null,
-      child: ListTile(leading: leading ?? Icon(icon), title: Text(label)),
+      child: ListTile(leading: Icon(icon), title: Text(label)),
     );
     return PopupMenuButton<VoidCallback>(
       key: const Key('video-edit-more'),
@@ -3436,14 +3448,6 @@ class _StudioViewState extends State<StudioView> {
       icon: const Icon(Icons.more_vert),
       onSelected: (action) => action(),
       itemBuilder: (context) => [
-        if (rec)
-          item(
-            'video-edit-cam',
-            Icons.videocam_outlined,
-            _recOverTip(l10n),
-            () => unawaited(_recOver()),
-            leading: _recOverIcon(),
-          ),
         item(
           'dictionary',
           Icons.menu_book_outlined,
@@ -3542,16 +3546,30 @@ class _StudioViewState extends State<StudioView> {
   );
 
   /// The view's body, a frame that doesn't scroll: the viewer on top
-  /// ([_viewer]), and at the bottom edge the dock: with a page in the main
-  /// row, the transport and the rows ([_rows]: the dock as high as they
-  /// need, so a video alone leaves the viewer more room); with the camera
-  /// in its place, Cam's controls and the main row ([_camDock]). The
-  /// Download settings are in the sidebar beside it all ([_beside],
-  /// [_downloadTab]). While the on-screen keyboard is open (the title
-  /// typed in the sidebar), the transport and the rows give their room to
-  /// the viewer; in a tiny window the rows go first, then the transport. Squeezed narrower than a small phone by the dictionary's
-  /// or the metronome's sidebar, the editor is laid out that wide and cut
-  /// at the sidebar's edge, not squeezed ([_leastWidth]); Cam's view
+  /// ([_viewer]), and at the bottom edge the dock ([_dock]), the same
+  /// whatever is in the viewer: the controls ([_strip]) and the editor's
+  /// line ([_transportParts]), on one row in a wide view ([_oneRow]) and
+  /// the line under the controls in a narrower one, then the ruler and the
+  /// rows ([_rows]: the dock as high as they need, so a video alone leaves
+  /// the viewer more room) and, with a video, the cut's steps. The Download settings are in the
+  /// sidebar beside it all ([_beside], [_downloadTab]). What gives way
+  /// in a window too short for it all goes by what's in the viewer:
+  /// - **A video**: where the controls, the line, the rows and the cut's
+  ///   steps don't all fit under a viewer with room to watch in
+  ///   ([_viewerRoomy]; [_viewerLeast] where the controls and the line
+  ///   share a row), the controls are the editor's line alone, with Play
+  ///   and Rec in it ([_transport], compact); in a window too short even
+  ///   for that, the cut's steps give way, then the rows, then the line
+  ///   (the viewer keeps [_viewerLeast]). While the on-screen keyboard is
+  ///   open (the title typed in the sidebar), the whole dock gives its
+  ///   room to the viewer.
+  /// - **The camera**: the controls always show, and the tab's phrase
+  ///   wherever it fits, the camera taking the room that's left; then the
+  ///   rows and, with them, the editor's line ([_camDock]).
+  ///
+  /// Squeezed narrower than a small phone by the dictionary's or the
+  /// metronome's sidebar, a video's view is laid out that wide and cut at
+  /// the sidebar's edge, not squeezed ([_leastWidth]); with the camera it
   /// keeps to its room (its controls' names shorten).
   Widget _body(AppLocalizations l10n) {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
@@ -3566,34 +3584,53 @@ class _StudioViewState extends State<StudioView> {
             ? box.maxWidth
             : max(box.maxWidth, min(_leastWidth, screen));
         _boxWidth = width;
-        final video = _video;
-        final ready = _inEdit && video != null && _error == null;
+        final ready = _inEdit && _video != null && _error == null;
+        // What the controls leave the viewer and the rest of the dock.
+        final room = height - 1 - inset - _camStripHeight(scaler);
         Widget? dock;
         var phrase = false;
         if (ready) {
           final rows = _rows(l10n);
           final dockHeight = _dockHeightFor(rows.length);
-          bool fits(double dock) =>
-              height >= dock + inset + _transportHeight + 1 + _viewerLeast;
-          final showTransport =
-              !keyboard && height >= _transportHeight + _viewerLeast;
-          final showDock = showTransport && fits(dockHeight);
-          final showSteps = showDock && fits(dockHeight + _cutStepsHeight);
-          dock = showTransport
-              ? _panel(
-                  video,
-                  l10n,
-                  rows: showDock ? rows : null,
-                  steps: showSteps,
-                )
-              : null;
+          // On the controls' row in a wide view, the line takes no room.
+          final oneRow = _oneRow(width);
+          final line = oneRow ? 0.0 : _transportHeight;
+          // What the viewer keeps under the whole dock: room to watch
+          // the video in, where the controls have a row of their own.
+          final least = oneRow ? _viewerLeast : _viewerRoomy;
+          if (keyboard) {
+            dock = null;
+          } else if (room >= dockHeight + _cutStepsHeight + line + least) {
+            dock = _dock(
+              l10n,
+              oneRow: oneRow,
+              transport: true,
+              rows: rows,
+              steps: true,
+            );
+          } else {
+            // Too short for it all: the line alone, Play and Rec in it;
+            // then the cut's steps give way, then the rows.
+            bool fits(double dock) =>
+                height >= dock + inset + _transportHeight + 1 + _viewerLeast;
+            final showDock = fits(dockHeight);
+            dock = height >= _transportHeight + _viewerLeast
+                ? _dock(
+                    l10n,
+                    oneRow: false,
+                    transport: true,
+                    compact: true,
+                    rows: showDock ? rows : const [],
+                    steps: showDock && fits(dockHeight + _cutStepsHeight),
+                  )
+                : null;
+          }
         } else if (cam != null) {
-          // Cam's controls always show, and the phrase under the camera
+          // The controls always show, and the phrase under the camera
           // wherever it fits, the camera taking what room is left; only
-          // then the rows, where the camera keeps its least after both
-          // ([_camDock]). So the rows give way first, and the phrase only
-          // in a window too short for it alone.
-          final room = height - 1 - inset - _camStripHeight(scaler);
+          // then the rows and the editor's line, where the camera keeps
+          // its least after both ([_camDock]). So they give way first, and
+          // the phrase only in a window too short for it alone.
           final phraseHeight = cam.tabShown
               ? _camPhraseHeight(scaler, cam)
               : 0.0;
@@ -3611,7 +3648,6 @@ class _StudioViewState extends State<StudioView> {
             ]),
             builder: (context, _) => _camDock(
               l10n,
-              cam,
               room: room - (phrase ? phraseHeight : 0),
               width: width,
               keyboard: keyboard,
@@ -3679,23 +3715,23 @@ class _StudioViewState extends State<StudioView> {
     );
   }
 
-  /// Cam's dock, under the camera: Cam's controls ([CamStrip]: Rec, Play,
-  /// Tab, Auto-pass), and under them the ruler and the rows ([_rows]: what
-  /// plays along, then the take's), as many of them, the first first, as
-  /// leave the camera at least [_cameraLeast] of the [room] left by the
-  /// controls and the phrase (the phrase is placed first); none where the
-  /// bars would be narrower than [_alongBarLeast] in the view's [width] (a
-  /// phone beside the play-along sidebar, whose player shows the same
-  /// song), or while the on-screen keyboard is open: the rows give way
-  /// first.
+  /// The dock with the camera in the viewer ([_dock]): the controls, and
+  /// under them the ruler and the rows ([_rows]: what plays along, then
+  /// the take's), as many of them, the first first, as leave the camera at
+  /// least [_cameraLeast] of the [room] left by the controls and the
+  /// phrase (the phrase is placed first); none where the bars would be
+  /// narrower than [_alongBarLeast] in the view's [width] (a phone beside
+  /// the play-along sidebar, whose player shows the same song), or while
+  /// the on-screen keyboard is open: the rows give way first. The editor's
+  /// line (the song's) is on the controls' row in a wide view ([_oneRow]);
+  /// else on a row of its own over the rows ([_transport]), with them,
+  /// where the camera still keeps its least.
   Widget _camDock(
-    AppLocalizations l10n,
-    CamSession cam, {
+    AppLocalizations l10n, {
     required double room,
     required double width,
     required bool keyboard,
   }) {
-    final theme = Theme.of(context);
     var rows = _rows(l10n);
     if (keyboard || width - _dockPad.horizontal - _lead < _alongBarLeast) {
       rows = const [];
@@ -3704,43 +3740,40 @@ class _StudioViewState extends State<StudioView> {
         room - _dockHeightFor(rows.length) < _cameraLeast) {
       rows = rows.sublist(0, rows.length - 1);
     }
-    final showRows = rows.isNotEmpty;
-    return Material(
-      color: theme.colorScheme.surfaceContainerLow,
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Divider(height: 1),
-            CamStrip(
-              cam: cam,
-              onUse: _keys.requestFocus,
-              foreground: theme.colorScheme.onSurface,
-            ),
-            if (showRows)
-              Padding(padding: _dockPad, child: _timeline(l10n, rows)),
-          ],
-        ),
-      ),
+    final oneRow = _oneRow(width);
+    final transport =
+        !oneRow &&
+        rows.isNotEmpty &&
+        room - _dockHeightFor(rows.length) - _transportHeight >= _cameraLeast;
+    return _dock(
+      l10n,
+      oneRow: oneRow,
+      transport: transport,
+      rows: rows,
+      steps: false,
     );
   }
 
-  /// The narrowest the editor's body is laid out: a small phone's width
+  /// The narrowest a video's view is laid out: a small phone's width
   /// (where it all fits, at the largest text size too), or the screen's
   /// where that's narrower.
   static const _leastWidth = 360.0;
 
-  /// The bottom panel, the whole width: the transport, and under it, when
-  /// there are [rows] (none where there's no room), the ruler and the
-  /// rows, flush with the bottom edge (over the safe area), with the cut's
-  /// steps under them when [steps].
-  Widget _panel(
-    VideoPlayerController video,
+  /// The dock, the bottom panel, the whole width, the same whatever is in
+  /// the viewer: the controls and the editor's line, on one row in a wide
+  /// view ([oneRow], [_controls]), else the controls ([_strip]) over the
+  /// line where there's room for it ([transport], [_transport]; during a
+  /// download, the line says it's being made), or, [compact], the line
+  /// alone, with Play and Rec in it; and under them the ruler and the
+  /// [rows] (none where there's no room), flush with the bottom edge
+  /// (over the safe area), with the cut's steps under them when [steps].
+  Widget _dock(
     AppLocalizations l10n, {
-    required List<_Row>? rows,
+    required bool oneRow,
+    required bool transport,
+    required List<_Row> rows,
     required bool steps,
+    bool compact = false,
   }) {
     final theme = Theme.of(context);
     return Material(
@@ -3752,22 +3785,19 @@ class _StudioViewState extends State<StudioView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Divider(height: 1),
-            SizedBox(
-              height: _transportHeight,
-              child: _busy
-                  ? Center(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          l10n.videoEditDownloading,
-                          key: const Key('video-edit-downloading'),
-                          maxLines: 1,
-                        ),
-                      ),
-                    )
-                  : _transport(video, l10n),
-            ),
-            if (rows != null)
+            if (compact)
+              SizedBox(
+                height: _transportHeight,
+                child: _transport(l10n, compact: true),
+              )
+            else if (oneRow)
+              _controls(l10n)
+            else ...[
+              _strip(l10n),
+              if (transport)
+                SizedBox(height: _transportHeight, child: _transport(l10n)),
+            ],
+            if (rows.isNotEmpty)
               Padding(
                 padding: _dockPad,
                 child: Column(
@@ -3789,6 +3819,44 @@ class _StudioViewState extends State<StudioView> {
           ],
         ),
       ),
+    );
+  }
+
+  /// The view's controls ([CamStrip]), the same whatever is in the
+  /// viewer: Rec (with the microphone's level and menu, once the view has
+  /// a Cam), Redo, New take, Play, Tab and Auto-pass. With the camera
+  /// there they're Cam's. With a video ([StripVideo]): **Rec** brings the
+  /// camera to record over the video ([_recOver]: tabs.cam Premium's, its
+  /// lock on it where the user has none, [_recLockShown]; Back is the
+  /// way to a camera that was there before); **Play** plays or pauses the video, as the space
+  /// bar; **Tab** shows or hides the take's tab over it, as the Download
+  /// settings' Tab chip (off where it has none to draw, [_tabChip]);
+  /// **Auto-pass** is Cam's setting, for the takes to come (the Cam's
+  /// own, or as kept on the device before there's one,
+  /// [_autoPassKept]); Redo and New take are off (no take records).
+  Widget _strip(AppLocalizations l10n) {
+    final ready = _video != null && _error == null;
+    return CamStrip(
+      cam: _cam,
+      onUse: _keys.requestFocus,
+      foreground: Theme.of(context).colorScheme.onSurface,
+      video: !_inEdit
+          ? null
+          : StripVideo(
+              onRec: _recBrings ? () => unawaited(_recOver()) : null,
+              recTooltip: _recOverTip(l10n),
+              recLocked: _recLockShown,
+              // During a download the view takes no taps: they show off.
+              player: ready && !_busy ? _video : null,
+              onPlay: () => unawaited(_playback?.playPause()),
+              playTooltip: (playing) =>
+                  '${playing ? l10n.textViewPause : l10n.textViewPlay}'
+                  ' (${l10n.videoEditSpaceKey})',
+              tabShown: _tabStyleOffered ? _tab : null,
+              onTab: _busy ? null : () => _setTab(!_tab),
+              autoPassOn: _autoPassKept,
+              onAutoPass: _toggleAutoPassKept,
+            ),
     );
   }
 
@@ -4659,10 +4727,10 @@ class _StudioViewState extends State<StudioView> {
     );
   }
 
-  /// Whether Rec over this says it's tabs.cam Premium's: in the editor
-  /// alone, to a user the service said has none ([CloudOcr.free]), as the
-  /// event screen's Cam tool says it; until it has, no lock shows (a
-  /// press still checks, [_recOver]).
+  /// Whether Rec says it's tabs.cam Premium's, with a video in the viewer
+  /// of a view that wasn't opened as Cam: to a user the service said has
+  /// none ([CloudOcr.free]), as the event screen's Cam tool says it; until
+  /// it has, no lock shows (a press still checks, [_recOver]).
   bool get _recLockShown =>
       widget.cam == null && !_unlocked && (widget.ocr?.free ?? false);
 
@@ -4673,45 +4741,43 @@ class _StudioViewState extends State<StudioView> {
     return _recLockShown ? l10n.eventPremiumTool(label) : label;
   }
 
-  /// Rec over this's camera, with a small lock on it where it says it's
-  /// Premium's ([_recLockShown]), as the event screen's tools have.
-  Widget _recOverIcon() {
-    const icon = Icon(Icons.videocam_outlined);
-    if (!_recLockShown) return icon;
-    final scheme = Theme.of(context).colorScheme;
-    return Badge(
-      key: const Key('video-edit-cam-locked'),
-      backgroundColor: scheme.primary,
-      textColor: scheme.onPrimary,
-      label: const Icon(Icons.lock, size: 10),
-      child: icon,
-    );
-  }
-
-  /// The transport's **Rec over this** ([_recOver]): a camera, its name
-  /// in its tooltip (that it's Premium's, [_recLockShown]).
-  Widget _recOverButton(AppLocalizations l10n) => IconButton(
-    key: const Key('video-edit-cam'),
-    tooltip: _recOverTip(l10n),
-    icon: _recOverIcon(),
-    onPressed: () => unawaited(_recOver()),
-  );
-
-  /// Over the lanes, on one row: at the left where the preview is (to the
-  /// tenth of a second: the trims are set by it) over the part kept; in
-  /// the middle To the start, Play / Pause and To the end, then Rec over
-  /// this ([_recOverButton], where it's offered, [_recOffered], but on a
-  /// phone, whose app bar's menu has it, [_moreMenu]); at the right Start
-  /// here and End here, which trim to where it is, named on a wide row
-  /// where both fit their half by their names. The trims keep their
-  /// size: where an even split would leave them too little, the time at
-  /// the left gives them room.
-  Widget _transport(VideoPlayerController video, AppLocalizations l10n) {
+  /// The editor's line's parts, for what the time axis is of
+  /// ([_axisLength]): the video in the viewer, or, with the camera there,
+  /// the song playing along ([_alongTrack]).
+  /// - [time]: where it is (to the tenth of a second: the trims are set by
+  ///   it) over the part kept (the song's section, where one is set);
+  ///   during a download, that it's being made.
+  /// - [toStart] and [toEnd]: To the start and To the end (the song: Back
+  ///   to the start, as the 0 key while the sidebar shows, and no end to
+  ///   go to).
+  /// - [trims]: Start here and End here, which trim to where it is (the
+  ///   song: start and end its section here, as its player's buttons,
+  ///   [BackingTrack.sectionHere]), named or as icons; [namedTrims] is how
+  ///   wide the two are by their names.
+  ///
+  /// Play / Pause is the controls' ([_strip]).
+  ({
+    Widget time,
+    Widget toStart,
+    Widget toEnd,
+    Widget Function({required bool named}) trims,
+    double namedTrims,
+  })
+  _transportParts(AppLocalizations l10n) {
     final theme = Theme.of(context);
-    final trimmed = _start > Duration.zero || _end < _duration;
-    final known = _duration > Duration.zero;
+    // With the camera in the viewer: the song playing along.
+    final track = _alongTrack;
+    final section = track?.section;
+    final trimmed = track != null
+        ? section != null
+        : _start > Duration.zero || _end < _duration;
+    final known = track != null ? track.canToggle : _duration > Duration.zero;
+    final kept = track == null
+        ? l10n.videoEditKeep(fine(_start), fine(_end))
+        : section == null
+        ? null
+        : l10n.camAlongSection(time(section.start), time(section.end));
     const tabular = [FontFeature.tabularFigures()];
-    final rec = _recOffered && !_phone;
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
     // How wide a trim is by its name: the name, and at most the icon, the
@@ -4728,17 +4794,168 @@ class _StudioViewState extends State<StudioView> {
       return max(64, width + 54);
     }
 
+    Widget trim(
+      String key,
+      String label,
+      String ofSong,
+      IconData icon, {
+      required bool end,
+      required bool named,
+    }) {
+      final VoidCallback? onPressed = _busy
+          ? null
+          : switch (track) {
+              null => () => _trimHere(end: end),
+              final track when track.canSection => () {
+                _keys.requestFocus();
+                unawaited(track.sectionHere(end: end));
+              },
+              _ => null,
+            };
+      if (!named) {
+        return IconButton(
+          key: Key(key),
+          tooltip: track == null ? label : ofSong,
+          icon: Icon(icon),
+          onPressed: onPressed,
+        );
+      }
+      final button = TextButton.icon(
+        key: Key(key),
+        onPressed: onPressed,
+        icon: Icon(icon),
+        label: Text(label),
+      );
+      // The song's: its name says "here", its tooltip of what.
+      return track == null ? button : Tooltip(message: ofSong, child: button);
+    }
+
+    return (
+      time: _busy
+          ? FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                l10n.videoEditDownloading,
+                key: const Key('video-edit-downloading'),
+                maxLines: 1,
+              ),
+            )
+          : Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: ListenableBuilder(
+                      listenable: _axisMoves,
+                      builder: (context, _) => Text(
+                        time(_axisAt),
+                        key: const Key('video-edit-time'),
+                        maxLines: 1,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontFeatures: tabular,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (kept != null)
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        kept,
+                        key: const Key('video-edit-times'),
+                        maxLines: 1,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: trimmed ? theme.colorScheme.primary : null,
+                          fontFeatures: tabular,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+      toStart: IconButton(
+        key: const Key('video-edit-to-start'),
+        // The 0 key is the song's while the sidebar shows: then the
+        // tooltip names it.
+        tooltip: track == null
+            ? l10n.videoEditToStart
+            : _along?.open ?? false
+            ? l10n.camAlongRestart
+            : l10n.studioSongRestart,
+        icon: const Icon(Icons.skip_previous),
+        onPressed: !known || _busy
+            ? null
+            : switch (track) {
+                null => _toStart,
+                final track => () {
+                  _keys.requestFocus();
+                  unawaited(track.restart());
+                },
+              },
+      ),
+      toEnd: IconButton(
+        key: const Key('video-edit-to-end'),
+        tooltip: l10n.videoEditToEnd,
+        icon: const Icon(Icons.skip_next),
+        // The song has no end to go to.
+        onPressed: known && track == null && !_busy
+            ? () => unawaited(_toEnd())
+            : null,
+      ),
+      trims: ({required named}) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          trim(
+            'video-edit-start-here',
+            l10n.videoEditTrimStart,
+            l10n.camAlongSectionStart,
+            Icons.first_page,
+            end: false,
+            named: named,
+          ),
+          trim(
+            'video-edit-end-here',
+            l10n.videoEditTrimEnd,
+            l10n.camAlongSectionEnd,
+            Icons.last_page,
+            end: true,
+            named: named,
+          ),
+        ],
+      ),
+      namedTrims:
+          namedWidth(l10n.videoEditTrimStart) +
+          namedWidth(l10n.videoEditTrimEnd),
+    );
+  }
+
+  /// The editor's line on a row of its own, where the view is too narrow
+  /// for one row ([_oneRow]): the time at the left ([_transportParts]), To
+  /// the start and To the end in the middle, and at the right Start here
+  /// and End here, named on a wide row where both fit their half by their
+  /// names. The trims keep their size: where an even split would leave
+  /// them too little, the time at the left gives them room.
+  ///
+  /// [compact], it's the whole of the controls, for a video in a view too
+  /// short for more ([_body]): Play / Pause between To the start and To
+  /// the end, and Rec after them (each as the controls' own, [_strip]).
+  Widget _transport(AppLocalizations l10n, {bool compact = false}) {
+    final parts = _transportParts(l10n);
+    final video = compact ? _video : null;
+    final middle = _transportMiddle + (compact ? 56 + _iconWidth : 0);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: LayoutBuilder(
         builder: (context, box) {
-          // To the start, Play / Pause, To the end, and Rec over this.
-          final middle = _transportMiddle + (rec ? _iconWidth : 0);
           final free = max(0.0, box.maxWidth - middle);
-          final namedTrims =
-              namedWidth(l10n.videoEditTrimStart) +
-              namedWidth(l10n.videoEditTrimEnd);
-          final named = box.maxWidth >= 720 && free / 2 >= namedTrims;
+          final named = box.maxWidth >= 720 && free / 2 >= parts.namedTrims;
           // The trims' half: half the room left, or, where that's too
           // little for the two, what they need, the time keeping its
           // least.
@@ -4746,96 +4963,48 @@ class _StudioViewState extends State<StudioView> {
             free / 2,
             min(2 * _iconWidth, free - _transportTimeLeast),
           );
-          Widget trim(String key, String label, IconData icon, bool end) {
-            void onPressed() => _trimHere(end: end);
-            return named
-                ? TextButton.icon(
-                    key: Key(key),
-                    onPressed: onPressed,
-                    icon: Icon(icon),
-                    label: Text(label),
-                  )
-                : IconButton(
-                    key: Key(key),
-                    tooltip: label,
-                    icon: Icon(icon),
-                    onPressed: onPressed,
-                  );
-          }
-
           return Row(
             children: [
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: ListenableBuilder(
-                          listenable: Listenable.merge([video, _headAt]),
-                          builder: (context, _) => Text(
-                            time(_at),
-                            key: const Key('video-edit-time'),
-                            maxLines: 1,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontFeatures: tabular,
-                            ),
-                          ),
-                        ),
-                      ),
+              Expanded(child: parts.time),
+              parts.toStart,
+              if (video != null)
+                ValueListenableBuilder(
+                  valueListenable: video,
+                  builder: (context, value, _) => IconButton.filled(
+                    key: const Key('video-edit-play'),
+                    tooltip:
+                        '${value.isPlaying ? l10n.textViewPause : l10n.textViewPlay}'
+                        ' (${l10n.videoEditSpaceKey})',
+                    iconSize: 28,
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(56, 40),
+                      padding: EdgeInsets.zero,
                     ),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          l10n.videoEditKeep(fine(_start), fine(_end)),
-                          key: const Key('video-edit-times'),
-                          maxLines: 1,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: trimmed ? theme.colorScheme.primary : null,
-                            fontFeatures: tabular,
-                          ),
-                        ),
-                      ),
+                    icon: Icon(
+                      value.isPlaying ? Icons.pause : Icons.play_arrow,
                     ),
-                  ],
-                ),
-              ),
-              IconButton(
-                key: const Key('video-edit-to-start'),
-                tooltip: l10n.videoEditToStart,
-                icon: const Icon(Icons.skip_previous),
-                onPressed: known ? _toStart : null,
-              ),
-              // Its own button: it plays as edited, from where the preview
-              // is.
-              ValueListenableBuilder(
-                valueListenable: video,
-                builder: (context, value, _) => IconButton.filled(
-                  key: const Key('video-edit-play'),
-                  tooltip:
-                      '${value.isPlaying ? l10n.textViewPause : l10n.textViewPlay}'
-                      ' (${l10n.videoEditSpaceKey})',
-                  iconSize: 28,
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size(56, 40),
-                    padding: EdgeInsets.zero,
+                    onPressed: _busy ? null : _playback?.playPause,
                   ),
-                  icon: Icon(value.isPlaying ? Icons.pause : Icons.play_arrow),
-                  onPressed: _playback?.playPause,
                 ),
-              ),
-              IconButton(
-                key: const Key('video-edit-to-end'),
-                tooltip: l10n.videoEditToEnd,
-                icon: const Icon(Icons.skip_next),
-                onPressed: known ? () => unawaited(_toEnd()) : null,
-              ),
-              if (rec) _recOverButton(l10n),
+              parts.toEnd,
+              if (compact)
+                IconButton(
+                  key: const Key('cam-rec'),
+                  tooltip: _recOverTip(l10n),
+                  color: Colors.red,
+                  icon: _recLockShown
+                      ? Badge(
+                          key: const Key('video-edit-cam-locked'),
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
+                          textColor: Theme.of(context).colorScheme.onPrimary,
+                          label: const Icon(Icons.lock, size: 10),
+                          child: const Icon(Icons.fiber_manual_record),
+                        )
+                      : const Icon(Icons.fiber_manual_record),
+                  onPressed: _recBrings ? () => unawaited(_recOver()) : null,
+                ),
               SizedBox(
                 width: trims,
                 child: Align(
@@ -4843,23 +5012,7 @@ class _StudioViewState extends State<StudioView> {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        trim(
-                          'video-edit-start-here',
-                          l10n.videoEditTrimStart,
-                          Icons.first_page,
-                          false,
-                        ),
-                        trim(
-                          'video-edit-end-here',
-                          l10n.videoEditTrimEnd,
-                          Icons.last_page,
-                          true,
-                        ),
-                      ],
-                    ),
+                    child: parts.trims(named: named),
                   ),
                 ),
               ),
@@ -4869,6 +5022,72 @@ class _StudioViewState extends State<StudioView> {
       ),
     );
   }
+
+  /// How wide the view is before the controls and the editor's line share
+  /// one row ([_controls]): the six controls in the middle, with at least
+  /// [_oneRowSide] at each side.
+  static const _oneRowFrom = 840.0;
+
+  /// The least, and the most, each side of the one row gets: the time
+  /// with To the start and To the end at the left, the trims at the
+  /// right.
+  static const _oneRowSide = 160.0;
+  static const _oneRowSideMost = 300.0;
+
+  /// Whether the controls and the editor's line share one row, in a view
+  /// [width] wide.
+  static bool _oneRow(double width) => width >= _oneRowFrom;
+
+  /// The controls and the editor's line on one row, in a wide view
+  /// ([_oneRow]): at the left the time, To the start and To the end
+  /// ([_transportParts]); in the middle the controls ([_strip]); at the
+  /// right Start here and End here, named where they fit by their names.
+  /// The sides are as wide as each other, so the controls stay in the
+  /// middle.
+  Widget _controls(AppLocalizations l10n) => LayoutBuilder(
+    builder: (context, box) {
+      final parts = _transportParts(l10n);
+      final side = ((box.maxWidth - 520) / 2).clamp(
+        _oneRowSide,
+        _oneRowSideMost,
+      );
+      return Row(
+        children: [
+          SizedBox(
+            width: side,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: SizedBox(
+                height: _transportHeight,
+                child: Row(
+                  children: [
+                    Expanded(child: parts.time),
+                    parts.toStart,
+                    parts.toEnd,
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Expanded(child: _strip(l10n)),
+          SizedBox(
+            width: side,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: parts.trims(named: side - 8 >= parts.namedTrims),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
 
   /// Under the lanes, the cut's two ends, each with where it is (to the
   /// hundredth of a second when it isn't on a tenth) between ‹ and ›,

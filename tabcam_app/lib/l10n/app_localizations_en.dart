@@ -832,6 +832,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get camAlongRestart => 'Back to the start (0)';
 
   @override
+  String get studioSongRestart => 'Back to the start';
+
+  @override
   String get camAlongBack => 'Back 10 seconds (←)';
 
   @override

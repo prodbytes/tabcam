@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -368,13 +369,17 @@ void main() {
   });
 
   group('the frame', () {
-    final sizes = <(String, Size, double)>[
-      ('a phone', const Size(390, 844), 1),
-      ('a small phone, the largest text', const Size(360, 740), 2),
-      ('a phone on its side', const Size(740, 360), 1),
-      ('a laptop', const Size(1280, 800), 1),
+    // How the dock has the controls and the editor's line: the controls
+    // over the line (two rows), both on one row (a wide view), or, where
+    // the rows wouldn't fit under the controls, the line alone with Play
+    // and Rec in it (compact).
+    final sizes = <(String, Size, double, String)>[
+      ('a phone', const Size(390, 844), 1, 'two rows'),
+      ('a small phone, the largest text', const Size(360, 740), 2, 'two rows'),
+      ('a phone on its side', const Size(740, 360), 1, 'compact'),
+      ('a laptop', const Size(1280, 800), 1, 'one row'),
     ];
-    for (final (name, size, scale) in sizes) {
+    for (final (name, size, scale, dock) in sizes) {
       for (final locale in const [Locale('en'), Locale('es'), Locale('pt')]) {
         testWidgets('the viewer, the transport and the lanes fit without '
             'scrolling: $name, ${locale.languageCode}', (tester) async {
@@ -389,17 +394,24 @@ void main() {
 
           final screen = Offset.zero & size;
           Rect rect(String key) => tester.getRect(find.byKey(Key(key)));
-          // On a phone, Rec over this is in the app bar's menu: the
-          // transport has no room for it beside the trims.
           final phone = size.width < 600;
+          final compact = dock == 'compact';
+          // The controls: all six, or, compact, Play and Rec alone.
+          const controls = [
+            'cam-redo',
+            'cam-new-take',
+            'cam-tab',
+            'cam-auto-pass',
+          ];
           for (final key in [
             'video-edit-preview',
+            'cam-rec',
             'video-edit-play',
+            if (!compact) ...controls,
             'video-edit-to-start',
             'video-edit-to-end',
             'video-edit-start-here',
             'video-edit-end-here',
-            if (!phone) 'video-edit-cam',
             'video-edit-ruler',
             'video-edit-take-bar',
           ]) {
@@ -412,28 +424,69 @@ void main() {
               reason: '$key at $r',
             );
           }
-          // The transport's buttons at their full size (a tap target's),
-          // none shrunk to fit.
+          if (compact) {
+            for (final key in controls) {
+              expect(find.byKey(Key(key)), findsNothing, reason: key);
+            }
+          }
+          // The line's buttons at their full size (a tap target's), none
+          // shrunk to fit; the controls' own too.
           for (final key in [
             'video-edit-to-start',
             'video-edit-to-end',
             'video-edit-start-here',
             'video-edit-end-here',
-            if (!phone) 'video-edit-cam',
+            if (compact) 'cam-rec',
           ]) {
             expect(rect(key).height, greaterThanOrEqualTo(48), reason: key);
             expect(rect(key).width, greaterThanOrEqualTo(48), reason: key);
           }
-          // The transport right over the ruler; the lanes flush with the
-          // bottom edge.
-          expect(
-            rect('video-edit-play').bottom,
-            lessThanOrEqualTo(rect('video-edit-ruler').top),
-          );
-          expect(
-            rect('video-edit-ruler').top - rect('video-edit-play').bottom,
-            lessThan(8),
-          );
+          if (!compact) {
+            for (final key in ['cam-rec', 'video-edit-play', ...controls]) {
+              final button = tester.getSize(
+                find
+                    .descendant(
+                      of: find.byKey(Key(key)),
+                      matching: find.byType(IconButton),
+                    )
+                    .first,
+              );
+              expect(button.height, greaterThanOrEqualTo(48), reason: key);
+              expect(button.width, greaterThanOrEqualTo(48), reason: key);
+            }
+          }
+          // The controls over the line, right over the ruler (on one row
+          // in a wide view, the line beside them); the lanes flush with
+          // the bottom edge.
+          final play = rect('video-edit-play');
+          final toStart = rect('video-edit-to-start');
+          switch (dock) {
+            case 'two rows':
+              expect(play.bottom, lessThanOrEqualTo(toStart.top));
+              expect(rect('cam-rec').top, closeTo(play.top, 2));
+            case 'one row':
+              expect(
+                toStart.center.dy,
+                inInclusiveRange(play.top, play.bottom),
+              );
+              expect(toStart.right, lessThan(rect('cam-rec').left));
+              expect(
+                rect('video-edit-start-here').left,
+                greaterThan(rect('cam-auto-pass').right),
+              );
+            default:
+              expect(toStart.center.dy, play.center.dy);
+              expect(toStart.right, lessThanOrEqualTo(play.left));
+              expect(
+                rect('cam-rec').left,
+                greaterThanOrEqualTo(rect('video-edit-to-end').right),
+              );
+          }
+          final ruler = rect('video-edit-ruler').top;
+          expect(toStart.bottom, lessThanOrEqualTo(ruler));
+          expect(play.bottom, lessThanOrEqualTo(ruler));
+          // (The controls' row has 8 under its names.)
+          expect(ruler - max(toStart.bottom, play.bottom), lessThan(12));
           // The video its only row; under it, the cut's steps, 40 high,
           // then 6 to the edge (a phone on its side too: one row leaves
           // them room).
@@ -477,17 +530,14 @@ void main() {
               reason: key,
             );
           }
-          // On a phone, Rec over this first in the app bar's menu.
-          final cam = find.byKey(const Key('video-edit-cam'));
+          // Rec is among the controls: on a phone, the app bar's menu
+          // has none.
+          expect(find.byKey(const Key('video-edit-cam')), findsNothing);
           if (phone) {
-            expect(cam, findsNothing);
             await tester.tap(find.byKey(const Key('video-edit-more')));
             await _settle(tester);
-            expect(cam, findsOneWidget);
-            expect(
-              tester.getRect(cam).top,
-              lessThan(tester.getRect(find.byKey(const Key('dictionary'))).top),
-            );
+            expect(find.byKey(const Key('dictionary')), findsOneWidget);
+            expect(find.byKey(const Key('cam-rec')), findsOneWidget);
             expect(tester.takeException(), isNull);
           }
         });
